@@ -42,7 +42,6 @@ orbit/
         ├── api.js               # axios 인스턴스 + API 호출 함수 모음
         ├── App.test.js          # 헤더 렌더링 테스트 (유일한 테스트)
         ├── setupTests.js        # jest-dom 설정
-        ├── reportWebVitals.js   # CRA 기본 파일
         ├── components/
         │   ├── Header.jsx       # 상단 헤더, 사이드바 토글 버튼
         │   ├── Sidebar.jsx      # 메뉴 목록 (NavLink)

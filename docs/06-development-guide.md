@@ -11,11 +11,11 @@
 ## 2. 저장소 준비
 
 ```bash
-git clone https://github.com/gajigaji04/Orbit-threaded-discussion-board.git
-cd Orbit-threaded-discussion-board
+git clone https://github.com/gajigaji04/Bit-Universe.git
+cd Bit-Universe
 ```
 
-> 저장소 주소와 이름은 README와 코드(푸터 링크 `Bit-Universe`)가 다르다. 실제 원격 주소는 `git remote -v`로 확인한다.
+> 프로젝트명은 Orbit이지만 원격 저장소 이름은 아직 `Bit-Universe`다. 저장소 이름은 별도 결정 사항이며, 실제 원격 주소는 `git remote -v`로 확인한다.
 
 ## 3. 환경 변수
 
@@ -32,10 +32,10 @@ cp .env.example .env
 | `DB_PORT` | `3306` | MySQL 포트 |
 | `DB_USER` | `root` | MySQL 사용자 |
 | `DB_PASSWORD` | (빈 값) | MySQL 비밀번호 |
-| `DB_NAME` | `bit_universe` | 데이터베이스 이름. 없으면 서버 시작 시 자동 생성 |
+| `DB_NAME` | `orbit` | 데이터베이스 이름. 없으면 서버 시작 시 자동 생성 |
 
 > `.env`에는 비밀번호가 들어가므로 커밋하지 않는다 (`.gitignore`에 포함).
-> README 예시는 `DB_NAME=orbit`으로 적혀 있으나, 코드 기본값은 `bit_universe`다.
+> 기본값은 Orbit 전환 후 `orbit`이다. 기존 로컬 DB `bit_universe`의 데이터는 자동으로 옮겨지지 않는다. 보존이 필요하면 `.env`에 `DB_NAME=bit_universe`를 명시하거나 덤프 후 복원한다.
 
 ## 4. 의존성 설치
 

@@ -11,7 +11,7 @@
 
 | 계층 | 기술 | 위치 |
 | --- | --- | --- |
-| 프레젠테이션 | React 18, react-router-dom 6, styled-components | `client/src` |
+| 프레젠테이션 | React 18, react-router-dom 6, react-icons (CRA, CSS 파일) | `client/src` |
 | HTTP 클라이언트 | axios (baseURL `/api`) | `client/src/api.js` |
 | 웹 서버 / API | Express 4, cors, helmet, express.json | `server/server.js` |
 | 라우팅 | Express Router | `server/routes/*` |
