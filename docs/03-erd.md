@@ -1,80 +1,64 @@
-# 03. ERD (데이터베이스 구조)
+# ERD 및 데이터베이스 설계
 
-DB 정의 원본: `server/db/schema.sql` (서버 시작 시 자동 실행)
+## 1. ERD
 
-## 관계도
+```mermaid
+erDiagram
+    USERS {
+        INT id PK
+        VARCHAR username UK
+        VARCHAR email UK
+        VARCHAR password
+        DATETIME created_at
+    }
 
+    POSTS {
+        INT id PK
+        VARCHAR title
+        TEXT content
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    COMMENTS {
+        INT id PK
+        INT post_id FK
+        TEXT content
+        DATETIME created_at
+    }
+
+    POSTS ||--o{ COMMENTS : has
 ```
-┌──────────────────┐         ┌──────────────────────┐
-│ posts            │ 1     N │ comments             │
-├──────────────────┤─────────├──────────────────────┤
-│ id          PK   │         │ id          PK       │
-│ title            │         │ post_id     FK       │ → posts.id (ON DELETE CASCADE)
-│ content          │         │ content              │
-│ created_at       │         │ created_at           │
-│ updated_at       │         └──────────────────────┘
-└──────────────────┘
 
-┌──────────────────┐
-│ users            │   ※ posts / comments 와 연결되지 않음 (작성자 개념 없음)
-├──────────────────┤
-│ id          PK   │
-│ username    UQ   │
-│ email       UQ   │
-│ password         │   bcrypt 해시
-│ created_at       │
-└──────────────────┘
-```
+## 2. 테이블 설명
 
-## 테이블 상세
+### USERS
 
-### users
+- 사용자 식별자
+- 사용자명
+- 이메일
+- 비밀번호 해시
+- 생성 일시
 
-| 컬럼 | 타입 | 제약 | 설명 |
-| --- | --- | --- | --- |
-| id | INT | PK, AUTO_INCREMENT | 회원 ID |
-| username | VARCHAR(50) | NOT NULL, UNIQUE | 아이디 |
-| email | VARCHAR(100) | NOT NULL, UNIQUE | 이메일 |
-| password | VARCHAR(255) | NOT NULL | bcrypt 해시 값 |
-| created_at | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 가입 시각 |
+### POSTS
 
-### posts
+- 게시글 식별자
+- 제목 및 본문
+- 생성 및 수정 일시
 
-| 컬럼 | 타입 | 제약 | 설명 |
-| --- | --- | --- | --- |
-| id | INT | PK, AUTO_INCREMENT | 게시글 ID |
-| title | VARCHAR(200) | NOT NULL | 제목 |
-| content | TEXT | NOT NULL | 본문 |
-| created_at | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 작성 시각 |
-| updated_at | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP | 수정 시각 |
+### COMMENTS
 
-### comments
+- 댓글 식별자
+- 소속 게시글 ID
+- 댓글 본문
+- 생성 일시
 
-| 컬럼 | 타입 | 제약 | 설명 |
-| --- | --- | --- | --- |
-| id | INT | PK, AUTO_INCREMENT | 댓글 ID |
-| post_id | INT | NOT NULL, FK → posts.id | 소속 게시글 |
-| content | TEXT | NOT NULL | 댓글 내용 |
-| created_at | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 작성 시각 |
+## 3. 테이블 관계 및 제약조건
 
-## 관계 규칙
+- 게시글과 댓글은 1:N 관계입니다.
+- 게시글 삭제 시 댓글도 함께 삭제되도록 설정합니다.
+- 사용자명과 이메일의 UNIQUE 제약조건을 적용합니다.
 
-- 게시글 1개에 댓글 여러 개 (`comments.post_id` → `posts.id`).
-- 게시글을 삭제하면 해당 댓글이 모두 삭제된다 (`ON DELETE CASCADE`).
-- 댓글 생성 전에 게시글 존재 여부를 컨트롤러에서 확인한다 (404).
+## 4. 원본 스키마
 
-## API 응답과의 차이
-
-DB 컬럼명은 snake_case이지만, 모델에서 `AS`로 camelCase 별칭을 붙여 응답합니다.
-
-| DB 컬럼 | API 필드 |
-| --- | --- |
-| `created_at` | `createdAt` |
-| `updated_at` | `updatedAt` |
-| `post_id` | `postId` |
-| `password` | 응답에 포함되지 않음 |
-
-## 향후 변경 후보
-
-- `posts.user_id`, `comments.user_id` 추가 (작성자 연결)
-- 인증용 토큰 저장 구조 (JWT 도입 시에는 별도 테이블 없이 가능)
+실제 테이블 정의는 `server/db/schema.sql`을 기준으로 합니다.
