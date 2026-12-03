@@ -158,7 +158,8 @@ test("PUT /posts/:id 부분 수정: 제공하지 않은 필드는 유지 (계약
   assert.equal(r.body.content, "orig-c");
 });
 
-test("DELETE /posts/:id 물리 삭제 후 댓글도 사라짐 (FK CASCADE, 현재 동작)", async () => {
+// CHANGE: 기준선은 물리 삭제 + FK CASCADE로 댓글도 사라짐 → 목표는 소프트 삭제 (댓글 보존, 상세 200 isDeleted)
+test("CHANGE DELETE /posts/:id 기준선 물리 삭제·댓글 CASCADE → 목표 소프트 삭제, 댓글 보존", async () => {
   const post = await call("POST", "/posts", { title: "cascade", content: "c" });
   const comment = await call("POST", "/comments", { postId: post.body.id, content: "댓글" });
   assert.equal(comment.status, 201);
@@ -166,12 +167,17 @@ test("DELETE /posts/:id 물리 삭제 후 댓글도 사라짐 (FK CASCADE, 현�
   const del = await call("DELETE", `/posts/${post.body.id}`);
   assert.equal(del.status, 200);
 
-  const after = await call("GET", `/comments?postId=${post.body.id}`);
-  assert.equal(after.status, 200);
-  assert.deepEqual(after.body, []);
+  const kept = await call("GET", `/comments?postId=${post.body.id}`);
+  assert.equal(kept.status, 200);
+  assert.equal(kept.body.length, 1);
+  assert.equal(kept.body[0].content, "댓글");
 
-  const gone = await call("GET", `/posts/${post.body.id}`);
-  assert.equal(gone.status, 404);
+  const detail = await call("GET", `/posts/${post.body.id}`);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.isDeleted, true);
+  assert.equal(detail.body.title, null);
+  assert.equal(detail.body.content, null);
+  assert.match(detail.body.deletedAt, DATE_RE);
 });
 
 // ---------- 회원 ----------
@@ -245,12 +251,12 @@ test("GET /comments/:id 없는 댓글: 404 (계약)", async () => {
 
 // ---------- Step 4 추가: 승인 대상 입력의 PUT, null, 댓글 ----------
 
-// 계약 유지: 빈 문자열 수정은 기준선대로 허용 (빈 값 차단은 Phase 2 항목)
-test("PUT /posts/:id 제목 빈 문자열: 기준선 200 (계약 유지, Phase 2에서 차단 예정)", async () => {
+// CHANGE: 기준선 빈 문자열 수정 200 → 목표 400 (Phase 2 D6, 공백 제거 후 빈 값 차단)
+test("CHANGE PUT /posts/:id 제목 빈 문자열: 기준선 200 → 목표 400 TITLE_BLANK", async () => {
   const created = await call("POST", "/posts", { title: "p-empty", content: "c" });
   const r = await call("PUT", `/posts/${created.body.id}`, { title: "" });
-  assert.equal(r.status, 200);
-  assert.equal(r.body.title, "");
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body, { error: "title must not be blank", code: "TITLE_BLANK" });
 });
 
 // 계약 유지: 댓글 수정 빈 문자열은 필수값 메시지
@@ -367,4 +373,201 @@ test("CHANGE PUT /users/:id 이메일 형식 오류: 기준선 200 → 목표 40
   const r = await call("PUT", `/users/${created.body.id}`, { email: "up-bad-mail" });
   assert.equal(r.status, 400);
   assert.deepEqual(r.body, { error: "invalid email" });
+});
+
+// ---------- Phase 2: 빈 값 차단 (D6) ----------
+
+test("PHASE2 POST /posts 제목 공백만: 400 TITLE_BLANK (신규, 기준선 201)", async () => {
+  const r = await call("POST", "/posts", { title: "   ", content: "c" });
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body, { error: "title must not be blank", code: "TITLE_BLANK" });
+});
+
+test("PHASE2 POST /posts 내용 공백만: 400 CONTENT_BLANK (신규, 기준선 201)", async () => {
+  const r = await call("POST", "/posts", { title: "t", content: " \n\t " });
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body, { error: "content must not be blank", code: "CONTENT_BLANK" });
+});
+
+test("PHASE2 PUT /posts/:id 내용 공백만: 400 CONTENT_BLANK (신규)", async () => {
+  const created = await call("POST", "/posts", { title: "p-blank", content: "keep" });
+  const r = await call("PUT", `/posts/${created.body.id}`, { content: "  " });
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body, { error: "content must not be blank", code: "CONTENT_BLANK" });
+});
+
+test("PHASE2 공백 포함 정상 입력은 원문 그대로 저장 (변형 없음, D6)", async () => {
+  const r = await call("POST", "/posts", { title: "  hi  ", content: " 본문 " });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.title, "  hi  ");
+  assert.equal(r.body.content, " 본문 ");
+});
+
+// ---------- Phase 2: 게시글 소프트 삭제 (D4, D7, D8) ----------
+
+test("PHASE2 일반 게시글 상세 응답에는 isDeleted 키가 없음 (계약 유지)", async () => {
+  const created = await call("POST", "/posts", { title: "normal", content: "c" });
+  const r = await call("GET", `/posts/${created.body.id}`);
+  assert.equal(r.status, 200);
+  assert.deepEqual(Object.keys(r.body).sort(), ["content", "createdAt", "id", "title", "updatedAt"]);
+});
+
+test("PHASE2 삭제된 게시글: 목록에서 제외, 상세 200 isDeleted, 수정 409 POST_DELETED", async () => {
+  const created = await call("POST", "/posts", { title: "to-del", content: "body" });
+  const id = created.body.id;
+
+  const del = await call("DELETE", `/posts/${id}`);
+  assert.equal(del.status, 200);
+  assert.deepEqual(del.body, { message: "Post deleted successfully" });
+
+  const list = await call("GET", "/posts?limit=100");
+  assert.equal(list.body.some((p) => p.id === id), false);
+
+  const detail = await call("GET", `/posts/${id}`);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.isDeleted, true);
+  assert.equal(detail.body.title, null);
+  assert.equal(detail.body.content, null);
+
+  const put = await call("PUT", `/posts/${id}`, { title: "changed" });
+  assert.equal(put.status, 409);
+  assert.deepEqual(put.body, { error: "Post is deleted", code: "POST_DELETED" });
+});
+
+test("PHASE2 삭제된 게시글 재삭제: 404 POST_DELETED (D8)", async () => {
+  const created = await call("POST", "/posts", { title: "twice", content: "c" });
+  await call("DELETE", `/posts/${created.body.id}`);
+  const again = await call("DELETE", `/posts/${created.body.id}`);
+  assert.equal(again.status, 404);
+  assert.deepEqual(again.body, { error: "Post already deleted", code: "POST_DELETED" });
+});
+
+test("PHASE2 없는 게시글 DELETE: 기존 404 메시지 유지 (계약)", async () => {
+  const r = await call("DELETE", "/posts/999999");
+  assert.equal(r.status, 404);
+  assert.deepEqual(r.body, { error: "Post not found" });
+});
+
+test("PHASE2 삭제된 게시글에 댓글 작성: 409 POST_DELETED (D7)", async () => {
+  const created = await call("POST", "/posts", { title: "no-comment", content: "c" });
+  await call("DELETE", `/posts/${created.body.id}`);
+  const r = await call("POST", "/comments", { postId: created.body.id, content: "늦은 댓글" });
+  assert.equal(r.status, 409);
+  assert.deepEqual(r.body, { error: "Post is deleted", code: "POST_DELETED" });
+});
+
+// ---------- Phase 2: 댓글 소프트 삭제 (D3, D4, D8) ----------
+
+test("PHASE2 삭제된 댓글: 조회 시 content null, isDeleted true, 목록에는 남음", async () => {
+  const post = await call("POST", "/posts", { title: "c-del", content: "c" });
+  const comment = await call("POST", "/comments", { postId: post.body.id, content: "지울 댓글" });
+  const del = await call("DELETE", `/comments/${comment.body.id}`);
+  assert.equal(del.status, 200);
+  assert.deepEqual(del.body, { message: "Comment deleted successfully" });
+
+  const one = await call("GET", `/comments/${comment.body.id}`);
+  assert.equal(one.status, 200);
+  assert.equal(one.body.isDeleted, true);
+  assert.equal(one.body.content, null);
+  assert.equal(one.body.postId, post.body.id);
+
+  const list = await call("GET", `/comments?postId=${post.body.id}`);
+  const found = list.body.find((c) => c.id === comment.body.id);
+  assert.ok(found, "삭제된 댓글도 목록에 남아야 함");
+  assert.equal(found.content, null);
+  assert.equal(found.isDeleted, true);
+});
+
+test("PHASE2 일반 댓글 응답에는 isDeleted 키가 없음 (계약 유지)", async () => {
+  const post = await call("POST", "/posts", { title: "c-normal", content: "c" });
+  const comment = await call("POST", "/comments", { postId: post.body.id, content: "보통 댓글" });
+  const r = await call("GET", `/comments/${comment.body.id}`);
+  assert.deepEqual(Object.keys(r.body).sort(), ["content", "createdAt", "id", "postId"]);
+});
+
+test("PHASE2 삭제된 댓글 수정: 409 COMMENT_DELETED", async () => {
+  const post = await call("POST", "/posts", { title: "c-put", content: "c" });
+  const comment = await call("POST", "/comments", { postId: post.body.id, content: "원문" });
+  await call("DELETE", `/comments/${comment.body.id}`);
+  const r = await call("PUT", `/comments/${comment.body.id}`, { content: "수정 시도" });
+  assert.equal(r.status, 409);
+  assert.deepEqual(r.body, { error: "Comment is deleted", code: "COMMENT_DELETED" });
+});
+
+test("PHASE2 삭제된 댓글 재삭제: 404 COMMENT_DELETED (D8)", async () => {
+  const post = await call("POST", "/posts", { title: "c-twice", content: "c" });
+  const comment = await call("POST", "/comments", { postId: post.body.id, content: "두 번" });
+  await call("DELETE", `/comments/${comment.body.id}`);
+  const again = await call("DELETE", `/comments/${comment.body.id}`);
+  assert.equal(again.status, 404);
+  assert.deepEqual(again.body, { error: "Comment already deleted", code: "COMMENT_DELETED" });
+});
+
+// ---------- Phase 2: 페이지네이션 (D1, D2) ----------
+
+async function callRaw(urlPath) {
+  const res = await fetch(BASE + urlPath);
+  const body = await res.json();
+  return { status: res.status, body, total: res.headers.get("x-total-count") };
+}
+
+test("PHASE2 GET /posts 기본값: limit 20 적용, X-Total-Count는 삭제되지 않은 전체 건수", async () => {
+  for (let i = 0; i < 22; i++) await call("POST", "/posts", { title: `pg-${i}`, content: "c" });
+  const r = await callRaw("/posts");
+  assert.equal(r.status, 200);
+  assert.ok(Array.isArray(r.body));
+  assert.equal(r.body.length, 20);
+  const all = await callRaw("/posts?limit=100");
+  assert.equal(Number(r.total), all.body.length);
+});
+
+test("PHASE2 GET /posts?page=2&limit=5: 페이지가 겹치지 않고 최신순 유지", async () => {
+  const p1 = await callRaw("/posts?page=1&limit=5");
+  const p2 = await callRaw("/posts?page=2&limit=5");
+  assert.equal(p1.body.length, 5);
+  assert.equal(p2.body.length, 5);
+  const ids1 = new Set(p1.body.map((p) => p.id));
+  assert.equal(p2.body.some((p) => ids1.has(p.id)), false);
+  assert.ok(p1.body[0].id > p1.body[4].id, "id 내림차순");
+});
+
+test("PHASE2 삭제된 게시글은 페이지 건수에서 제외", async () => {
+  const before = await callRaw("/posts?limit=100");
+  const created = await call("POST", "/posts", { title: "count-del", content: "c" });
+  await call("DELETE", `/posts/${created.body.id}`);
+  const after = await callRaw("/posts?limit=100");
+  assert.equal(after.body.length, before.body.length);
+});
+
+test("PHASE2 페이지 파라미터 오류: page, limit 범위 밖 400", async () => {
+  const cases = [
+    ["/posts?page=0", "INVALID_PAGE", "page must be a positive integer"],
+    ["/posts?page=abc", "INVALID_PAGE", "page must be a positive integer"],
+    ["/posts?limit=0", "INVALID_LIMIT", "limit must be between 1 and 100"],
+    ["/posts?limit=101", "INVALID_LIMIT", "limit must be between 1 and 100"],
+    ["/posts?limit=abc", "INVALID_LIMIT", "limit must be between 1 and 100"],
+    ["/comments?postId=1&limit=101", "INVALID_LIMIT", "limit must be between 1 and 100"],
+  ];
+  for (const [url, code, error] of cases) {
+    const r = await callRaw(url);
+    assert.equal(r.status, 400, url);
+    assert.deepEqual(r.body, { error, code }, url);
+  }
+});
+
+test("PHASE2 limit 100은 허용", async () => {
+  const r = await callRaw("/posts?limit=100");
+  assert.equal(r.status, 200);
+});
+
+test("PHASE2 GET /comments?postId 페이지네이션: 작성 순서 유지, 건수 헤더", async () => {
+  const post = await call("POST", "/posts", { title: "c-page", content: "c" });
+  for (const text of ["첫째", "둘째", "셋째"]) {
+    await call("POST", "/comments", { postId: post.body.id, content: text });
+  }
+  const p1 = await callRaw(`/comments?postId=${post.body.id}&limit=2`);
+  const p2 = await callRaw(`/comments?postId=${post.body.id}&limit=2&page=2`);
+  assert.equal(p1.total, "3");
+  assert.deepEqual(p1.body.map((c) => c.content), ["첫째", "둘째"]);
+  assert.deepEqual(p2.body.map((c) => c.content), ["셋째"]);
 });
