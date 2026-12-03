@@ -54,7 +54,7 @@
 
 ## 이후 단계
 
-- [ ] Phase 2: service 계층, Zod 요청 검증, 에러 코드 체계, 게시글 수정 빈 값 차단, 게시글 소프트 삭제, 커서 페이지네이션, 통합 테스트
+- [x] Phase 2 구현 완료 (docs/13): service 계층, Zod 요청 검증, 새 오류 `code`, 빈 값 차단, 게시글·댓글 소프트 삭제, offset 페이지네이션, 특성 테스트 61건. 숫자 ID 검증은 보류
 - [ ] Phase 3: Vite + TypeScript 전환, Tailwind, TanStack Query, 게시글 수정 UI, 삭제 상태 화면, 에러 처리
 - [ ] Phase 4A: 로그인·로그아웃, role·status·token_version, 미들웨어, CSRF, 정지 차단, 테스트 (브랜치 `feat/auth-roles`, 기준 `develop`)
 - [ ] Phase 4B: 관리자 API, AdminActionLog, 관리자 화면 7개
