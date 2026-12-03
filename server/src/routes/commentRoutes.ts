@@ -1,0 +1,43 @@
+import express from "express";
+import * as commentController from "../controllers/commentController";
+import asyncHandler from "../utils/asyncHandler";
+import { validateBody } from "../middleware/validate";
+import {
+  createCommentBody,
+  createCommentPresence,
+  updateCommentBody,
+  updateCommentPresence,
+} from "../schemas/comment";
+
+const router = express.Router();
+
+// POST /api/comments
+router.post(
+  "/comments",
+  validateBody(createCommentPresence, createCommentBody),
+  asyncHandler(commentController.createComment),
+);
+
+// GET /api/comments (?postId=1)
+router.get("/comments", asyncHandler(commentController.getComments));
+
+// GET /api/comments/:commentId
+router.get(
+  "/comments/:commentId",
+  asyncHandler(commentController.getCommentById),
+);
+
+// PUT /api/comments/:commentId
+router.put(
+  "/comments/:commentId",
+  validateBody(updateCommentPresence, updateCommentBody),
+  asyncHandler(commentController.updateComment),
+);
+
+// DELETE /api/comments/:commentId
+router.delete(
+  "/comments/:commentId",
+  asyncHandler(commentController.deleteComment),
+);
+
+export default router;
