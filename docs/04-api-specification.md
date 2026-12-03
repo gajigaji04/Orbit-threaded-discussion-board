@@ -5,13 +5,27 @@
 - 인증: 없음
 - 날짜 형식: `YYYY-MM-DD HH:MM:SS` 문자열
 
+## 입력 검증 (Phase 1 승인 규칙)
+
+검사 순서는 타입 → 길이 → 형식입니다. 실패 시 400 `{ "error": "메시지" }`를 반환합니다. 문자열 자동 변환은 하지 않습니다.
+
+| 필드 | 규칙 | 실패 시 메시지 |
+| --- | --- | --- |
+| `title` | 문자열, 200자 이하 | `title must be a string` / `title must be 200 characters or fewer` |
+| `content` (게시글, 댓글) | 문자열만 허용 (숫자, boolean, 배열, null, 객체 불가) | `content must be a string` |
+| `username` | 50자 이하 | `username must be 50 characters or fewer` |
+| `email` | 100자 이하, 형식 검사 | `email must be 100 characters or fewer` / `invalid email` |
+
+> 정상 요청의 응답 형식은 바뀌지 않는다. 위 규칙은 잘못된 입력에 대한 400 응답만 바꾼다.
+> 누락 메시지는 기존과 같다 (`title and content are required`, `username, email and password are required`, `postId and content are required`, `content is required`).
+
 ## 공통 응답
 
 | 상태 코드 | 의미 | 본문 예시 |
 | --- | --- | --- |
 | 200 | 조회·수정·삭제 성공 | 리소스 또는 `{ "message": "..." }` |
 | 201 | 생성 성공 | 생성된 리소스 |
-| 400 | 필수값 누락, 잘못된 JSON | `{ "error": "title and content are required" }` |
+| 400 | 필수값 누락, 잘못된 JSON, 입력 검증 실패 | `{ "error": "title and content are required" }` |
 | 404 | 리소스 없음 또는 잘못된 경로 | `{ "error": "Post not found" }` |
 | 409 | 중복 (아이디·이메일) | `{ "error": "Duplicate entry" }` |
 | 500 | 서버 내부 오류 | `{ "error": "Internal Server Error" }` |
@@ -43,7 +57,7 @@
 | 결과 | 조건 |
 | --- | --- |
 | 201 | 생성된 Post 반환 |
-| 400 | `title` 또는 `content` 누락 |
+| 400 | `title` 또는 `content` 누락, `title`·`content` 타입 오류, `title` 200자 초과 |
 
 ### GET /api/posts — 게시글 목록
 
@@ -94,7 +108,7 @@
 | 결과 | 조건 |
 | --- | --- |
 | 201 | 생성된 Comment 반환 |
-| 400 | `postId` 또는 `content` 누락 |
+| 400 | `postId` 또는 `content` 누락, `content`가 문자열이 아님 |
 | 404 | `Post not found` (해당 게시글 없음) |
 
 ### GET /api/comments?postId=1 — 댓글 목록
@@ -144,7 +158,7 @@
 | 결과 | 조건 |
 | --- | --- |
 | 201 | 생성된 User 반환 (password 제외) |
-| 400 | `username`, `email`, `password` 중 하나라도 누락 |
+| 400 | `username`, `email`, `password` 중 하나라도 누락, `username` 50자 초과, `email` 100자 초과 또는 형식 오류 |
 | 409 | 아이디 또는 이메일 중복 |
 
 ### GET /api/users — 회원 목록
