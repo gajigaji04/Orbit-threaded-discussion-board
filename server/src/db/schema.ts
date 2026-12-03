@@ -6,6 +6,7 @@ import {
   customType,
   datetime,
   foreignKey,
+  index,
   int,
   mysqlTable,
   text,
@@ -37,17 +38,24 @@ export const users = mysqlTable(
   ],
 );
 
-export const posts = mysqlTable("posts", {
-  id: int("id").autoincrement().primaryKey(),
-  title: varchar("title", { length: 200 }).notNull(),
-  content: text("content").notNull(),
-  createdAt: datetime("created_at", { mode: "string" })
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-  updatedAt: datetimeOnUpdate("updated_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
+// 소프트 삭제: deleted_at이 NULL이면 정상, 값이 있으면 삭제됨 (docs/13 2-1절)
+export const posts = mysqlTable(
+  "posts",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    title: varchar("title", { length: 200 }).notNull(),
+    content: text("content").notNull(),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: datetimeOnUpdate("updated_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    deletedAt: datetime("deleted_at", { mode: "string" }),
+  },
+  // 목록 조회(deleted_at IS NULL, id 정렬)용 복합 인덱스 (docs/13 D9)
+  (t) => [index("idx_posts_deleted_at_id").on(t.deletedAt, t.id)],
+);
 
 export const comments = mysqlTable(
   "comments",
@@ -58,6 +66,7 @@ export const comments = mysqlTable(
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
+    deletedAt: datetime("deleted_at", { mode: "string" }),
   },
   // FK가 같은 이름의 인덱스를 자동 생성하므로 별도 index를 두지 않는다 (기존 DB와 동일).
   (t) => [
