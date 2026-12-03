@@ -14,27 +14,26 @@ React + Express + MySQL 기반의 커뮤니티형 스레드 게시판 웹 애플
 
 ## 🛠 기술 스택
 
-| 구분            | 기술                         |
-| --------------- | ---------------------------- |
-| Frontend        | React, TypeScript, Vite      |
-| Routing         | React Router                 |
-| HTTP Client     | Axios                        |
-| Server State    | TanStack Query               |
-| Validation      | Zod                          |
-| Backend         | Node.js, TypeScript, Express |
-| Database        | MySQL 8.x                    |
-| DB Driver       | mysql2/promise               |
-| Security        | Helmet, CORS, bcryptjs       |
-| Authentication  | JWT (구현 범위 확인 필요)    |
-| Version Control | Git, GitHub                  |
+| 구분            | 기술                                              |
+| --------------- | ------------------------------------------------- |
+| Frontend        | React 18, Create React App (react-scripts 5)      |
+| Routing         | React Router 6 (react-router-dom)                 |
+| HTTP Client     | Axios                                             |
+| Icons           | react-icons                                       |
+| Backend         | Node.js, Express 4 (CommonJS)                     |
+| Database        | MySQL 8.x                                         |
+| DB Driver       | mysql2/promise                                    |
+| Security        | Helmet, CORS, bcryptjs                            |
+| Authentication  | 없음 (로그인·권한은 구현 예정)                    |
+| Version Control | Git, GitHub                                       |
 
-> 기술 스택은 실제 `package.json`과 구현 상태를 기준으로 유지합니다.
+> 기술 스택은 실제 `package.json`과 구현 상태를 기준으로 유지합니다. TypeScript, Vite, Zod, TanStack Query, JWT는 현재 코드에 없습니다.
 
 ## 📁 프로젝트 구조
 
 ```text
-Orbit-threaded-discussion-board/
-├── client/          # React 프론트엔드
+orbit/
+├── client/          # React 프론트엔드 (CRA)
 ├── server/          # Express 백엔드
 ├── docs/            # 프로젝트 및 설계 문서
 ├── .env.example     # 환경 변수 템플릿
@@ -52,8 +51,8 @@ Orbit-threaded-discussion-board/
 ### 1. 저장소 클론
 
 ```bash
-git clone https://github.com/gajigaji04/Orbit-threaded-discussion-board.git
-cd Orbit-threaded-discussion-board
+git clone https://github.com/gajigaji04/Bit-Universe.git
+cd Bit-Universe
 ```
 
 ### 2. 환경 변수 설정

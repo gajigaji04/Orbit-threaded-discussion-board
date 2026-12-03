@@ -1,4 +1,4 @@
--- Bit-Universe 테이블 정의 (서버 시작 시 자동 실행)
+-- Orbit 테이블 정의 (서버 시작 시 자동 실행)
 
 CREATE TABLE IF NOT EXISTS users (
   id          INT AUTO_INCREMENT PRIMARY KEY,
