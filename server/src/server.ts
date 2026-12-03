@@ -8,6 +8,7 @@ import helmet from "helmet";
 import { RowDataPacket } from "mysql2";
 
 import { pool, DB_NAME } from "./config/db";
+import { AppError } from "./utils/AppError";
 import postRoutes from "./routes/postRoutes";
 import commentRoutes from "./routes/commentRoutes";
 import userRoutes from "./routes/userRoutes";
@@ -47,6 +48,10 @@ if (fs.existsSync(CLIENT_BUILD)) {
 type HttpError = Error & { type?: string; code?: string; cause?: { code?: string } };
 
 app.use((err: HttpError, _req: Request, res: Response, _next: NextFunction) => {
+  // 서비스 계층의 업무 오류. 새 오류는 code를 함께 준다 (기존 오류 형식은 유지)
+  if (err instanceof AppError) {
+    return res.status(err.status).json(err.code ? { error: err.message, code: err.code } : { error: err.message });
+  }
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "Invalid JSON body" });
   }

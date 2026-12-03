@@ -1,42 +1,32 @@
 import { Request, Response } from "express";
-import * as Post from "../models/Post";
+import * as postService from "../services/postService";
+import type { Pagination } from "../schemas/pagination";
 
+// 입력값은 라우트의 validateBody / validatePagination에서 검증됨
 export async function createPost(req: Request, res: Response): Promise<void> {
-  // 입력값은 라우트의 validateBody에서 검증됨
   const { title, content } = req.body;
-  const newPost = await Post.create({ title, content });
+  const newPost = await postService.create({ title, content });
   res.status(201).json(newPost);
 }
 
+// GET /api/posts?page=&limit= : 삭제되지 않은 글만, 전체 건수는 X-Total-Count 헤더
 export async function getPosts(_req: Request, res: Response): Promise<void> {
-  const posts = await Post.findAll();
-  res.json(posts);
+  const page = res.locals.pagination as Pagination;
+  const { items, total } = await postService.list(page);
+  res.set("X-Total-Count", String(total));
+  res.json(items);
 }
 
 export async function getPostById(req: Request, res: Response): Promise<void> {
-  const post = await Post.findById(req.params.postId);
-  if (!post) {
-    res.status(404).json({ error: "Post not found" });
-    return;
-  }
-  res.json(post);
+  res.json(await postService.getById(req.params.postId));
 }
 
 export async function updatePost(req: Request, res: Response): Promise<void> {
   const { title, content } = req.body;
-  const updatedPost = await Post.update(req.params.postId, { title, content });
-  if (!updatedPost) {
-    res.status(404).json({ error: "Post not found" });
-    return;
-  }
-  res.json(updatedPost);
+  res.json(await postService.update(req.params.postId, { title, content }));
 }
 
 export async function deletePost(req: Request, res: Response): Promise<void> {
-  const deleted = await Post.remove(req.params.postId);
-  if (!deleted) {
-    res.status(404).json({ error: "Post not found" });
-    return;
-  }
+  await postService.remove(req.params.postId);
   res.json({ message: "Post deleted successfully" });
 }

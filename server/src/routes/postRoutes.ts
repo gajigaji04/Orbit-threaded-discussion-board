@@ -1,7 +1,7 @@
 import express from "express";
 import * as postController from "../controllers/postController";
 import asyncHandler from "../utils/asyncHandler";
-import { validateBody } from "../middleware/validate";
+import { validateBody, validatePagination } from "../middleware/validate";
 import { createPostBody, createPostPresence, updatePostBody } from "../schemas/post";
 
 const router = express.Router();
@@ -14,7 +14,7 @@ router.post(
 );
 
 // GET /api/posts
-router.get("/posts", asyncHandler(postController.getPosts));
+router.get("/posts", validatePagination, asyncHandler(postController.getPosts));
 
 // GET /api/posts/:postId
 router.get("/posts/:postId", asyncHandler(postController.getPostById));

@@ -1,7 +1,7 @@
 import express from "express";
 import * as commentController from "../controllers/commentController";
 import asyncHandler from "../utils/asyncHandler";
-import { validateBody } from "../middleware/validate";
+import { validateBody, validatePagination } from "../middleware/validate";
 import {
   createCommentBody,
   createCommentPresence,
@@ -19,7 +19,7 @@ router.post(
 );
 
 // GET /api/comments (?postId=1)
-router.get("/comments", asyncHandler(commentController.getComments));
+router.get("/comments", validatePagination, asyncHandler(commentController.getComments));
 
 // GET /api/comments/:commentId
 router.get(

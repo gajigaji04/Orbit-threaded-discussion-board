@@ -1,54 +1,88 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../db/client";
 import { posts } from "../db/schema";
+import type { Pagination } from "../schemas/pagination";
 
-// 응답 필드 (기존 API 계약): id, title, content, createdAt, updatedAt
+// DB 행 (deletedAt 포함). 응답으로는 toResponse를 거친다.
+export type PostRow = {
+  id: number;
+  title: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+// 응답: 정상 글은 기존 계약 필드만, 삭제된 글은 본문을 null로 두고 isDeleted, deletedAt을 추가 (docs/13 2-2절)
+export type Post =
+  | { id: number; title: string; content: string; createdAt: string; updatedAt: string }
+  | { id: number; title: null; content: null; createdAt: string; updatedAt: string; isDeleted: true; deletedAt: string };
+
 const columns = {
   id: posts.id,
   title: posts.title,
   content: posts.content,
   createdAt: posts.createdAt,
   updatedAt: posts.updatedAt,
+  deletedAt: posts.deletedAt,
 };
 
-export type Post = {
-  id: number;
-  title: string;
-  content: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export async function findAll(): Promise<Post[]> {
-  return db.select(columns).from(posts).orderBy(desc(posts.id));
+export function toResponse(row: PostRow): Post {
+  const base = { id: row.id, createdAt: row.createdAt, updatedAt: row.updatedAt };
+  if (row.deletedAt === null) {
+    return { ...base, title: row.title, content: row.content };
+  }
+  return { ...base, title: null, content: null, isDeleted: true, deletedAt: row.deletedAt };
 }
 
-export async function findById(id: number | string): Promise<Post | null> {
+// 삭제되지 않은 글만 최신순으로 한 페이지 조회
+export async function findPage({ limit, offset }: Pagination): Promise<PostRow[]> {
+  return db
+    .select(columns)
+    .from(posts)
+    .where(isNull(posts.deletedAt))
+    .orderBy(desc(posts.id))
+    .limit(limit)
+    .offset(offset);
+}
+
+// 삭제되지 않은 글의 전체 건수 (X-Total-Count)
+export async function countActive(): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(posts).where(isNull(posts.deletedAt));
+  return Number(row.n);
+}
+
+// 삭제 여부와 관계없이 한 건 조회 (없으면 null)
+export async function findRow(id: number | string): Promise<PostRow | null> {
   const rows = await db.select(columns).from(posts).where(eq(posts.id, id as number)).limit(1);
   return rows[0] ?? null;
 }
 
-export async function create({ title, content }: { title: string; content: string }): Promise<Post | null> {
+export async function create({ title, content }: { title: string; content: string }): Promise<PostRow | null> {
   const result = await db.insert(posts).values({ title, content });
-  return findById(result[0].insertId);
+  return findRow(result[0].insertId);
 }
 
-// 제공하지 않은 필드(null)는 기존 값을 유지한다 (COALESCE, 기존 동작)
+// 삭제되지 않은 글만 수정. 제공하지 않은 필드(null)는 기존 값을 유지한다 (COALESCE, 기존 동작)
 export async function update(
   id: number | string,
   { title, content }: { title?: string | null; content?: string | null },
-): Promise<Post | null> {
+): Promise<boolean> {
   const result = await db
     .update(posts)
     .set({
       title: sql`coalesce(${title ?? null}, ${posts.title})`,
       content: sql`coalesce(${content ?? null}, ${posts.content})`,
     })
-    .where(eq(posts.id, id as number));
-  return result[0].affectedRows ? findById(id) : null;
+    .where(and(eq(posts.id, id as number), isNull(posts.deletedAt)));
+  return result[0].affectedRows > 0;
 }
 
-export async function remove(id: number | string): Promise<boolean> {
-  const result = await db.delete(posts).where(eq(posts.id, id as number));
+// 소프트 삭제: deleted_at만 채운다. 삭제되지 않은 글에만 적용된다.
+export async function softRemove(id: number | string): Promise<boolean> {
+  const result = await db
+    .update(posts)
+    .set({ deletedAt: sql`CURRENT_TIMESTAMP` })
+    .where(and(eq(posts.id, id as number), isNull(posts.deletedAt)));
   return result[0].affectedRows > 0;
 }
