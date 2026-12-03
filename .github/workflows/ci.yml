@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
+    env:
+      # 서버 특성 테스트 전용 (테스트는 orbit_test DB만 사용)
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ci_root_password
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+
+      - name: 설치 (루트, 클라이언트)
+        run: |
+          npm ci
+          npm --prefix client ci
+
+      - name: 서버 린트
+        run: npm run lint
+
+      - name: 서버 타입 검사
+        run: npm run typecheck
+
+      - name: 서버 빌드
+        run: npm run build:server
+
+      - name: 클라이언트 빌드
+        run: npm run build
+
+      - name: 클라이언트 테스트
+        run: CI=true npm test
+
+      - name: 서버 특성 테스트 (orbit_test, 마이그레이션 기반)
+        run: npm run test:server
