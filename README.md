@@ -20,14 +20,16 @@ React + Express + MySQL 기반의 커뮤니티형 스레드 게시판 웹 애플
 | Routing         | React Router 6 (react-router-dom)                 |
 | HTTP Client     | Axios                                             |
 | Icons           | react-icons                                       |
-| Backend         | Node.js, Express 4 (CommonJS)                     |
+| Backend         | Node.js, TypeScript (strict), Express 4           |
+| ORM             | Drizzle ORM (drizzle-kit 마이그레이션)            |
+| Validation      | Zod 4 (입력 검증, 환경변수 검증)                  |
 | Database        | MySQL 8.x                                         |
 | DB Driver       | mysql2/promise                                    |
 | Security        | Helmet, CORS, bcryptjs                            |
 | Authentication  | 없음 (로그인·권한은 구현 예정)                    |
 | Version Control | Git, GitHub                                       |
 
-> 기술 스택은 실제 `package.json`과 구현 상태를 기준으로 유지합니다. TypeScript, Vite, Zod, TanStack Query, JWT는 현재 코드에 없습니다.
+> 기술 스택은 실제 `package.json`과 구현 상태를 기준으로 유지합니다. Vite, TanStack Query, JWT는 현재 코드에 없습니다.
 
 ## 📁 프로젝트 구조
 
@@ -74,7 +76,18 @@ DB_NAME=orbit
 npm run install:all
 ```
 
-### 4. 개발 서버 실행
+### 4. 데이터베이스 스키마 적용
+
+DB(`orbit`)는 미리 만들어져 있어야 합니다. 서버는 스키마를 만들지 않으며, 테이블이 없으면 시작 시 안내 메시지와 함께 종료합니다. Drizzle 마이그레이션으로 테이블을 만듭니다.
+
+```bash
+npm run db:migrate
+```
+
+- 로컬 MySQL 8.0을 Docker로 띄우려면 `docker compose up -d`를 사용할 수 있습니다 (`docker-compose.yml`, DB 이름 `orbit`).
+- 기존 DB(`orbit`)에 이미 테이블이 있으면 `npm run db:baseline`으로 마이그레이션 기록만 남깁니다 (DDL 없음).
+
+### 5. 개발 서버 실행
 
 터미널 1 — 백엔드:
 
@@ -91,11 +104,22 @@ npm run client
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:5000/api
 
-### 5. 프로덕션 빌드 및 실행
+### 6. 프로덕션 빌드 및 실행
 
 ```bash
 npm run build
 npm start
+```
+
+`npm start`는 `server/dist`를 먼저 빌드한 뒤 실행합니다. Express가 `client/build`를 함께 서빙합니다.
+
+### 7. 검사 및 테스트
+
+```bash
+npm run typecheck
+npm run lint
+npm test            # 클라이언트
+npm run test:server # 서버 특성 테스트 (orbit_test DB 사용)
 ```
 
 실제 명령어와 포트는 프로젝트의 `package.json` 및 환경 설정을 기준으로 확인합니다.

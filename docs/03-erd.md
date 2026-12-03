@@ -61,4 +61,4 @@ erDiagram
 
 ## 4. 원본 스키마
 
-실제 테이블 정의는 `server/db/schema.sql`을 기준으로 합니다.
+테이블 정의의 기준은 `server/src/db/schema.ts`(Drizzle)이고, 실제 DDL은 `server/drizzle/` 마이그레이션 파일입니다. 서버는 스키마를 만들지 않으며, `npm run db:migrate`로 적용합니다.
