@@ -1,9 +1,9 @@
-import React from "react";
+import { pageTitle } from "../ui/classes";
 
 function About() {
   return (
     <div>
-      <h2>About Us</h2>
+      <h2 className={pageTitle}>About Us</h2>
       <p>This is the about page content.</p>
     </div>
   );
