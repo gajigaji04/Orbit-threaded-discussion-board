@@ -59,7 +59,7 @@ Orbit을 게시글·댓글 플랫폼에서 **회원과 콘텐츠를 운영할 �
 | 역할 | 설명 | 부여 |
 | --- | --- | --- |
 | `USER` | 일반 회원. 기본값 | 가입 시 자동 |
-| `ADMIN` | 운영 관리자 | 기존 ADMIN이 지정 또는 CLI 스크립트 |
+| `ADMIN` | 운영 관리자 | 기존 ADMIN이 지명 → 대상자 수락 (2-9절), 또는 CLI 스크립트. 임기 6개월 |
 
 - 역할은 하나. 중간 역할(모더레이터)은 MVP에서 만들지 않음.
 - 공개 회원가입으로 ADMIN이 되는 경로는 없음.
@@ -68,6 +68,7 @@ Orbit을 게시글·댓글 플랫폼에서 **회원과 콘텐츠를 운영할 �
 
 - CLI 스크립트 `npm run admin:create -- --email <이메일>`로 기존 계정을 ADMIN으로 승격.
 - 웹에 노출되지 않음. 환경변수 기반 부트스트랩은 Phase 5에서 필요 시 추가.
+- CLI로 만든 관리자도 웹에서 만든 관리자와 **같은 6개월 임기**를 가진다 (2-9절). 만료 후에는 CLI 또는 재지명으로만 복구한다.
 
 ### 2-3. 접근 범위 🔶
 
@@ -126,9 +127,278 @@ Orbit을 게시글·댓글 플랫폼에서 **회원과 콘텐츠를 운영할 �
 | 관리자가 **본인**을 정지, 강등, 탈퇴 | 불가. 403 `SELF_TARGET_FORBIDDEN` |
 | 관리자가 **다른 관리자**를 정지 | 가능. 단, 2-7의 마지막 관리자 보호 적용 |
 | 관리자가 다른 관리자의 **삭제된 글** 복구 | 가능 |
-| 관리자 본인의 콘텐츠를 다른 관리자가 삭제 | 가능. 사유 필수 |
+| 다른 관리자가 작성한 콘텐츠를 관리자가 삭제 | 가능 (Q18 확정). 사유 필수. 행위자와 사유를 감사 로그에 기록 |
 
-> 관리자끼리 정지할 수 있는지는 운영 정책 성격이라 최종 확인이 필요합니다. 제안은 "가능"입니다. ❓ 확정 대기.
+> 관리자끼리 정지할 수 있는지는 ✅ **확정 (Q3, 2026-12-04): 관리자 간 정지 허용.** 단, 2-7절의 마지막 관리자 보호를 적용한다.
+
+### 2-9. 관리자 임기·지명·갱신 🔶 (4B 설계)
+
+관리자 권한은 가입 승인이나 영구 부여가 아니라 **6개월 임기**로 준다. 임기가 끝나면 권한은 자동으로 사라지고, 계속 맡으려면 갱신 승인을 받아야 한다.
+
+#### 2-9-1. 확정 정책 ✅
+
+| 항목 | 정책 |
+| --- | --- |
+| 임기 | 6개월. `users.admin_expires_at`에 만료 시각을 기록 |
+| 지명 | 활성 관리자(`ACTIVE`)가 활성 `USER`를 지명. 수락 기한은 지명 시각부터 14일 (D2 확정) |
+| 수락 | 대상자 본인이 직접 수락해야 `ADMIN`이 됨. 수락 전에는 권한 없음. **임기는 수락 시각부터 시작**. 14일 안에 수락하지 않으면 만료되고 이후 수락 불가 |
+| 자기 지명 금지 | 관리자가 본인을 지명하면 403 `SELF_TARGET_FORBIDDEN` |
+| 자기 승인 금지 | 갱신 요청자는 본인의 갱신을 승인할 수 없음. 403 `SELF_APPROVAL_FORBIDDEN` |
+| 갱신 | 만료 30일 전부터 만료 시각까지 본인이 요청하고, **다른 활성 관리자 1명**이 승인 (D1 확정). 승인 시각부터 6개월 (D3 확정), 잔여 임기 누적 없음 |
+| 만료 알림 | 관리자 화면에 남은 기간 표시. 응답의 `adminExpiresAt`으로 전달 |
+| 외부 알림 | 이메일 등 외부 알림은 별도 승인 전까지 구현하지 않음 |
+| 최초 관리자 | 기존 CLI(`admin:create`)로 생성. 동일하게 6개월 임기 적용 |
+| 감사 기록 | 지명·수락·거절·취소·갱신 요청·승인·거절·만료와 CLI 부여를 모두 `admin_action_logs`에 **사유와 함께** 기록 |
+| 만료자 차단 | 만료된 관리자는 `/api/admin/*`와 지명·승인 기능을 모두 사용할 수 없음 |
+| 권한 판정 | 요청마다 DB에서 판정. 기존 세션이 만료 후에도 권한을 유지하지 않음 |
+
+#### 2-9-2. 유효 권한 판정 (단일 기준) 🔶
+
+```
+effective_role = (role = 'ADMIN'
+                  AND admin_expires_at > NOW()
+                  AND effective_status = 'ACTIVE') ? 'ADMIN' : 'USER'
+```
+
+- `effective_status`는 2-5절과 3-3절의 정지 기간 자동 해제 규칙을 그대로 쓴다.
+- `requireRole(ADMIN)`, 지명·승인 서비스, 세션 조회(`Session.findActive`) 모두 이 판정식을 쓴다. 판정 로직을 여러 곳에 중복하지 않는다.
+- 임기 만료는 조회 시점에 바로 반영된다. 강등 행 갱신(`role = 'USER'`)은 뒤의 정리 작업이 맡는다 (2-9-5절).
+
+#### 2-9-3. 데이터 모델 (설계안, 마이그레이션은 4B에서 작성) 🔶
+
+- `users.admin_expires_at DATETIME NULL` 추가.
+- `admin_requests` 테이블 신설.
+
+| 컬럼 | 설명 |
+| --- | --- |
+| `id` | PK |
+| `type` | `NOMINATION` 또는 `RENEWAL` |
+| `target_user_id` | 지명 대상 또는 갱신 요청자 |
+| `requested_by` | 지명한 관리자 또는 갱신을 요청한 관리자 |
+| `status` | `PENDING`, `ACCEPTED`, `REJECTED`, `APPROVED`, `CANCELLED`, `EXPIRED` |
+| `decided_by` | 수락·거절·승인·취소를 처리한 사용자 (해당 없으면 NULL) |
+| `reason` | 요청 사유 (필수, 500자 이하) |
+| `expires_at` | 지명 수락 대기 기한 또는 갱신 요청 마감 |
+| `pending_key` | `status='PENDING'`일 때만 `CONCAT(type, ':', target_user_id)`, 그 밖에는 NULL. **VIRTUAL 생성 컬럼** (STORED면 대상 FK의 CASCADE가 실패함을 4B-1에서 확인) |
+| `created_at`, `decided_at` | 시각 |
+
+- `UNIQUE(pending_key)`: 같은 대상에 대기 중 요청이 둘 생기지 않도록 DB에서 막는다. MySQL은 부분 인덱스가 없으므로 NULL이 여러 개 허용되는 생성 컬럼으로 대신한다.
+- 인덱스: `(target_user_id, status)`, `(status, expires_at)`.
+
+#### 2-9-4. 상태 전이 🔶
+
+지명(NOMINATION)
+
+| 현재 | 행위자 | 다음 | 조건 |
+| --- | --- | --- | --- |
+| (없음) | 활성 관리자 | `PENDING` | 대상은 활성 `USER`이며 정지된 회원이 아님 (E5 확정). 본인 아님. 대기 중 요청 없음. 사유 필수 |
+| `PENDING` | 대상 본인 | `ACCEPTED` | `expires_at`(지명 시각 + 14일) 이내. 대상의 `role = ADMIN`, `admin_expires_at = 수락 시각 + 6개월`. 수락 시점에 대상이 정지 중이면 409 `TARGET_NOT_ELIGIBLE`, 요청은 `PENDING` 유지, 기한 내 정지가 풀리면 재시도 가능 (2026-12-04 확정, 사용자 지시. 지명 시점 차단인 E5와는 별도 규칙). 지명자도 수락 시점에 활성 관리자(임기 내, 정지 아님)여야 한다. 아니면 요청을 `CANCELLED`(시스템 무효, 로그 `ADMIN_NOMINATION_INVALIDATE`)로 바꾸고 409 `NOMINATOR_NOT_ELIGIBLE`. 자격이 회복돼도 되살리지 않으며 새 지명이 필요하다 (2026-12-04 확정, 방식 b. 새 상태값 없이 기존 `CANCELLED` 사용, 신규 상태는 마이그레이션 승인 후) |
+| `PENDING` | 대상 본인 | `REJECTED` | 사유 선택 |
+| `PENDING` | 지명한 관리자 | `CANCELLED` | 사유 필수 |
+| `PENDING` | 시스템 | `EXPIRED` | `expires_at` 경과 (지명 후 14일, D2 확정). 경과 후 수락 시도 시에도 `EXPIRED`로 바꾸고 409 `REQUEST_EXPIRED` |
+
+갱신(RENEWAL)
+
+| 현재 | 행위자 | 다음 | 조건 |
+| --- | --- | --- | --- |
+| (없음) | 본인 (`ADMIN`) | `PENDING` | 갱신 기간 안 (2-9-6절). 사유 필수 |
+| `PENDING` | 다른 활성 관리자 | `APPROVED` | 승인자 ≠ 요청자. `admin_expires_at = 승인 시각 + 6개월` (D3 확정) |
+| `PENDING` | 다른 활성 관리자 | `REJECTED` | 사유 필수 |
+| `PENDING` | 요청자 본인 | `CANCELLED` | 사유 필수 |
+| `PENDING` | 시스템 | `EXPIRED` | 요청자의 임기 만료, 또는 `expires_at` 경과 |
+
+- 모든 전이는 **대상 `users` 행과 `admin_requests` 행을 `FOR UPDATE`로 잠근 뒤** 실행한다.
+- 상태 변경은 조건부 UPDATE(`WHERE id = ? AND status = 'PENDING'`)로 하고, 영향 행이 1이 아니면 409 `REQUEST_ALREADY_PROCESSED`로 응답한다. 같은 요청을 두 관리자가 동시에 승인해도 한 번만 처리된다.
+- 상태 변경과 `admin_action_logs` INSERT는 같은 트랜잭션에서 한다 (7-4절). 예외: 기한이 지난 수락 시도는 `EXPIRED` 상태와 로그를 **커밋한 뒤** 409를 응답한다. 같은 트랜잭션에서 에러를 던지면 기록이 롤백되므로, 구현 시 이 순서를 지킨다. 이 경우 권한은 부여되지 않는다.
+
+#### 2-9-5. 임기 만료 처리 🔶
+
+- **즉시 판정**: 2-9-2의 판정식으로 만료를 바로 반영한다. 만료된 관리자는 어떤 관리자 API에서도 403 `FORBIDDEN_ROLE`이다.
+- **정리 작업**: `settleExpiredAdmins()`가 `role = 'ADMIN' AND admin_expires_at <= NOW()`인 행을 찾아 `role = 'USER'`, `admin_expires_at = NULL`로 바꾸고 `token_version`을 올린 뒤 `ADMIN_TERM_EXPIRE`를 기록한다. 트랜잭션 안에서 행을 잠근 뒤 다시 확인하므로 여러 번 실행해도 결과가 같다 (멱등).
+- 실행 시점: 관리자 API와 지명·승인 요청이 트랜잭션을 시작하기 전, 그리고 로그인 시. 별도 스케줄러는 쓰지 않는다 (새 의존성 없음).
+- 기록 방식: `ADMIN_TERM_EXPIRE`와 `ADMIN_NOMINATION_EXPIRE`는 사람이 한 작업이 아니므로 `actor_type = 'SYSTEM'`, `admin_user_id = NULL`로 기록한다 (E1 확정).
+- 만료 시 대기 중인 요청 처리는 2-9-4절 표를 따른다. 지명 `PENDING`은 그대로 두고 기한이 지나면 `EXPIRED`가 된다. 요청자 자신이 만료된 갱신 `PENDING`은 `EXPIRED`로 바꾼다.
+
+#### 2-9-6. 갱신 기간 🔶
+
+- 갱신 요청은 **만료 30일 전부터 만료 시각까지** 가능 (D1 확정). 기간 밖의 요청은 409 `RENEWAL_WINDOW_CLOSED`.
+- 만료된 관리자는 갱신할 수 없다. 권한이 없으므로 **재지명**을 받아야 한다.
+- 승인 시 임기는 승인 시각부터 6개월로 다시 계산한다. 남은 기간을 누적하지 않는다 (D3 확정).
+
+#### 2-9-7. 마지막 관리자와 임기 만료의 충돌 정책 🔶
+
+- **임기 만료는 2-7절의 마지막 관리자 보호로 막지 않는다.** 막으면 임기가 끝난 관리자가 권한을 계속 가지므로, "만료 시 USER로 강등"이라는 원칙과 충돌한다.
+- 만료로 활성 관리자가 **0명**이 되는 것은 허용한다. 이 상태에서는 관리자 화면과 지명·승인이 모두 막힌다.
+- 0명 상태의 복구는 **서버 운영자의 CLI**(`admin:create`, 6개월 임기 부여)로만 한다. 웹에는 복구 경로를 두지 않는다. 복구는 `ADMIN_CLI_GRANT`로 기록한다.
+- 활성 관리자가 1명만 남은 경우의 경고 표시는 2-9-7-2절을 따른다. 외부 알림은 없다.
+- 지명 수락이 만료 직전과 겹치면 수락 시각 기준으로 새 임기가 시작된다. 이 경우에도 관리자 0명 상태는 생기지 않는다.
+- 갱신 승인자가 승인 트랜잭션 안에서 활성 관리자가 아니면 403 `FORBIDDEN_ROLE`로 막힌다. 승인자 행을 잠근 뒤 판정하므로, 승인자가 같은 순간 만료되거나 정지되어도 이중 승인은 생기지 않는다.
+
+##### 2-9-7-1. 0명 상태의 CLI 복구 절차 🔶
+
+임기 만료로 활성 관리자가 0명이 되면 웹에서는 아무도 복구할 수 없다. 복구는 서버 운영자가 CLI로만 한다.
+
+실행 조건 (모두 충족해야 함):
+
+| 조건 | 내용 |
+| --- | --- |
+| 실행 권한 | 서버 셸, `.env`, DB 접근이 가능한 운영자만 실행. 웹 API는 두지 않음 |
+| 0명 상태 | 트랜잭션 안에서 유효 관리자(2-9-2 판정식) 수가 **0명**일 때만 허용. 1명 이상이면 거부하고 웹 지명 절차를 안내 (E3 확정) |
+| 대상 계정 | 존재해야 함. ACTIVE는 일반 복구. SUSPENDED는 `--unsuspend`를 명시하고 사유 필수. WITHDRAWN은 복구 불가 (E4 확정) |
+| 사유 | `--reason` 필수. 1~500자 (D4의 CLI 행위자는 사유 입력값을 기록) |
+| 정지 필드 | `--unsuspend`로 SUSPENDED를 해제할 때만 `suspended_*`를 초기화한다 |
+| 비밀번호 | 기본은 변경하지 않음. `--set-password`를 명시한 경우에만 `ORBIT_ADMIN_PASSWORD` 값으로 바꾸고, 12자 이상 정책(Q17)을 적용 (E2 확정) |
+
+절차:
+
+1. 운영자가 0명 상태를 DB에서 확인한다. 판정식으로 `role = 'ADMIN'` 개수를 세는 조회를 사용한다.
+2. `npm run admin:create -- --email <이메일> --reason "<사유>"`를 실행한다.
+3. CLI가 트랜잭션을 연다. 활성 관리자 행을 `FOR UPDATE`로 잠그고 0명을 **다시** 확인한 뒤, 대상 행을 잠근다.
+4. 대상을 `role = ADMIN`, `admin_expires_at = 실행 시각 + 6개월`, `token_version + 1`로 바꾸고 기존 세션을 삭제한다. `--unsuspend`를 쓴 경우에만 정지 필드를 초기화하고 `status = ACTIVE`로 바꾼다. `--set-password`를 쓴 경우에만 비밀번호를 바꾼다.
+5. 같은 트랜잭션에서 `ADMIN_CLI_GRANT`를 기록한다. `actor_type = 'CLI'`, `admin_user_id = NULL`, 입력한 사유를 남긴다. `--unsuspend`를 쓴 경우 `USER_UNSUSPEND`도 같은 트랜잭션에서 `actor_type = 'CLI'`로 기록한다.
+6. 결과를 표준 출력한다. 실패하면 종료 코드 1로 끝나고 아무것도 바뀌지 않는다.
+7. 복구된 관리자는 로그인해 임기를 확인하고, 후임 지명을 진행한다.
+
+- `--unsuspend`, `--set-password`, `--reason`은 CLI 옵션이다. 정지 해제와 권한 부여는 한 트랜잭션에서 실행되며, 감사 로그도 같은 트랜잭션에 들어간다.
+- WITHDRAWN 대상은 옵션과 무관하게 거부한다 (Q16: 탈퇴 계정 복구 절차 미도입).
+- 2-2절의 기존 `admin:create`는 최초 생성용이다. 복구에 쓰는 것도 같은 명령이지만, 실행 조건(0명, ACTIVE 대상, 사유)은 복구 경로에서만 추가로 검사한다.
+- 웹이나 API로 CLI 복구를 노출하지 않는다. 관리자 계정이 없는 상태에서 웹 경로가 생기면 권한 우회가 된다.
+
+##### 2-9-7-2. 관리자 화면의 경고 표시 🔶
+
+| 조건 | 대상 | 표시 |
+| --- | --- | --- |
+| 활성 관리자가 1명뿐 | 그 관리자 | 상단 경고: "마지막 관리자입니다. 임기 N일 남음. 후임 지명: 없음 또는 대기 중(수락 기한 N일)" |
+| 임기 30일 이내 (E5 확정) | 본인 | "갱신 요청 가능. 만료일 YYYY-MM-DD" |
+| 지명 대기 중 | 대상 회원 | 로그인 후 "관리자 지명을 받았습니다. 수락 기한 YYYY-MM-DD" |
+
+- 경고는 관리자 화면과 지명 대상자 화면에만 표시한다. 이메일 등 외부 알림은 없다 (별도 승인 전까지 미구현).
+- 표시 값은 `GET /api/auth/me`의 `adminExpiresAt`과 대기 중 요청 정보로 계산한다. 화면이 임의로 계산하지 않는다.
+
+#### 2-9-8. 동시성 규칙 🔶
+
+- 2-7절의 `assertNotLastActiveAdmin`을 강등·정지·탈퇴 경로와 같은 방식으로 쓴다.
+- 지명 수락과 지명 취소, 갱신 승인과 갱신 취소, 승인과 임기 만료 정리가 경쟁하면, 먼저 잠근 쪽이 이기고 나머지는 조건부 UPDATE 실패로 409가 된다.
+- 잠금 순서는 모든 경로에서 같다: **① `users` 행을 PK(`id`) 오름차순으로 잠근다 → ② `admin_requests` 행을 잠근다.** 교착을 막기 위해 순서를 고정한다. (2026-12-04 명시, 코드 주석과 함께 적용)
+  - 지명: 지명자·대상 → 요청 생성
+  - 수락: 지명자·대상 → 요청 (지명자 자격과 대상 자격을 같은 트랜잭션에서 확인, 지명자 실패 시 지명 무효 `CANCELLED` + 409 `NOMINATOR_NOT_ELIGIBLE`)
+  - 승인·거절: 관리자 전체 + 승인자·요청자 → 요청
+  - 취소: 요청자 → 요청
+  - 임기 정리(`settleExpired`): 만료된 관리자 행 → 만료 대기 요청 (별도 트랜잭션)
+  - CLI 복구: 관리자 행 → 활성 관리자 스캔 → 대상
+  - 권한 해제(강등·정지·탈퇴 guard): 관리자 전체 + 대상 → 개수 확인
+- **현재 방식의 전제와 재검토 대상**: `role`·임기 조건에 인덱스가 없어 관리자 전체 잠금과 활성 관리자 스캔은 `users` 전체를 PK 순서로 훑으며 모든 행을 잠근다 (REPEATABLE READ, 실측 `EXPLAIN`: type index PRIMARY, 293행). 교착 방지는 이 스캔 순서에 기대고 있다. 회원 수가 늘면 잠금 범위와 대기 시간이 커지므로 재검토한다. 인덱스를 추가하거나 격리 수준을 바꾸면 이 전제를 다시 확인한다.
+
+#### 2-9-9. 관리자 권한과 기존 데이터 🔶
+
+- CLI `promoteToAdmin`은 `admin_expires_at = NOW() + 6개월`을 설정한다. 또한 정지 필드(`suspended_*`)를 지운다. 4A 보완 때 확인된 항목이며 4B에서 처리한다.
+- **사전 점검 (적용 전 모두 통과)**: ① MySQL 버전 8.0.16 이상 (CHECK 제약). 미만이면 중단 ② `orbit_test`에서 적용·롤백 확인 ③ 6개월 임기를 줄 기존 ADMIN 목록 확인 (D5) ④ `orbit` 백업 후 적용. `orbit` 적용은 사용자 승인 후에만 한다.
+- 권한 부여와 해제는 모두 `token_version`을 올린다. 기존 세션은 다음 요청부터 무효다.
+- 마이그레이션 0003은 `users.admin_expires_at`, `admin_requests`, `admin_action_logs` 변경(2-9-10절)을 담는다. 기존 ADMIN 행은 `admin_expires_at`이 NULL이고, 2-9-2의 판정식은 NULL을 권한 없음으로 본다. 그대로 적용하면 **기존 관리자가 적용 즉시 권한을 잃는다.** 적용 시점에 기존 관리자에게 6개월 임기를 부여한다 (D5 확정). 마이그레이션 0003에서 `role = 'ADMIN'`인 행에 `admin_expires_at = NOW() + INTERVAL 6 MONTH`를 설정한다.
+
+#### 2-9-10. 감사 로그 확장 🔶
+
+- `admin_action_logs.admin_user_id`를 NULL 허용으로 바꾸고, `actor_type ENUM('USER', 'CLI', 'SYSTEM') NOT NULL DEFAULT 'USER'`를 추가한다 (D4 승인, E1에서 `SYSTEM` 추가 승인).
+- 규칙: `actor_type = 'USER'`이면 `admin_user_id`가 필수. `CLI`와 `SYSTEM`이면 `admin_user_id`는 NULL이다.
+- DB에서도 강제한다: `CHECK (actor_type <> 'USER' OR admin_user_id IS NOT NULL)`. MySQL 8.0.16 이상에서 적용된다.
+- 시스템 자동 만료는 `actor_type = 'SYSTEM'`으로 기록한다 (E1 확정).
+- 7-3절 액션 목록에 아래 항목을 추가한다 (대상 유형은 모두 `USER`, 대상 ID는 회원 ID).
+
+| action | 시점 |
+| --- | --- |
+| `ADMIN_NOMINATE` | 지명 |
+| `ADMIN_NOMINATION_ACCEPT` | 지명 수락 (권한 부여) |
+| `ADMIN_NOMINATION_REJECT` | 지명 거절 |
+| `ADMIN_NOMINATION_CANCEL` | 지명 취소 |
+| `ADMIN_NOMINATION_EXPIRE` | 지명 기한 만료 |
+| `ADMIN_RENEW_REQUEST` | 갱신 요청 |
+| `ADMIN_RENEW_APPROVE` | 갱신 승인 |
+| `ADMIN_RENEW_REJECT` | 갱신 거절 |
+| `ADMIN_RENEW_CANCEL` | 갱신 요청 취소 |
+| `ADMIN_TERM_EXPIRE` | 임기 만료 정리 (강등) |
+| `ADMIN_CLI_GRANT` | CLI로 권한 부여 (최초 또는 복구) |
+
+- 모든 항목은 `reason`을 필수로 한다. 시스템 자동 만료는 고정 사유 문구를 쓰고 (예: "임기 만료 자동 강등"), CLI는 `--reason` 입력값을 쓴다.
+
+#### 2-9-11. API 초안 🔶 (구현 시 `docs/04`에 반영)
+
+| 메서드 | 경로 | 권한 | 설명 |
+| --- | --- | --- | --- |
+| POST | `/api/admin/admin-nominations` | ADMIN | 지명 (`userId`, `reason`) |
+| POST | `/api/admin/admin-requests/:id/cancel` | ADMIN (요청자) | 지명·갱신 취소 |
+| POST | `/api/admin/admin-requests/:id/approve` | ADMIN (승인자) | 갱신 승인 |
+| POST | `/api/admin/admin-requests/:id/reject` | ADMIN (승인자) | 갱신 거절 |
+| POST | `/api/admin/admin-renewals` | ADMIN (본인) | 갱신 요청 |
+| GET | `/api/admin/admin-requests` | ADMIN | 요청 목록 (상태, 유형 필터) |
+| POST | `/api/admin-nominations/:id/accept` | 로그인, 대상 본인 | 지명 수락. 권한이 없는 회원도 수락하므로 `/api/admin` 밖에 둔다 |
+| POST | `/api/admin-nominations/:id/reject` | 로그인, 대상 본인 | 지명 거절 |
+
+- 로그인 응답과 `GET /api/auth/me`에 `adminExpiresAt`과 대기 중 지명 여부를 추가한다. 이 필드는 본인에게만 보인다.
+
+#### 2-9-12. 테스트 항목 (orbit_test에서만 실행) 🔶
+
+- 만료 판정: 임기가 지난 ADMIN은 `/api/admin/*`에서 403. 만료 직후 세션도 권한이 없음.
+- 자기 지명·자기 승인 금지 (403). 대상이 ADMIN이거나 정지 중이면 지명 불가 (409).
+- 대기 중 요청 중복 생성 불가 (`pending_key` UNIQUE). 기한이 지난 지명 수락은 409.
+- 갱신 기간 밖 요청은 409. 만료 관리자의 갱신 요청은 403.
+- 동시성: 같은 지명을 두 번 수락하거나, 같은 갱신을 두 관리자가 승인하면 한 번만 성공 (여러 회차 반복).
+- 마지막 관리자가 만료되면 0명 허용, CLI 복구 후 정상 동작, 복구 로그 기록.
+- 모든 전이마다 `admin_action_logs`에 사유와 함께 한 줄이 생기고, 실패한 전이는 로그가 남지 않음 (트랜잭션 롤백).
+- 임기 정리는 여러 번 실행해도 결과가 같음 (멱등).
+
+- 14일 수락 기한: 기한 경과 후 수락은 409 `REQUEST_EXPIRED`이고, 상태는 `EXPIRED`로 남는다. 권한은 부여되지 않는다.
+- CLI 복구: 0명일 때만 성공. 1명 이상이면 거부. 탈퇴 대상은 항상 거부. 정지 대상은 `--unsuspend`가 있을 때만 성공하고, 옵션 없이 정지 대상을 지정하면 거부. `--reason` 누락은 거부. `--set-password` 없이 복구하면 비밀번호 해시는 바뀌지 않는다. 성공 시 기존 세션이 무효화되고 `ADMIN_CLI_GRANT` 한 줄이 `actor_type = 'CLI'`, `admin_user_id = NULL`로 기록된다.
+- CLI `--unsuspend`를 ACTIVE 대상에 주면 거부한다 (잘못된 옵션).
+- `--set-password`를 주고 12자 미만 값이면 거부한다 (Q17).
+- `actor_type` CHECK: `USER` 행에 `admin_user_id`가 NULL이면 INSERT가 실패한다.
+- 경고 표시: 활성 관리자가 1명이면 임기 남은 일수와 후임 지명 상태가 맞게 계산된다. 임기 30일 이내면 갱신 안내가 나온다.
+
+- CLI `--unsuspend`: SUSPENDED 대상은 옵션이 있을 때만 성공. 옵션 없이 거부. ACTIVE 대상에 옵션을 주면 거부. WITHDRAWN은 항상 거부. `USER_UNSUSPEND`와 `ADMIN_CLI_GRANT`가 한 트랜잭션에서 함께 남는다.
+- CLI `--set-password`: 옵션이 없으면 비밀번호 해시가 바뀌지 않는다. 옵션이 있고 12자 미만이면 거부한다.
+- `actor_type` CHECK: `USER` 행에 `admin_user_id`가 NULL이면 INSERT가 실패한다. `CLI`와 `SYSTEM` 행은 NULL이 허용된다.
+- 정지 회원 지명 제외: 정지된 회원을 지명하면 409, 수락 시점에 정지 중이면 409 `TARGET_NOT_ELIGIBLE`.
+
+#### 2-9-13. 4B 구현 순서 🔶
+
+D1~D5 결정 후 아래 순서로 진행한다. 각 단계는 orbit_test에서 검증하고, orbit에는 마지막 승인 시점에만 적용한다.
+
+1. **결정 확인**: D1~D5, E1~E5, Q3·Q14·Q18 확정 (2026-12-04). 4B 구현은 문서 검토 후 별도 승인.
+2. **마이그레이션 0003**: `users.admin_expires_at`, `admin_requests`(pending_key UNIQUE), `admin_action_logs.admin_user_id` NULL 허용과 `actor_type`. 스키마 파일과 스냅샷을 함께 갱신. 기존 ADMIN 처리는 D5에 따름.
+3. **판정식 통일**: `User.findStateById`, `Session.findActive`, `requireRole`을 2-9-2 판정식으로 바꾼다. 4A 테스트 전부 재실행해 회귀 확인.
+4. **AdminActionLog 모델**: INSERT와 SELECT만. 로그 조회 API(`GET /api/admin/action-logs`, 7-5절).
+5. **임기 서비스**: `settleExpiredAdmins`, 권한 부여·해제 공통 함수(`grantAdminTerm`, `revokeAdmin`). 모두 트랜잭션과 로그 기록을 포함.
+6. **지명·수락·갱신 서비스**: 2-9-4절 전이표를 그대로 구현. 조건부 UPDATE와 409 처리 포함.
+7. **관리자 API**: 회원 목록·상세·정지·해제·강등(2-7절 가드 사용), 게시글·댓글 관리자 삭제와 복구, 2-9-11절 API.
+8. **테스트**: 2-9-12절 항목 전부. 동시성 테스트는 여러 회차 반복.
+9. **관리자 화면**: 임기 배너, 지명·갱신 화면, 관리자 화면 7개 (2-10절). 화면 구현은 이 단계에서만 한다.
+10. **문서 반영**: `docs/04` API 명세, `docs/03` ERD, README 기술 스택 표는 구현 후 맞춘다.
+
+### 2-10. 4B 관리자 화면 7개 🔶
+
+대시보드를 4B에 포함한다 (2026-12-04 지시). 모든 화면은 `/admin` 하위이며 `requireRole(ADMIN)`을 거친다.
+
+| # | 화면 | 주요 기능 | 주요 API (4B) |
+| --- | --- | --- | --- |
+| 1 | 관리자 대시보드 | 회원·정지 수, 대기 중 지명·갱신 요청 수, 내 임기 경고 | `GET /api/admin/dashboard` |
+| 2 | 회원 목록 | 상태·역할 필터, 아이디 검색, 페이지 이동. 응답에 이메일 없음 (Q19) | `GET /api/admin/users` |
+| 3 | 회원 상세·관리 | 이메일 표시 (관리자 권한 확인 후, Q19), 정지(기간·무기한, 사유), 수동 해제, 강등, 정지·권한 이력 | `GET /api/admin/users/:id`, `POST …/suspend`, `…/unsuspend`, `…/demote` |
+| 4 | 게시글·댓글 관리 | 삭제 포함 전체 조회, 관리자 삭제·복구 (사유 필수, 다른 관리자 콘텐츠 포함, Q18) | `GET /api/admin/posts`, `GET /api/admin/comments`, `POST …/delete`, `POST …/restore` |
+| 5 | 관리자 지명 | 대상 검색 (정지 회원 제외, E5), 지명, 대기 목록, 취소 | `POST /api/admin/admin-nominations`, `GET /api/admin/admin-requests` |
+| 6 | 임기·갱신 관리 | 내 임기와 만료일, 갱신 요청 (만료 30일 이내), 승인·거절 대기 목록 | `POST /api/admin/admin-renewals`, `POST /api/admin/admin-requests/:id/approve`, `…/reject` |
+| 7 | 감사 로그 | 관리자·대상·액션·기간 필터, 조회 전용 | `GET /api/admin/action-logs` |
+
+- 1번 화면의 경고 규칙은 2-9-7-2절, 6번 화면의 갱신 조건은 2-9-6절을 따른다.
+
+#### 2-10-1. 4B-3a 구현 결정 (2026-12-04)
+
+- 신규 API: `GET /api/admin/dashboard`, `GET /api/admin/users`(목록, 이메일 없음), `GET /api/admin/users/:id`(상세, 이메일 포함), `POST …/suspend`, `POST …/unsuspend`, `POST …/demote`, `GET /api/admin/nomination-candidates`, `GET·POST /api/admin/posts`·`…/delete`, `GET·POST /api/admin/comments`·`…/delete`.
+- 정지 기간: `duration`(1D·7D·30D·INDEFINITE) 또는 `until`(YYYY-MM-DD HH:MM:SS, DB 시각 기준 미래여야 함). 둘 중 하나만 준다.
+- 로그인 응답과 `GET /api/auth/me`: `adminTerm` 객체를 최상위에 추가한다 (`adminExpiresAt`, `remainingDays`, `pendingNomination`). `user` 객체 계약은 바꾸지 않는다.
+- 콘텐츠 삭제 사유는 `admin_action_logs`에만 남긴다 (`POST_DELETE`, `COMMENT_DELETE`). `deleted_by`·`deleted_reason` 컬럼은 마이그레이션 승인 후에 추가한다.
+- 강등 로그 행위 이름은 `ADMIN_DEMOTE` (문서에 이름이 없어 구현에서 정함).
+- 복구(restore) 기능은 운영 승인 전까지 구현하지 않는다. 90일은 확정값이 아니다.
+- 신규 오류 코드: `ALREADY_SUSPENDED`, `NOT_SUSPENDED`, `TARGET_NOT_ADMIN`, `ALREADY_DELETED`. 기존 `SELF_TARGET_FORBIDDEN`, `LAST_ADMIN`, `TARGET_NOT_ELIGIBLE`을 재사용한다.
+- 미결: 관리자가 정지되면 DB의 `role`은 ADMIN으로 남고, 유효 판정상 권한만 없다. 해제하면 권한이 돌아온다. 정지 시 강등할지 여부는 확인이 필요하다.
 
 ---
 
@@ -352,6 +622,7 @@ CREATE TABLE admin_action_logs (
 | `USER_UNSUSPEND` | USER | 수동 해제 |
 | `USER_ROLE_GRANT` | USER | ADMIN 부여 |
 | `USER_ROLE_REVOKE` | USER | ADMIN 해제 |
+| `ADMIN_NOMINATE` 외 10종 | USER | 임기·지명·갱신 (2-9-10절 목록) |
 | `POST_DELETE` | POST | 관리자 삭제 |
 | `POST_RESTORE` | POST | 복구 |
 | `COMMENT_DELETE` | COMMENT | 관리자 삭제 |
@@ -387,9 +658,9 @@ CREATE TABLE admin_action_logs (
 - 복구는 90일 이내, 관리자만. `COMMENT_RESTORE` 기록.
 - 사용자 본인 삭제는 로그에 남기지 않음.
 
-### 8-3. 댓글 삭제 방식 ❓
+### 8-3. 댓글 삭제 방식 ✅
 
-- 09번 6-3절에서 "댓글도 소프트 삭제" 제안이 아직 확정되지 않음. 이 문서는 **소프트 삭제를 전제로 설계**하며, 확정 대기 상태임을 표시.
+- Q14 확정 (2026-12-04): 댓글은 **소프트 삭제** (`comments.deleted_at`). 09번 6-3절도 같은 방향으로 맞춘다.
 
 ---
 
@@ -411,7 +682,7 @@ CREATE TABLE admin_action_logs (
 | **Phase 4B** 관리자 MVP | AdminActionLog, 회원 목록·상세·정지·해제·권한 변경, 게시글·댓글 관리자 삭제와 복구, 관리자 화면 | 약 2주 |
 | **Phase 4C** 작성자 연결, 대댓글, 프로필 | `posts.user_id`, `comments.user_id`, 대댓글, 본인 탈퇴, 공개 프로필 API, 프로필 페이지 | 약 1.5주 |
 | **Phase 5** 운영 | 90일 purge 배치, 관리자 환경변수 부트스트랩, 로그, 배포 | 약 1주 |
-| **Phase 6** 확장 | 강제 탈퇴, 숨김, 대시보드, 2FA, CSV 내보내기, 좋아요 등 | 필요 시 |
+| **Phase 6** 확장 | 강제 탈퇴, 숨김, 고급 대시보드, 2FA, CSV 내보내기, 좋아요 등 | 필요 시 |
 
 - 09번 Phase 4의 "회원 API 확정 범위 구현"은 **A 선택에 따라 4A, 4C에 분산 구현**.
 
@@ -435,12 +706,37 @@ CREATE TABLE admin_action_logs (
 | Phase 2 | service 계층, Zod, 에러 코드, 게시글 소프트 삭제, 커서 페이지네이션, API 테스트 | 6 ~ 8 |
 | Phase 3 | Vite + TS, Tailwind, TanStack Query, 게시글 수정 UI, 삭제 상태 화면, 에러 처리 | 6 ~ 9 |
 | Phase 4A | 로그인·로그아웃, role·status·token_version, 미들웨어, CSRF, 정지 차단, 테스트 | 4 ~ 5 |
-| Phase 4B | 관리자 API 전체(회원·게시글·댓글·로그·권한), AdminActionLog, 관리자 화면 7개, 테스트 | 9 ~ 12 |
+| Phase 4B | 관리자 API 전체(회원·게시글·댓글·로그·권한), 임기·지명·갱신, CLI 복구, AdminActionLog, 대시보드 포함 관리자 화면 7개, 테스트 | 18 ~ 26 |
 | Phase 4C | 작성자 연결, 대댓글 2단계, 본인 탈퇴, 공개 프로필 API, 프로필 페이지(이미지 업로드 제외) | 5 ~ 7 |
 | Phase 5 | purge 배치, 환경변수 부트스트랩, 로그, 배포, 모니터링 | 4 ~ 6 |
-| **합계** | | **약 39.5 ~ 55.5** |
+| **합계** | | **약 48.5 ~ 69** |
 
-> 합계: 최소 39.5인일, 최대 55.5인일.
+> 합계: 최소 48.5인일, 최대 69인일 (2026-12-04 재산정). 기존 표기 55.5는 합산 오류였고, 기존 실제 합계는 최대 55인일이었다.
+
+#### 11-2a. Phase 4B 견적 내역 🔶
+
+| 항목 | 인일 (최소~최대) |
+| --- | --- |
+| 임기·지명·갱신 (마이그레이션 0003, `admin_requests`, 임기 정리, 전이 서비스, API 8개) | 3 ~ 4 |
+| 판정식 통일과 4A 회귀 정리 | 0.5 ~ 1 |
+| AdminActionLog 모델, 조회 API, `actor_type` | 1 ~ 1.5 |
+| 회원 관리 API (목록, 상세 이메일 포함, 정지·해제·강등) | 2 ~ 3 |
+| 게시글·댓글 관리 API (삭제·복구, 사유, Q18) | 1.5 ~ 2 |
+| CLI 복구 (`--unsuspend`, `--set-password`, 0명 조건, 감사) | 1 ~ 1.5 |
+| 대시보드 기본 집계 API | 0.5 ~ 1 |
+| 관리자 화면 7개 (대시보드 포함, 2-10절) | 6.5 ~ 9 |
+| 테스트 (2-9-12절, 동시성 반복) | 2 ~ 3 |
+| **합계** | **18 ~ 26** |
+
+#### 11-2b. 견적 변경 기록 (2026-12-04)
+
+| 항목 | 기존 | 변경 | 차이 | 사유 |
+| --- | --- | --- | --- | --- |
+| Phase 4B | 9 ~ 12 | 18 ~ 26 | +9 ~ +14 | 임기·지명·갱신 신규 설계, CLI 복구, 기본 대시보드 포함, 화면 상세화, 테스트 증가 |
+| 전체 합계 | 39.5 ~ 55 (표기 55.5) | 48.5 ~ 69 | +9 ~ +14 | 4B 차이와 동일 |
+| 기간 환산 (주 4일, 버퍼 1.5배) | 15 ~ 21주 | 18 ~ 26주 | +3 ~ +5주 | 합계 기준 재환산 |
+
+- 고급 대시보드(차트, 기간별 추이, 2 ~ 3인일)는 11-3절 추가 견적으로 남기고 Phase 6에 둔다.
 
 ### 11-3. 미확정 항목별 추가 견적
 
@@ -455,14 +751,14 @@ CREATE TABLE admin_action_logs (
 | 좋아요 기능 | 2 ~ 3 | 신규 도메인, 쓰기 차단 적용 |
 | DB 권한 분리 (로그 INSERT·SELECT 전용) | 0.5 ~ 1 | 운영 DB 계정 설계 포함 |
 | 관리자 2FA | 2 ~ 3 | Phase 6 |
-| 관리자 대시보드 | 2 ~ 3 | Phase 6 |
+| 고급 대시보드 (차트, 기간별 추이) | 2 ~ 3 | Phase 6. 기본 대시보드는 4B 포함 |
 | 로그 해시 체인 (변조 감지) | 1 ~ 2 | 현재 미도입 |
 
 ### 11-4. 기간 환산
 
 | 구분 | 인일 | 주 4일 근무 기준 | 버퍼 1.5배 포함 |
 | --- | --- | --- | --- |
-| 기본 범위 | 39.5 ~ 55.5 | 약 10 ~ 14주 | 약 15 ~ 21주 |
+| 기본 범위 | 48.5 ~ 69 | 약 12 ~ 17주 | 약 18 ~ 26주 |
 | + 프로필 이미지 (로컬) | +2 ~ 3 | +0.5 ~ 1주 | +1 ~ 1.5주 |
 | + 좋아요 | +2 ~ 3 | +0.5 ~ 1주 | +1 ~ 1.5주 |
 
@@ -484,7 +780,7 @@ CREATE TABLE admin_action_logs (
 | 댓글 | 대댓글 2단계, 관리자 삭제, 90일 이내 복구 |
 | 이력 | AdminActionLog 기록과 조회, 변경·삭제 방지 |
 | 관리자 계정 | CLI 생성, 역할 변경 |
-| 화면 | `/admin` 하위 7개 (대시보드 제외) |
+| 화면 | `/admin` 하위 7개 (대시보드 포함, 2-10절) |
 
 ### 12-2. 확장 (Phase 5, 6 이후)
 
@@ -496,7 +792,7 @@ CREATE TABLE admin_action_logs (
 | 탈퇴 계정 복구 | 승인 절차 필요 |
 | 정지 기간 만료 로그 | 필요성 낮음 |
 | 로그 CSV 내보내기 | 운영 요구 발생 후 |
-| 대시보드 | 데이터가 쌓인 뒤 |
+| 고급 대시보드 (차트, 기간별 추이) | 데이터가 쌓인 뒤 |
 | 관리자 2FA | 운영 규모 확대 시 |
 | 로그 해시 체인 | 감사 요구 발생 시 |
 | 삭제 데이터 purge 배치 | Phase 5에서 구현, 보존 기간 확정 후 |
@@ -517,7 +813,7 @@ CREATE TABLE admin_action_logs (
 | 09 Phase 4의 회원 API 구현 (5절 결정 후) | A 기준으로 4A, 4C에 분산 | **갱신 필요** |
 | 이메일 노출 (09 §5-2, C 선택지에서 "노출") | 공개 금지 | 충돌 없음. C는 선택되지 않음 |
 | 정지 관련 내용 | 09에는 없음 | 충돌 없음. 신규 추가 |
-| 댓글 삭제 소프트 삭제 (09 §6-3) | 10에서도 소프트 삭제 전제 | 09에서 **아직 확정 대기** 상태. 유지 |
+| 댓글 삭제 소프트 삭제 (09 §6-3) | 10에서도 소프트 삭제 전제 | Q14 확정 (2026-12-04). 09 6-3절도 확정 표기 |
 | 게시글 소프트 삭제, 상세 200 (09 §6-1) | 동일하게 유지 | 충돌 없음 |
 | 대댓글 2단계 (09 §6-2) | 동일 | 충돌 없음 |
 | 탈퇴 회원 글 유지 | 09에는 탈퇴 정책 없음 | 충돌 없음. 신규 추가 |
@@ -543,7 +839,7 @@ CREATE TABLE admin_action_logs (
 | --- | --- | --- | --- |
 | Q1 | 탈퇴 회원 개인정보 익명화 범위와 시점 | 4C, 5 | 별도 검토. MVP는 "콘텐츠 응답에서 이메일 미노출"만 구현 |
 | Q2 | 개인정보 보관 기간 (법령 기준) | 5 | 법무 확인 후 결정 |
-| Q3 | 관리자끼리 정지 가능 여부 | 4B | 가능 (제안) |
+| Q3 | 관리자끼리 정지 가능 여부 | 4B | ✅ 확정 (2026-12-04): 관리자 간 정지 허용. 2-7절 가드 적용 |
 | Q4 | 복구 기한 90일의 적정성 | 5 | 90일 (제안) |
 | Q5 | 로그 보존 기간 | 5 | 별도 결정 |
 | Q6 | 보안 감사 요구 시 IP 수집 | 6 | 수집하지 않음 |
@@ -554,11 +850,22 @@ CREATE TABLE admin_action_logs (
 | Q11 | 프로필 URL 기준 (아이디 또는 닉네임) | 4C | 아이디 (제안) |
 | Q12 | 좋아요 기능 도입 여부 | 6 | 미정. 도입 시 쓰기 차단 규칙 자동 적용 |
 | Q13 | 삭제된 부모에 새 대댓글 허용 | 4C | 막음 (제안) |
-| Q14 | 댓글 소프트 삭제 확정 | 4B | 09번 6-3절 대기 |
-| Q15 | 정지 중 프로필 수정 차단 | 4C | 차단 (제안) |
+| Q14 | 댓글 소프트 삭제 확정 | 4B | ✅ 확정 (2026-12-04): 댓글 소프트 삭제 |
+| Q15 | 정지 중 프로필 수정 차단 | 4C | ✅ 확정 (4A 승인): 차단 |
 | Q16 | `WITHDRAWN` 계정 복구 절차 | 6 | 미도입 |
-| Q17 | 관리자 비밀번호 최소 길이 | 4A | 12자 (제안) |
-| Q18 | 관리자 본인 콘텐츠를 다른 관리자가 삭제하는 정책 | 4B | 가능 (제안) |
+| Q17 | 관리자 비밀번호 최소 길이 | 4A | ✅ 확정 (4A 승인): 12자 |
+| Q18 | 관리자 본인 콘텐츠를 다른 관리자가 삭제하는 정책 | 4B | ✅ 확정 (2026-12-04): 다른 관리자가 작성한 콘텐츠도 관리자 권한으로 삭제 가능. 행위자와 사유를 감사 로그에 기록 |
+| D1 | 갱신 요청 가능 기간 (2-9-6절) | 4B | ✅ 확정 (2026-12-04): 만료 30일 전부터 만료 시각까지 |
+| D2 | 지명 수락 대기 기한 (2-9-4절) | 4B | ✅ 확정: 지명 시각부터 14일 이내 수락. 이후 수락 불가 |
+| D3 | 갱신 승인 시 임기 계산 (2-9-6절) | 4B | ✅ 확정: 승인 시각부터 6개월, 잔여 임기 누적 없음. 신규 임기는 수락 시각부터 |
+| D4 | `admin_action_logs.admin_user_id` NULL 허용과 `actor_type` (2-9-10절) | 4B | ✅ 승인: `actor_type`은 `USER`·`CLI`, `SYSTEM`은 E1에서 추가. USER는 `admin_user_id` 필수, CLI·SYSTEM은 NULL 허용 |
+| D5 | 마이그레이션 적용 시 기존 ADMIN 처리 (2-9-9절) | 4B | ✅ 확정: 적용 시점에 기존 관리자에게 6개월 임기 부여 |
+| E1 | 시스템 자동 만료(`ADMIN_TERM_EXPIRE`, `ADMIN_NOMINATION_EXPIRE`)의 `actor_type` | 4B | ✅ 확정 (2026-12-04): `SYSTEM` 추가. `actor_type`은 `USER`·`CLI`·`SYSTEM`. CLI와 SYSTEM은 `admin_user_id` NULL 허용, DB CHECK 반영 |
+| E2 | CLI 복구 시 대상 계정 비밀번호 | 4B | ✅ 확정 (2026-12-04): 기본은 비밀번호를 바꾸지 않음. `--set-password`를 명시한 경우에만 `ORBIT_ADMIN_PASSWORD` 값으로 재설정 (현재 4A CLI는 항상 재설정하므로 구현 시 분기 필요) |
+| E3 | CLI 복구 실행 조건 (0명일 때만 허용) | 4B | ✅ 확정 (2026-12-04): 활성 관리자 0명일 때만 허용. 2-9-7-1절 |
+| E4 | CLI 복구 대상이 정지·탈퇴 계정일 때 | 4B | ✅ 확정 (2026-12-04): ACTIVE는 일반 복구. SUSPENDED는 `--unsuspend`와 사유 필수. WITHDRAWN은 복구 불가. 상태 변경과 감사 로그는 같은 트랜잭션 |
+| E5 | 임기 30일 이내 경고, 지명 대상 정지 중 지명 불가 | 4B | ✅ 확정 (2026-12-04): 임기 만료 30일 이내 경고 표시. 정지된 회원은 지명 대상에서 제외 |
+| Q19 | 관리자 회원 목록·상세의 이메일 노출 범위 | 4B | ✅ 확정 (2026-12-04): 목록 API 응답에는 이메일 미포함. 상세 API는 관리자 권한 확인 후 이메일 반환 |
 
 ---
 
@@ -586,6 +893,6 @@ CREATE TABLE admin_action_logs (
 
 ## 16. 다음 단계
 
-1. 14절의 미확정 항목 중 **Phase 4A 이전에 필요한 것**부터 결정 (Q17 관리자 비밀번호, Q15 프로필 수정 차단, Q3 관리자 상호 정지)
+1. Phase 4A 이전 결정 (Q17 관리자 비밀번호 12자, Q15 프로필 수정 차단, Q3 관리자 상호 정지)은 모두 확정됨
 2. Phase 0 실행 지시
 3. Phase 4A 시작 브랜치: `feat/auth-roles` (기준 `develop`)
