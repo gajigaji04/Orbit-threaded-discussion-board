@@ -1,5 +1,5 @@
 // 서버 린트 설정. 서버는 TypeScript(server/src)이고, 테스트와 설정 파일은 JavaScript다.
-// 클라이언트는 react-scripts의 ESLint 설정을 그대로 사용한다.
+// 클라이언트(client/)는 자체 설정 client/eslint.config.js를 쓴다 (아래 ignores 참고).
 const js = require("@eslint/js");
 const globals = require("globals");
 const tseslint = require("typescript-eslint");

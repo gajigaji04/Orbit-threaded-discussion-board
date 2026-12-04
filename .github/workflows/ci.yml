@@ -48,6 +48,9 @@ jobs:
       - name: 서버 린트
         run: npm run lint
 
+      - name: 클라이언트 린트
+        run: npm run lint:client
+
       - name: 서버 타입 검사
         run: npm run typecheck
 
