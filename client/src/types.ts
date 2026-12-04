@@ -23,3 +23,129 @@ export interface PostInput {
   title: string;
   content: string;
 }
+
+// ───────── 인증·관리자 (server/src/services/authService.ts, controllers/admin*.ts 기준) ─────────
+// 시각 문자열은 서버 DB 시각(YYYY-MM-DD HH:MM:SS)이다. 화면은 이 값을 그대로 보여 주고 다시 계산하지 않는다.
+
+export type Role = "USER" | "ADMIN";
+export type AccountStatus = "ACTIVE" | "SUSPENDED" | "WITHDRAWN";
+
+export interface CurrentUser {
+  id: number;
+  username: string;
+  email: string;
+  role: Role;
+  status: AccountStatus;
+}
+
+export interface PendingNomination {
+  id: number;
+  expiresAt: string;
+}
+
+// 본인 임기 정보. 관리자가 아니면 adminExpiresAt과 remainingDays는 null
+export interface AdminTerm {
+  adminExpiresAt: string | null;
+  remainingDays: number | null;
+  pendingNomination: PendingNomination | null;
+}
+
+// 로그인 응답과 /auth/me 응답 (csrfToken은 요청 헤더 X-CSRF-Token에 쓴다)
+export interface AuthSession {
+  user: CurrentUser;
+  csrfToken: string;
+  adminTerm: AdminTerm;
+}
+
+export interface DashboardData {
+  serverNow: string;
+  members: { total: number; active: number; suspended: number; withdrawn: number; admins: number };
+  requests: { pendingNominations: number; pendingRenewals: number };
+  me: AdminTerm;
+  activeAdminCount: number;
+  warnings: {
+    lastAdmin: boolean;
+    successorNominationExpiresAt: string | null;
+    renewalAvailable: boolean;
+  };
+}
+
+export interface MemberListItem {
+  id: number;
+  username: string;
+  createdAt: string;
+  role: Role;
+  status: AccountStatus;
+  adminExpiresAt: string | null;
+  suspendedUntil: string | null;
+}
+
+export interface MemberDetail extends MemberListItem {
+  email: string;
+  suspendedAt: string | null;
+  suspendReason: string | null;
+  suspendedBy: number | null;
+}
+
+export interface NominationCandidate {
+  id: number;
+  username: string;
+}
+
+export interface AdminPost {
+  id: number;
+  title: string;
+  content: string;
+  createdAt: string;
+  deletedAt: string | null;
+  authorId: number | null;
+  authorUsername: string | null;
+}
+
+export interface AdminComment {
+  id: number;
+  postId: number;
+  content: string;
+  createdAt: string;
+  deletedAt: string | null;
+  authorId: number | null;
+  authorUsername: string | null;
+}
+
+export type RequestType = "NOMINATION" | "RENEWAL";
+export type RequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "APPROVED" | "CANCELLED" | "EXPIRED";
+
+export interface AdminRequest {
+  id: number;
+  type: RequestType;
+  targetUserId: number;
+  requestedBy: number;
+  decidedBy: number | null;
+  status: RequestStatus;
+  reason: string;
+  expiresAt: string;
+  createdAt: string;
+  decidedAt: string | null;
+  expired: boolean;
+}
+
+export interface ActionLog {
+  id: number;
+  actorType: "USER" | "CLI" | "SYSTEM";
+  adminUserId: number | null;
+  action: string;
+  targetType: "USER" | "POST" | "COMMENT";
+  targetId: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface ActionLogPage {
+  items: ActionLog[];
+  nextCursor: number | null;
+}
+
+export interface ListPage<T> {
+  items: T[];
+  total: number;
+}

@@ -101,3 +101,26 @@ export const postContent =
 
 // 목록 노출 중 흐림 (다른 페이지를 불러오는 동안)
 export const stale = "opacity-50 transition-opacity duration-(--duration-fast) ease-std";
+
+// ───────── 관리자 화면 ─────────
+// 선택 상자는 입력창과 같은 모양을 쓴다
+export const select = input;
+// 관리자 메뉴 줄 (화면 위쪽 탭)
+export const adminNav = "mb-6 flex flex-wrap gap-x-4 gap-y-2 border-b border-rule pb-2 font-pixel text-[0.85rem]";
+export const adminNavLink =
+  "text-ink-soft no-underline visited:text-ink-soft hover:text-ink aria-[current=page]:font-bold aria-[current=page]:text-ink";
+// 입력 묶음 (라벨 + 입력)
+export const field = "flex min-w-0 flex-col gap-1";
+export const fieldLabel = "font-pixel text-[0.8rem] text-ink-soft";
+// 가로로 늘어놓는 필터·입력 줄
+export const filterRow = "mb-4 flex flex-wrap items-end gap-3";
+// 정의 목록 (상세 정보)
+export const infoGrid = "m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-[0.95rem] max-[720px]:grid-cols-1";
+export const infoKey = "text-ink-faint";
+export const infoValue = "m-0 min-w-0 break-words";
+// 목록 행의 보조 문구 (사유, 대상 등)
+export const rowSub = "text-[0.85rem] text-ink-soft";
+// 작은 상태 표지
+export const badge = "inline-block border border-ink px-1.5 py-px font-mono text-[0.72rem] text-ink";
+// 확인 문구 (성공)
+export const success = "my-4 border border-l-4 border-l-ink bg-paper-light px-3.5 py-2.5 text-[0.92rem] text-ink";
