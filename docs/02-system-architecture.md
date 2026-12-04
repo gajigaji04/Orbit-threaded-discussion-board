@@ -1,41 +1,97 @@
-# 시스템 아키텍처
+# 02. 시스템 아키텍처
 
 ## 1. 시스템 구성
 
-- Frontend: React
-- Backend: Express
-- Database: MySQL
+| 영역 | 기술 |
+| --- | --- |
+| Frontend | React 18, Vite 8, TypeScript (strict), react-router-dom 6, axios, TanStack Query 5, Tailwind CSS 4 |
+| Backend | Node.js, Express 4, TypeScript (strict, CommonJS 빌드), Zod 4, helmet, cors |
+| ORM·DB | Drizzle ORM (mysql2), MySQL 8.x |
+| 인증 | 세션 쿠키 (`orbit_sid`) + CSRF 헤더. bcryptjs로 비밀번호 해싱. JWT는 쓰지 않는다 |
+
+단일 저장소(`client/` + `server/`)다. 개발 시에는 Vite(:3000)가 `/api`를 Express(:5000)로 프록시하고, 운영에서는 Express가 API와 `client/build`를 함께 서빙한다.
 
 ## 2. 아키텍처
 
 ```mermaid
 flowchart TD
-    A[사용자] --> B[React Frontend]
-    B --> C[Express REST API]
-    C --> D[Routes]
-    D --> E[Controllers]
-    E --> F[Models]
-    F --> G[(MySQL)]
+    A[사용자 브라우저] --> B[React SPA]
+    B -->|/api, 쿠키 + X-CSRF-Token| C[Express]
+    C --> M[미들웨어: loadSession, csrfGuard]
+    M --> D[Routes]
+    D --> G[Guard: requireAuth, requireActive, requireRole]
+    G --> E[Controllers]
+    E --> S[Services]
+    S --> F[Models]
+    F --> H[(MySQL)]
+    S --> L[(admin_action_logs)]
 ```
 
 ## 3. 계층별 책임
 
-| 계층        | 책임                            |
-| ----------- | ------------------------------- |
-| Frontend    | 화면 렌더링 및 사용자 입력 처리 |
-| Routes      | API 경로와 컨트롤러 연결        |
-| Controllers | 요청 검증 및 응답 처리          |
-| Models      | SQL 쿼리 및 데이터 접근         |
-| MySQL       | 데이터 영속성 관리              |
+| 계층 | 위치 | 책임 |
+| --- | --- | --- |
+| Routes | `server/src/routes/` | 경로와 미들웨어(검증, 권한, `asyncHandler`) 연결 |
+| Middleware | `server/src/middleware/` | 세션 로딩(`loadSession`), CSRF 검사(`csrfGuard`), 인증·정지·역할 검사, 입력 검증(`validateBody`, `validatePagination`) |
+| Controllers | `server/src/controllers/` | HTTP 입출력만 담당. 요청 값을 꺼내 서비스에 넘기고 응답을 보낸다 |
+| Services | `server/src/services/` | 업무 규칙: 상태 검사, 404·409 판단, 작성자 확인(`ownership.ts`), 관리자 임기·지명·감사 로그 |
+| Models | `server/src/models/` | Drizzle 쿼리와 데이터 접근. 응답 컬럼 목록(공개 응답에 이메일·비밀번호 해시 제외) |
+| Schemas | `server/src/schemas/` | Zod 입력 스키마 (타입 → 길이 → 형식 순서) |
+| Config·DB | `server/src/config/`, `server/src/db/` | 환경 변수 검증, MySQL 연결, Drizzle 스키마 |
+| Client API | `client/src/api.ts` | axios 인스턴스 하나. CSRF 헤더 부착, 401 처리 |
+| Client 서버 상태 | `client/src/queries/` | TanStack Query 훅 (게시글, 인증, 관리자) |
+| Client 인증 상태 | `client/src/auth/` | 세션 상태, 관리자 접근 판정 (`adminAccess`) |
 
-## 4. 기술 선택 근거
+## 4. 요청 처리 흐름
 
-각 기술을 선택한 이유와 적용 범위를 작성합니다.
+1. 브라우저가 `/api/...`로 요청한다. 상태 변경 요청(`POST`·`PUT`·`DELETE`)에는 `X-CSRF-Token` 헤더가 붙는다.
+2. `loadSession`이 `orbit_sid` 쿠키의 토큰을 해시해 `sessions`에서 찾고, 사용자의 역할·상태·토큰 버전을 **DB에서 읽어** `req.auth`에 담는다.
+3. `csrfGuard`가 세션이 있는 상태에서 상태 변경 요청의 CSRF 토큰을 확인한다.
+4. 라우트가 입력을 Zod로 검증한다 (`validateBody`).
+5. 가드가 권한을 확인한다: `requireAuth`(로그인), `requireActive`(정지·탈퇴 차단), `requireRole("ADMIN")`(관리자 라우터 전체).
+6. 컨트롤러가 검증된 값을 서비스에 넘긴다.
+7. 서비스가 규칙을 적용하고, 모델을 통해 DB를 읽거나 쓴다. 관리자 변경은 같은 트랜잭션에서 대상 변경과 `admin_action_logs` 기록을 함께 한다.
+8. 결과를 JSON으로 응답한다. 오류는 `AppError`로 던지고, 공통 에러 핸들러가 `{ error, code? }` 형식으로 바꾼다.
 
-## 5. 요청 처리 흐름
+### 세션과 CSRF 흐름
 
-1. 사용자가 프론트엔드에서 요청합니다.
-2. Express가 요청을 수신합니다.
-3. Route가 해당 Controller로 요청을 전달합니다.
-4. Controller가 Model을 통해 데이터를 처리합니다.
-5. 결과를 JSON 응답으로 반환합니다.
+```mermaid
+sequenceDiagram
+    participant B as 브라우저
+    participant S as Express
+    participant DB as MySQL
+    B->>S: POST /api/auth/login {email, password}
+    S->>DB: 사용자 조회, bcrypt 비교, 정지·탈퇴 확인
+    S->>DB: sessions 행 생성 (토큰 해시, csrf_token)
+    S-->>B: Set-Cookie orbit_sid (HttpOnly) + {user, csrfToken, adminTerm}
+    B->>S: POST /api/posts + X-CSRF-Token
+    S->>DB: 세션 해시 조회, 역할·상태·token_version 확인
+    S-->>B: 201 Post
+```
+
+- 로그인 응답의 `csrfToken`은 클라이언트 메모리에만 두고, 새로고침 뒤에는 `GET /api/auth/me`로 다시 받는다.
+- 정지·탈퇴·강등·비밀번호 변경 시 `token_version`이 올라가 기존 세션이 즉시 무효가 된다.
+
+## 5. 관리자 계층
+
+- 관리자 기능은 `/api/admin/*`에 모인다 (`adminRoutes.ts`). 라우터 단위로 로그인, 정지 차단, `ADMIN` 역할을 한꺼번에 건다.
+- 지명 대상 본인의 수락·거절만 관리자 라우터 밖(`/api/admin-nominations/:id/...`)에 둔다. 권한이 없는 회원도 응답해야 하기 때문이다.
+- 관리자 서비스는 `adminMember`, `adminContent`, `adminRequest`, `adminTerm`, `adminOverview`, `adminLog`로 나뉜다.
+- 임기 규칙: 6개월, 만료 30일 전부터 갱신 요청, 다른 관리자의 승인으로 연장, 지명 수락 기한 14일.
+- 마지막 관리자 보호: 활성 관리자가 0명이 되는 요청은 행을 잠근 뒤 개수를 확인해 409로 막는다.
+- 운영자 CLI(`npm run admin:create`)는 활성 관리자가 0명일 때만 관리자를 지정하거나 복구한다 (`services/adminCli.ts`).
+
+## 6. 클라이언트 구조
+
+- 라우팅: `App.tsx`. 공개 페이지(홈, 게시글, 소개, 연락처)와 관리자 페이지(`pages/admin/`)를 나눈다.
+- 관리자 화면은 `AdminGuard`로 보호한다. 판정은 `auth/access.ts`의 `adminAccess`가 한다 (확인 중, 로그인 안 됨, 관리자, 지명 대상, 정지, 탈퇴).
+- 서버 상태는 TanStack Query로 쓴다. 인증 상태는 `["auth", "me"]`, 관리자 데이터는 `["admin", ...]` 키를 쓴다.
+- 401 응답은 `notifyUnauthorized`로 알린다. `/auth/*` 요청의 401은 "로그인 안 됨"이므로 알리지 않는다.
+- 스타일은 Tailwind 유틸리티 클래스를 쓰고, 여러 곳에서 쓰는 묶음은 `ui/classes.ts`에 둔다.
+
+## 7. 배포 방식
+
+- `npm run build`: `client/build` 생성
+- `npm start`: `server/dist`를 먼저 빌드(`prestart`)한 뒤 `node server/dist/server.js` 실행
+- 운영 환경에서는 `NODE_ENV`를 `production`(기본값)으로 두고 HTTPS 뒤에서 실행한다. 세션 쿠키에 `Secure`가 붙는다.
+- CORS는 credentials를 쓰지 않는다. 같은 출처에서 쓰는 것을 전제로 한다.
