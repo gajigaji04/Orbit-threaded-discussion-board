@@ -103,7 +103,7 @@ curl http://localhost:5000/api/posts
 ## 9. 테스트와 검사
 
 ```bash
-npm test              # 클라이언트 테스트 (App.test.js 1건)
+npm test              # 클라이언트 테스트 (Vitest, client/src의 *.test.ts(x))
 npm run test:server   # 서버 특성 테스트 (orbit_test DB 사용, 마이그레이션 기반)
 npm run typecheck     # 서버 TypeScript 타입 검사
 npm run lint          # 서버 ESLint
@@ -117,8 +117,8 @@ npm run lint          # 서버 ESLint
 | 증상 | 원인 및 해결 |
 | --- | --- |
 | `❌ MySQL 연결 실패` | `.env`의 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` 확인. MySQL 서비스가 켜져 있는지 확인 |
-| 프론트에서 `게시글을 불러오지 못했습니다` | 백엔드가 5000 포트에서 실행 중인지 확인. CRA proxy는 `client/package.json`의 `proxy`를 따른다 |
-| 프로덕션에서 흰 화면 | `npm run build`를 다시 실행했는지 확인. `client/.env.production`의 `INLINE_RUNTIME_CHUNK=false`를 제거하지 않는다 (CSP) |
+| 프론트에서 `게시글을 불러오지 못했습니다` | 백엔드가 5000 포트에서 실행 중인지 확인. 개발 서버의 `/api` 프록시는 `client/vite.config.ts`의 `server.proxy`를 따른다 |
+| 프로덕션에서 흰 화면 | `npm run build`를 다시 실행했는지 확인. Vite 빌드는 인라인 스크립트를 만들지 않으므로 helmet CSP(`script-src self`)와 충돌하지 않는다 |
 | 회원 가입 시 409 | 같은 아이디 또는 이메일이 이미 있다 |
 | `Invalid JSON body` 400 | 요청 본문이 올바른 JSON 형식인지 확인. `Content-Type: application/json` 헤더 필요 |
 | `테이블 없음` 으로 서버가 시작되지 않음 | `npm run db:migrate`를 실행한다 |
@@ -127,6 +127,6 @@ npm run lint          # 서버 ESLint
 
 1. 변경 범위에 맞는 문서(`docs/`)와 `CLAUDE.md`를 먼저 확인한다.
 2. 서버 기능은 라우트 → 컨트롤러 → 모델 순서로 추가하고, 라우트는 `asyncHandler`로 감싼다.
-3. 프론트 API 호출은 `client/src/api.js`에 추가한 뒤 페이지에서 사용한다.
+3. 프론트 API 호출은 `client/src/api.ts`에 추가하고, 서버 상태는 `client/src/queries/posts.ts`의 훅으로 쓴다. 컴포넌트에서 axios를 직접 부르지 않는다.
 4. `npm run build`로 프로덕션 빌드가 깨지지 않는지 확인한다.
 5. 커밋 메시지는 기존 규칙을 따른다 (예: `feat: ...`, `docs: ...`).
