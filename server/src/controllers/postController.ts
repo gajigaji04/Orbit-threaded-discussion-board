@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
 import * as postService from "../services/postService";
 import type { Pagination } from "../schemas/pagination";
+import { actorOf } from "../middleware/auth";
 
 // 입력값은 라우트의 validateBody / validatePagination에서 검증됨
 export async function createPost(req: Request, res: Response): Promise<void> {
   const { title, content } = req.body;
-  const newPost = await postService.create({ title, content });
+  const newPost = await postService.create({ title, content }, actorOf(req));
   res.status(201).json(newPost);
 }
 
@@ -23,10 +24,10 @@ export async function getPostById(req: Request, res: Response): Promise<void> {
 
 export async function updatePost(req: Request, res: Response): Promise<void> {
   const { title, content } = req.body;
-  res.json(await postService.update(req.params.postId, { title, content }));
+  res.json(await postService.update(req.params.postId, { title, content }, actorOf(req)));
 }
 
 export async function deletePost(req: Request, res: Response): Promise<void> {
-  await postService.remove(req.params.postId);
+  await postService.remove(req.params.postId, actorOf(req));
   res.json({ message: "Post deleted successfully" });
 }

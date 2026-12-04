@@ -1,10 +1,15 @@
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import * as User from "../models/User";
+import * as userService from "../services/userService";
+import { actorOf } from "../middleware/auth";
+import { clearSessionCookie, isSecureCookie } from "../utils/cookie";
+import { env } from "../config/env";
 
 const SALT_ROUNDS = 10;
+const secureCookie = () => isSecureCookie(env.NODE_ENV);
 
-// 회원 가입 기능
+// 회원 가입 기능 (공개). 역할은 요청 본문을 무시하고 항상 USER로 만든다.
 export async function createUser(req: Request, res: Response): Promise<void> {
   // 입력값은 라우트의 validateBody에서 검증됨
   const { username, email, password } = req.body;
@@ -13,15 +18,9 @@ export async function createUser(req: Request, res: Response): Promise<void> {
   res.status(201).json(newUser);
 }
 
-// 회원 목록 조회 기능
-export async function getUsers(_req: Request, res: Response): Promise<void> {
-  const users = await User.findAll();
-  res.json(users);
-}
-
-// 특정 회원 정보 조회 기능
+// 특정 회원 정보 조회 (공개 응답: 이메일 제외)
 export async function getUserById(req: Request, res: Response): Promise<void> {
-  const user = await User.findById(req.params.userId);
+  const user = await User.findPublicById(req.params.userId);
   if (!user) {
     res.status(404).json({ error: "User not found" });
     return;
@@ -29,28 +28,26 @@ export async function getUserById(req: Request, res: Response): Promise<void> {
   res.json(user);
 }
 
-// 회원 정보 수정 기능
+// 회원 정보 수정 (본인만). 비밀번호를 바꾸면 기존 세션이 모두 끊긴다.
 export async function updateUser(req: Request, res: Response): Promise<void> {
+  const actor = actorOf(req);
+  userService.assertSelf(actor.userId, Number(req.params.userId));
   const { username, email, password } = req.body;
-  const passwordHash = password ? await bcrypt.hash(password, SALT_ROUNDS) : undefined;
-  const updatedUser = await User.update(req.params.userId, {
-    username,
-    email,
-    passwordHash,
-  });
-  if (!updatedUser) {
-    res.status(404).json({ error: "User not found" });
-    return;
+  let passwordHash: string | undefined;
+  if (password) {
+    await userService.assertPasswordPolicy(actor.userId, password);
+    passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   }
-  res.json(updatedUser);
+  const updated = await userService.updateSelf(actor.userId, { username, email, passwordHash });
+  if (passwordHash) res.set("Set-Cookie", clearSessionCookie(secureCookie()));
+  res.json(updated);
 }
 
-// 회원 탈퇴 기능
+// 회원 탈퇴 (본인만). 작성한 글과 댓글은 남기되 작성자 정보를 비운다.
 export async function deleteUser(req: Request, res: Response): Promise<void> {
-  const deleted = await User.remove(req.params.userId);
-  if (!deleted) {
-    res.status(404).json({ error: "User not found" });
-    return;
-  }
+  const actor = actorOf(req);
+  userService.assertSelf(actor.userId, Number(req.params.userId));
+  await userService.removeSelf(actor.userId);
+  res.set("Set-Cookie", clearSessionCookie(secureCookie()));
   res.json({ message: "User deleted successfully" });
 }

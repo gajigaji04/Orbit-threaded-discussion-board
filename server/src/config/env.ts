@@ -15,6 +15,8 @@ const envSchema = z.object({
   DB_USER: z.string().min(1).default("root"),
   DB_PASSWORD: z.string().default(""),
   DB_NAME: z.string().min(1).default("orbit"),
+  // 기본값은 production이다. Secure 쿠키는 development·test가 아니면 항상 붙는다 (utils/cookie.ts)
+  NODE_ENV: z.string().min(1).default("production"),
 });
 
 const parsed = envSchema.safeParse(process.env);

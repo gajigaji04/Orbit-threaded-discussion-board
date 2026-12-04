@@ -12,12 +12,17 @@ import { AppError } from "./utils/AppError";
 import postRoutes from "./routes/postRoutes";
 import commentRoutes from "./routes/commentRoutes";
 import userRoutes from "./routes/userRoutes";
+import authRoutes from "./routes/authRoutes";
+import { adminRouter, nominationResponseRouter } from "./routes/adminRoutes";
+import { csrfGuard, loadSession } from "./middleware/auth";
 
 const app = express();
 const PORT = env.PORT;
 const CLIENT_BUILD = path.join(ROOT, "client/build");
 
 // 1. 미들웨어 설정
+// CORS: credentials를 쓰지 않는다. 기본 설정은 Access-Control-Allow-Credentials를 보내지 않으므로
+// 다른 출처의 페이지는 세션 쿠키를 실어 보낼 수 없다. credentials를 켜려면 origin을 명시하고 CSRF 방어를 다시 검토한다.
 app.use(cors());
 app.use(helmet());
 app.use(express.json());
@@ -27,9 +32,15 @@ app.get("/api/data", (_req: Request, res: Response) => {
   res.json({ message: "Hello, world!" });
 });
 
+// 세션 로딩과 CSRF 검사는 모든 API 요청에 먼저 적용한다 (req.auth 설정)
+app.use("/api", loadSession, csrfGuard);
+
+app.use("/api", authRoutes);
 app.use("/api", postRoutes);
 app.use("/api", commentRoutes);
 app.use("/api", userRoutes);
+app.use("/api/admin", adminRouter);
+app.use("/api", nominationResponseRouter);
 
 // 정의되지 않은 API 경로는 index.html 대신 404 JSON 반환
 app.use("/api", (_req: Request, res: Response) => {
@@ -50,7 +61,9 @@ type HttpError = Error & { type?: string; code?: string; cause?: { code?: string
 app.use((err: HttpError, _req: Request, res: Response, _next: NextFunction) => {
   // 서비스 계층의 업무 오류. 새 오류는 code를 함께 준다 (기존 오류 형식은 유지)
   if (err instanceof AppError) {
-    return res.status(err.status).json(err.code ? { error: err.message, code: err.code } : { error: err.message });
+    const body = { error: err.message, ...(err.code ? { code: err.code } : {}), ...(err.details ?? {}) };
+    if (typeof err.details?.retryAfterSec === "number") res.set("Retry-After", String(err.details.retryAfterSec));
+    return res.status(err.status).json(body);
   }
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "Invalid JSON body" });

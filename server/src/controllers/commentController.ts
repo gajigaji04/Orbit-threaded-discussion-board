@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
 import * as commentService from "../services/commentService";
 import type { Pagination } from "../schemas/pagination";
+import { actorOf } from "../middleware/auth";
 
 // 입력값은 라우트의 validateBody / validatePagination에서 검증됨
 export async function createComment(req: Request, res: Response): Promise<void> {
   const { postId, content } = req.body;
-  const newComment = await commentService.create({ postId, content });
+  const newComment = await commentService.create({ postId, content }, actorOf(req));
   res.status(201).json(newComment);
 }
 
@@ -23,10 +24,10 @@ export async function getCommentById(req: Request, res: Response): Promise<void>
 
 export async function updateComment(req: Request, res: Response): Promise<void> {
   const { content } = req.body;
-  res.json(await commentService.update(req.params.commentId, { content }));
+  res.json(await commentService.update(req.params.commentId, { content }, actorOf(req)));
 }
 
 export async function deleteComment(req: Request, res: Response): Promise<void> {
-  await commentService.remove(req.params.commentId);
+  await commentService.remove(req.params.commentId, actorOf(req));
   res.json({ message: "Comment deleted successfully" });
 }

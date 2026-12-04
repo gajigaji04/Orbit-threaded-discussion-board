@@ -1,28 +1,67 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../db/client";
-import { users } from "../db/schema";
+import { comments, posts, sessions, users } from "../db/schema";
+import { effectiveRole, effectiveStatus } from "./Session";
 
-// password 컬럼은 절대 응답에 포함하지 않음
-const columns = {
+// 공개 응답 컬럼: 이메일과 비밀번호 해시는 포함하지 않는다 (docs/10 4-2절)
+const publicColumns = {
+  id: users.id,
+  username: users.username,
+  createdAt: users.createdAt,
+};
+
+// 본인 응답 컬럼: 가입과 본인 수정 응답에만 쓴다 (기존 응답 계약 유지). 비밀번호 해시는 포함하지 않는다.
+const selfColumns = {
   id: users.id,
   username: users.username,
   email: users.email,
   createdAt: users.createdAt,
 };
 
-export type User = {
-  id: number;
-  username: string;
-  email: string;
-  createdAt: string;
-};
+export type PublicUser = { id: number; username: string; createdAt: string };
+export type SelfUser = { id: number; username: string; email: string; createdAt: string };
 
-export async function findAll(): Promise<User[]> {
-  return db.select(columns).from(users).orderBy(asc(users.id));
+// 트랜잭션 안에서 쓰는 DB 핸들 타입 (services에서 db.transaction의 tx를 넘길 때 쓴다)
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export async function findPublicById(id: number | string): Promise<PublicUser | null> {
+  const rows = await db.select(publicColumns).from(users).where(eq(users.id, id as number)).limit(1);
+  return rows[0] ?? null;
 }
 
-export async function findById(id: number | string): Promise<User | null> {
-  const rows = await db.select(columns).from(users).where(eq(users.id, id as number)).limit(1);
+export async function findSelfById(id: number | string): Promise<SelfUser | null> {
+  const rows = await db.select(selfColumns).from(users).where(eq(users.id, id as number)).limit(1);
+  return rows[0] ?? null;
+}
+
+// 로그인 전용: 비밀번호 해시와 역할·상태를 함께 읽는다. 응답에는 쓰지 않는다.
+export async function findLoginByEmail(email: string) {
+  const rows = await db
+    .select({
+      id: users.id,
+      username: users.username,
+      email: users.email,
+      passwordHash: users.passwordHash,
+    })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+// 역할·상태·정지 정보 조회 (로그인과 권한 확인용). 상태는 정지 기간 경과를 반영한 값이다.
+export async function findStateById(id: number) {
+  const rows = await db
+    .select({
+      role: effectiveRole,
+      status: effectiveStatus,
+      tokenVersion: users.tokenVersion,
+      suspendedUntil: users.suspendedUntil,
+      suspendReason: users.suspendReason,
+    })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
   return rows[0] ?? null;
 }
 
@@ -35,31 +74,139 @@ export async function create({
   username: string;
   email: string;
   passwordHash: string;
-}): Promise<User | null> {
-  const result = await db.insert(users).values({ username, email, password: passwordHash });
-  return findById(result[0].insertId);
+}): Promise<SelfUser | null> {
+  const result = await db.insert(users).values({ username, email, passwordHash });
+  return findSelfById(result[0].insertId);
 }
 
-export async function update(
-  id: number | string,
+// 프로필 수정 (본인). 비밀번호를 바꾸면 token_version을 올려 모든 기존 세션을 끊고 세션 행을 지운다.
+export async function updateSelf(
+  id: number,
   {
     username,
     email,
     passwordHash,
   }: { username?: string | null; email?: string | null; passwordHash?: string | null },
-): Promise<User | null> {
-  const result = await db
-    .update(users)
-    .set({
-      username: sql`coalesce(${username ?? null}, ${users.username})`,
-      email: sql`coalesce(${email ?? null}, ${users.email})`,
-      password: sql`coalesce(${passwordHash ?? null}, ${users.password})`,
-    })
-    .where(eq(users.id, id as number));
-  return result[0].affectedRows ? findById(id) : null;
+): Promise<SelfUser | null> {
+  return db.transaction(async (tx) => {
+    const result = await tx
+      .update(users)
+      .set({
+        username: sql`coalesce(${username ?? null}, ${users.username})`,
+        email: sql`coalesce(${email ?? null}, ${users.email})`,
+        passwordHash: sql`coalesce(${passwordHash ?? null}, ${users.passwordHash})`,
+        ...(passwordHash ? { tokenVersion: sql`${users.tokenVersion} + 1` } : {}),
+      })
+      .where(eq(users.id, id));
+    if (!result[0].affectedRows) return null;
+    if (passwordHash) {
+      await tx.delete(sessions).where(eq(sessions.userId, id));
+    }
+    const rows = await tx.select(selfColumns).from(users).where(eq(users.id, id)).limit(1);
+    return rows[0] ?? null;
+  });
 }
 
-export async function remove(id: number | string): Promise<boolean> {
-  const result = await db.delete(users).where(eq(users.id, id as number));
-  return result[0].affectedRows > 0;
+// 현재 활성 관리자(역할 ADMIN, 정지 중이 아님, 정지 기간이 지남 포함)의 id를 잠그고 돌려준다.
+// FOR UPDATE: 같은 행을 잠그는 다른 트랜잭션은 이 트랜잭션이 끝날 때까지 기다린다.
+// 마지막 관리자 보호는 이 잠금 위에서 "개수 확인 → 변경"을 한 트랜잭션에 묶어 동시 요청의 경쟁을 막는다.
+export async function lockActiveAdminIds(tx: Tx): Promise<number[]> {
+  const rows = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`${effectiveRole} = 'ADMIN'`)
+    .orderBy(asc(users.id))
+    .for("update");
+  return rows.map((r) => r.id);
+}
+
+// 본인 탈퇴 (기존 DELETE 계약 유지: 물리 삭제). 호출 측이 트랜잭션을 열고 마지막 관리자 검사를 먼저 해야 한다.
+// 작성한 글과 댓글은 작성자 정보를 비워 남긴다 → 이후 관리자만 처리 가능 (작성자 없는 데이터 규칙).
+export async function removeWithContentTx(tx: Tx, id: number): Promise<boolean> {
+  const [found] = await tx.select({ id: users.id }).from(users).where(eq(users.id, id)).limit(1);
+  if (!found) return false;
+  await tx.update(posts).set({ userId: null }).where(eq(posts.userId, id));
+  await tx.update(comments).set({ userId: null }).where(eq(comments.userId, id));
+  await tx.delete(sessions).where(eq(sessions.userId, id));
+  await tx.delete(users).where(eq(users.id, id));
+  return true;
+}
+
+// 트랜잭션 또는 일반 DB 핸들 (읽기 전용 조회는 db로도 할 수 있다)
+export type Exec = Tx | typeof db;
+
+// 임기·지명·승인 판정에 쓰는 회원 상태 (유효 역할·유효 상태 기준, 남은 임기는 DB 시각 기준 초 단위)
+export type TermState = {
+  id: number;
+  role: "USER" | "ADMIN";
+  status: "ACTIVE" | "SUSPENDED" | "WITHDRAWN";
+  adminExpiresAt: string | null;
+  remainingSec: number;
+};
+
+export async function findTermState(exec: Exec, id: number): Promise<TermState | null> {
+  const rows = await exec
+    .select({
+      id: users.id,
+      role: effectiveRole,
+      status: effectiveStatus,
+      adminExpiresAt: users.adminExpiresAt,
+      remainingSec: sql<number>`COALESCE(TIMESTAMPDIFF(SECOND, NOW(), ${users.adminExpiresAt}), 0)`,
+    })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  return { ...row, role: row.role as TermState["role"], status: row.status as TermState["status"], remainingSec: Number(row.remainingSec) };
+}
+
+// 회원 행을 id 오름차순으로 한 번에 잠근다 (includeAdmins면 모든 ADMIN 행도 함께).
+// 모든 임기·지명·승인 트랜잭션이 "회원 행 → 요청 행" 순서로 잠가 교착을 막는다 (docs/10 2-9-8절).
+// 회원 행 잠금 (FOR UPDATE). 항상 id 오름차순으로 잠근다 (docs/10 2-9-8).
+// 주의: includeAdmins = true이거나 활성 관리자 조회(lockActiveAdminIds)는 role·임기 조건에 인덱스가 없어
+// users 전체를 PK 순서로 훑으며 모든 행을 잠근다 (REPEATABLE READ). 이 동작이 CLI와 지명 경로의 교착을 막고 있다.
+// 사용자가 늘면 잠금 범위가 커지므로 재검토 대상이다 (docs/10 2-9-8, TODO 기록).
+export async function lockUsersForUpdate(tx: Tx, ids: number[], includeAdmins: boolean): Promise<number[]> {
+  const idCond = ids.length > 0 ? inArray(users.id, ids) : undefined;
+  const cond = includeAdmins ? (idCond ? or(eq(users.role, "ADMIN"), idCond) : eq(users.role, "ADMIN")) : idCond;
+  if (!cond) return [];
+  const rows = await tx.select({ id: users.id }).from(users).where(cond).orderBy(asc(users.id)).for("update");
+  return rows.map((r) => r.id);
+}
+
+// 관리자 임기 6개월 부여. 시작 시각은 DB의 NOW() (지명 수락, 갱신 승인, CLI 공통)
+export async function grantAdminTerm(tx: Tx, id: number): Promise<void> {
+  await tx
+    .update(users)
+    .set({ role: "ADMIN", adminExpiresAt: sql`DATE_ADD(NOW(), INTERVAL 6 MONTH)` })
+    .where(eq(users.id, id));
+}
+
+// 기존 세션 무효화: token_version을 올리고 세션 행을 지운다
+export async function invalidateSessions(tx: Tx, id: number): Promise<void> {
+  await tx
+    .update(users)
+    .set({ tokenVersion: sql`${users.tokenVersion} + 1` })
+    .where(eq(users.id, id));
+  await tx.delete(sessions).where(eq(sessions.userId, id));
+}
+
+// 관리자 역할 해제: USER로 내리고 임기 값을 지우고 세션을 무효화한다
+export async function revokeAdminRole(tx: Tx, id: number): Promise<void> {
+  await tx.update(users).set({ role: "USER", adminExpiresAt: null }).where(eq(users.id, id));
+  await invalidateSessions(tx, id);
+}
+
+// 정지 해제 (CLI --unsuspend 전용). 정지 필드를 지우고 ACTIVE로 바꾼다
+export async function clearSuspension(tx: Tx, id: number): Promise<void> {
+  await tx
+    .update(users)
+    .set({ status: "ACTIVE", suspendedAt: null, suspendedUntil: null, suspendReason: null, suspendedBy: null })
+    .where(eq(users.id, id));
+}
+
+// 비밀번호 해시 교체 (CLI --set-password 전용)
+export async function setPasswordHash(tx: Tx, id: number, passwordHash: string): Promise<void> {
+  await tx.update(users).set({ passwordHash }).where(eq(users.id, id));
 }
