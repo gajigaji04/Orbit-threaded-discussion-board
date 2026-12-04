@@ -4,18 +4,15 @@ import type { AuthSession } from "../types";
 export type AdminAccess =
   | { kind: "checking" }
   | { kind: "anonymous" }
-  | { kind: "withdrawn" }
-  | { kind: "suspended"; session: AuthSession }
   | { kind: "nominee"; session: AuthSession }
   | { kind: "admin"; session: AuthSession };
 
 // session: undefined는 확인 중, null은 로그인 안 됨
 export function adminAccess(session: AuthSession | null | undefined): AdminAccess {
   if (session === undefined) return { kind: "checking" };
-  if (session === null) return { kind: "anonymous" };
-  const { user } = session;
-  if (user.status === "WITHDRAWN") return { kind: "withdrawn" };
-  if (user.status !== "ACTIVE") return { kind: "suspended", session };
-  if (user.role !== "ADMIN") return { kind: "nominee", session };
+  // 정지·탈퇴 계정은 상태가 바뀔 때 세션이 무효화되므로(User.invalidateSessions) 정상 흐름에서는 여기까지 오지 않는다.
+  // 그래도 세션이 남아 있다면 안내 화면 없이 로그인 화면으로 보낸다. 정지 사유 안내는 별도 설계 후에 다룬다.
+  if (session === null || session.user.status !== "ACTIVE") return { kind: "anonymous" };
+  if (session.user.role !== "ADMIN") return { kind: "nominee", session };
   return { kind: "admin", session };
 }

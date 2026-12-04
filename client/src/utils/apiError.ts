@@ -7,9 +7,12 @@ const CODE_MESSAGES: Record<string, string> = {
   // 인증·권한
   INVALID_CREDENTIALS: "이메일 또는 비밀번호가 올바르지 않습니다.",
   ACCOUNT_WITHDRAWN: "탈퇴한 계정입니다.",
+  ACCOUNT_SUSPENDED: "정지된 계정입니다. 글과 댓글을 쓰거나 바꿀 수 없습니다.",
   AUTH_REQUIRED: "로그인이 필요합니다. 다시 로그인해 주세요.",
   CSRF_INVALID: "요청 확인 값이 만료되었습니다. 새로고침 후 다시 시도하세요.",
   FORBIDDEN_ROLE: "관리자만 이용할 수 있습니다.",
+  NOT_AUTHOR: "작성자 본인만 수정하거나 삭제할 수 있습니다.",
+  NOT_SELF: "본인 계정만 변경할 수 있습니다.",
   // 회원 관리
   SELF_TARGET_FORBIDDEN: "본인 계정은 이 화면에서 변경할 수 없습니다.",
   SELF_APPROVAL_FORBIDDEN: "본인의 갱신 요청은 본인이 승인할 수 없습니다.",
@@ -47,6 +50,11 @@ interface ErrorResponseLike {
 // 응답 본문의 code (없으면 undefined)
 export function getErrorCode(err: unknown): string | undefined {
   return (err as ErrorResponseLike | null)?.response?.data?.code;
+}
+
+// HTTP 상태 코드 (네트워크 오류처럼 응답이 없으면 undefined)
+export function getErrorStatus(err: unknown): number | undefined {
+  return (err as ErrorResponseLike | null)?.response?.status;
 }
 
 // 응답 본문 전체 (정지 사유·해제 예정, 재시도 대기 시간 등 추가 필드 포함)

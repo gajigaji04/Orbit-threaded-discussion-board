@@ -22,7 +22,10 @@ test("역할이 USER면 지명 대상 화면을 보여 준다", () => {
   expect(adminAccess(session({ role: "USER" })).kind).toBe("nominee");
 });
 
-test("탈퇴와 정지 상태는 관리자 여부와 상관없이 접근을 막는다", () => {
-  expect(adminAccess(session({ role: "ADMIN", status: "WITHDRAWN" })).kind).toBe("withdrawn");
-  expect(adminAccess(session({ role: "ADMIN", status: "SUSPENDED" })).kind).toBe("suspended");
+// 정지·탈퇴 계정의 세션은 상태 변경 때 무효화되므로 정상 흐름에서는 나오지 않는다.
+// 남아 있는 경우에도 안내 화면 없이 로그인 화면(anonymous)으로 보낸다 (세션 무효화 정책은 그대로 둔다).
+test("정지·탈퇴 상태의 세션은 로그인 안 됨으로 본다 (방어 경로)", () => {
+  expect(adminAccess(session({ role: "ADMIN", status: "WITHDRAWN" })).kind).toBe("anonymous");
+  expect(adminAccess(session({ role: "ADMIN", status: "SUSPENDED" })).kind).toBe("anonymous");
+  expect(adminAccess(session({ role: "USER", status: "SUSPENDED" })).kind).toBe("anonymous");
 });

@@ -24,6 +24,7 @@ import {
 } from "../../ui/classes";
 import { shortDateTime } from "../../utils/adminFormat";
 import { PAGE_SIZE, parsePage } from "../../utils/pagination";
+import { useDocumentTitle } from "../../utils/useDocumentTitle";
 
 type Tab = "posts" | "comments";
 type Target = { kind: Tab; id: number } | null;
@@ -35,6 +36,7 @@ const STATUS_OPTIONS: { value: DeleteStatus; label: string }[] = [
 ];
 
 export default function ContentPage() {
+  useDocumentTitle("게시글·댓글 관리");
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get("tab") === "comments" ? "comments" : "posts";
   const page = parsePage(params.get("page"));

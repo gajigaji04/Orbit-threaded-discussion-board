@@ -3,23 +3,28 @@
 @import url("https://cdn.jsdelivr.net/npm/galmuri@2/dist/galmuri.css");
 @import "tailwindcss";
 
-/* 디자인 토큰. 기존 :root 변수와 같은 값이다. static이라 var()로도 쓸 수 있다 */
+/* 디자인 토큰 (Retro Web). 따뜻한 아이보리 바탕, 네이비·블루·퍼플 포인트, 얇은 구분선과 점선.
+   색은 여기 토큰만 쓴다. 화면별로 색 값을 새로 만들지 않는다. */
 @theme static {
   /* 종이 · 잉크 */
-  --color-paper: #f7f2e4;
-  --color-paper-deep: #efe7d2;
-  --color-paper-light: #fffcf3;
-  --color-ink: #221f1a;
-  --color-ink-soft: #5c5548;
-  --color-ink-faint: #8b8372;
-  --color-rule: #cdc2a7;
-  --color-rule-soft: #e2d9c2;
+  --color-paper: #f5efe3;
+  --color-paper-deep: #ebe2d0;
+  --color-paper-light: #fbf7ee;
+  --color-ink: #3b2c22;
+  --color-ink-soft: #5c4a3d;
+  --color-ink-faint: #75645a;
+  --color-rule: #d9ccb4;
+  --color-rule-soft: #e8dcc6;
 
-  /* 옛 하이퍼링크 색 */
-  --color-link: #2337a0;
-  --color-link-visited: #6a2c80;
-  --color-accent: #b2432a;
-  --color-mark: #fbefb0;
+  /* 포인트: 올리브(메뉴·주 버튼·활성 밑줄), 청록(하이퍼링크), 방문한 링크는 짙은 청록 */
+  --color-olive: #5b6b3a;
+  --color-olive-deep: #46552c;
+  --color-link: #137575;
+  --color-link-visited: #0d5656;
+  --color-mark: #e3efe9;
+
+  /* 위험 동작 전용 (삭제). 포인트 색과 섞이지 않도록 붉은 계열을 따로 둔다 */
+  --color-accent: #9b2d2d;
 
   /* 서체 */
   --font-body: "IBM Plex Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
@@ -125,8 +130,8 @@
   }
 
   ::selection {
-    background: var(--color-ink);
-    color: var(--color-paper);
+    background: var(--color-olive);
+    color: var(--color-paper-light);
   }
 
   code {

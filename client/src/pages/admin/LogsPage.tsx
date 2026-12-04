@@ -19,6 +19,7 @@ import {
   select,
 } from "../../ui/classes";
 import { ACTION_LABEL, ACTOR_LABEL, DATETIME_PATTERN, shortDateTime } from "../../utils/adminFormat";
+import { useDocumentTitle } from "../../utils/useDocumentTitle";
 
 const EMPTY: Record<"adminId" | "targetType" | "targetId" | "action" | "from" | "to", string> = {
   adminId: "",
@@ -30,6 +31,7 @@ const EMPTY: Record<"adminId" | "targetType" | "targetId" | "action" | "from" | 
 };
 
 export default function LogsPage() {
+  useDocumentTitle("감사 로그");
   const [draft, setDraft] = useState(EMPTY);
   const [applied, setApplied] = useState<Omit<LogQuery, "cursor">>({});
   const [validation, setValidation] = useState<string | null>(null);

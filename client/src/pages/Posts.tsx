@@ -4,31 +4,38 @@ import { useCreatePost, usePostsPage } from "../queries/posts";
 import { formatDate } from "../utils/formatDate";
 import { getErrorMessage } from "../utils/apiError";
 import { PAGE_SIZE, parsePage, totalPages } from "../utils/pagination";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 import {
+  boardDate,
+  boardEmpty,
+  boardHead,
+  boardNum,
+  boardRow,
+  boardTable,
+  boardTitle,
+  boardWrap,
   button,
   error as errorCls,
   formCard,
   input,
-  listMeta,
   loading as loadingCls,
   pager as pagerCls,
   pageTitle,
-  postItem,
   postLink,
   postLinkTitle,
-  postList,
-  postListEmpty,
   stale,
   submitEnd,
   textarea,
 } from "../ui/classes";
 
+// 스레드 게시판: 번호 · 제목 · 날짜 표. 번호는 최신 글이 가장 큰 번호로 매겨진다
 function Posts() {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parsePage(searchParams.get("page"));
 
   const pageQuery = usePostsPage(page);
   const createMutation = useCreatePost();
+  useDocumentTitle("게시판");
 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -41,6 +48,8 @@ function Posts() {
   // 첫 로딩이거나, 다른 페이지로 옮기는 중이면 이전 목록을 흐리게 두고 안내한다
   const loading = pageQuery.isPending || pageQuery.isPlaceholderData;
   const pages = totalPages(total);
+  // 이 페이지 첫 줄의 번호 (최신순이므로 전체 건수에서 앞 페이지 분량을 뺀다)
+  const firstNumber = total - (page - 1) * PAGE_SIZE;
 
   const goToPage = (next: number) => {
     setSearchParams(next === 1 ? {} : { page: String(next) });
@@ -71,12 +80,14 @@ function Posts() {
       <form className={formCard} onSubmit={handleSubmit}>
         <input
           className={input}
+          aria-label="제목"
           placeholder="제목"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
         <textarea
           className={textarea}
+          aria-label="내용"
           placeholder="내용"
           rows={4}
           value={content}
@@ -87,23 +98,61 @@ function Posts() {
         </button>
       </form>
 
-      {error && <p className={errorCls}>{error}</p>}
+      {error && (
+        <p role="alert" className={errorCls}>
+          {error}
+        </p>
+      )}
 
-      <ul className={`${postList} postList${pageQuery.isPlaceholderData ? ` ${stale}` : ""}`}>
-        {posts.map((post) => (
-          <li key={post.id} className={postItem}>
-            <Link to={`/posts/${post.id}`} className={postLink}>
-              <strong className={postLinkTitle}>{post.title}</strong>
-            </Link>
-            <time className={listMeta} dateTime={post.createdAt}>
-              {formatDate(post.createdAt)}
-            </time>
-          </li>
-        ))}
-        {!loading && posts.length === 0 && !error && <p className={postListEmpty}>아직 게시글이 없습니다.</p>}
-      </ul>
+      <div className={`${boardWrap}${pageQuery.isPlaceholderData ? ` ${stale}` : ""}`}>
+        <table className={boardTable}>
+          <thead>
+            <tr>
+              <th scope="col" className={`${boardHead} w-[64px] text-center`}>
+                번호
+              </th>
+              <th scope="col" className={boardHead}>
+                제목
+              </th>
+              <th scope="col" className={`${boardHead} w-[120px] text-right max-[720px]:hidden`}>
+                날짜
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {posts.map((post, index) => (
+              <tr key={post.id} className={boardRow}>
+                <td className={boardNum}>{firstNumber - index}</td>
+                <td className={boardTitle}>
+                  <Link to={`/posts/${post.id}`} className={postLink}>
+                    <span className={postLinkTitle}>{post.title}</span>
+                  </Link>
+                  {/* 좁은 화면에서는 날짜를 제목 아래에 붙인다 */}
+                  <time className="block font-mono text-[0.75rem] text-ink-faint min-[721px]:hidden" dateTime={post.createdAt}>
+                    {formatDate(post.createdAt)}
+                  </time>
+                </td>
+                <td className={boardDate}>
+                  <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+                </td>
+              </tr>
+            ))}
+            {!loading && posts.length === 0 && !error && (
+              <tr>
+                <td colSpan={3} className={boardEmpty}>
+                  아직 게시글이 없습니다.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
-      {loading && <p className={loadingCls}>불러오는 중...</p>}
+      {loading && (
+        <p role="status" className={`${loadingCls} mt-3`}>
+          불러오는 중...
+        </p>
+      )}
 
       {total > PAGE_SIZE && (
         <nav className={`${pagerCls} pager`} aria-label="게시글 페이지">

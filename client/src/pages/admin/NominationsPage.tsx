@@ -9,6 +9,7 @@ import {
   useNominationCandidates,
 } from "../../queries/admin";
 import { REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
+import { useDocumentTitle } from "../../utils/useDocumentTitle";
 import {
   button,
   buttonRow,
@@ -28,6 +29,7 @@ import {
 } from "../../ui/classes";
 
 export default function NominationsPage() {
+  useDocumentTitle("지명 관리");
   const session = useAuth().data;
   const myId = session?.user.id;
 

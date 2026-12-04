@@ -4,13 +4,22 @@ import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { setCsrfToken, setUnauthorizedHandler } from "../../auth/session";
-import { adminAccess } from "../../auth/access";
+import { adminAccess, type AdminAccess } from "../../auth/access";
 import { authKeys, ADMIN_KEY, useAuth, useLogout } from "../../queries/auth";
 import { useAcceptNomination, useRejectNomination } from "../../queries/admin";
 import type { AuthSession } from "../../types";
 import { ROLE_LABEL, shortDateTime } from "../../utils/adminFormat";
+import { useDocumentTitle } from "../../utils/useDocumentTitle";
 import { adminNav, adminNavLink, button, buttonRow, card, error as errorCls, loading, notice, pageTitle } from "../../ui/classes";
 import { ErrorText } from "./AdminUi";
+
+// 가드 상태별 문서 제목. null이면 하위 관리자 화면이 제목을 정한다 (자식 effect가 먼저 실행되므로 덮어쓰지 않도록)
+const GUARD_TITLE: Record<AdminAccess["kind"], string | null> = {
+  checking: "관리자 확인 중",
+  anonymous: null,
+  nominee: "관리자 권한 없음",
+  admin: null,
+};
 
 const NAV: { to: string; label: string }[] = [
   { to: "/admin", label: "대시보드" },
@@ -36,6 +45,9 @@ export default function AdminGuard() {
     return () => setUnauthorizedHandler(null);
   }, [queryClient]);
 
+  const access = adminAccess(auth.data);
+  useDocumentTitle(auth.isError ? "관리자 연결 오류" : GUARD_TITLE[access.kind]);
+
   if (auth.isError) {
     return (
       <div>
@@ -52,16 +64,11 @@ export default function AdminGuard() {
     );
   }
 
-  const access = adminAccess(auth.data);
   switch (access.kind) {
     case "checking":
       return <p className={loading}>확인 중</p>;
     case "anonymous":
       return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
-    case "withdrawn":
-      return <Notice title="탈퇴한 계정입니다." />;
-    case "suspended":
-      return <Notice title="정지된 계정입니다. 관리자 화면을 이용할 수 없습니다." />;
     case "nominee":
       return <NomineeNotice session={access.session} />;
     case "admin":
@@ -72,15 +79,6 @@ export default function AdminGuard() {
         </div>
       );
   }
-}
-
-function Notice({ title }: { title: string }) {
-  return (
-    <div>
-      <h2 className={pageTitle}>관리자</h2>
-      <p className={notice}>{title}</p>
-    </div>
-  );
 }
 
 // 관리자가 아닌 로그인 회원. 대기 중인 지명이 있으면 수락·거절을 보여 준다

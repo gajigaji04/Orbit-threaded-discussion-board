@@ -12,6 +12,7 @@ import {
   useUnsuspendMember,
 } from "../../queries/admin";
 import type { SuspendBody } from "../../api";
+import { useDocumentTitle } from "../../utils/useDocumentTitle";
 import { DATETIME_PATTERN, ROLE_LABEL, STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
 import {
   button,
@@ -44,6 +45,7 @@ export default function MemberDetailPage() {
   const session = useAuth().data;
   const dashboard = useDashboard();
   const [done, setDone] = useState<string | null>(null);
+  useDocumentTitle(member.data?.username ?? "회원 상세");
 
   if (!validId) return <p role="alert" className={notice}>잘못된 회원 번호입니다.</p>;
   if (member.isPending) return <p className={loading}>불러오는 중</p>;

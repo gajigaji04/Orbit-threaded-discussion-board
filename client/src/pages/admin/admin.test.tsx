@@ -297,3 +297,45 @@ test("갱신 가능 기간이 아니면 갱신 요청 폼 대신 안내를 보�
   expect(await screen.findByText("임기 만료 30일 이내에만 갱신을 요청할 수 있습니다.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "갱신 요청" })).toBeNull();
 });
+
+// 정지·탈퇴 계정의 세션은 상태 변경 때 무효화되어 정상 흐름에서는 나오지 않는다 (세션 무효화 정책 유지).
+// 남아 있는 경우에도 안내 화면 없이 로그인 화면으로 보낸다.
+test("정지·탈퇴 상태의 세션이 남아 있으면 관리자 화면 대신 로그인 화면으로 보낸다 (방어 경로)", async () => {
+  mocked.fetchMe.mockResolvedValue(session({ user: { role: "ADMIN", status: "SUSPENDED" } }));
+
+  renderAt("/admin");
+
+  expect(await screen.findByRole("heading", { name: "관리자 로그인" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "로그아웃" })).toBeNull();
+});
+
+test("관리자 가드의 상태 화면과 하위 화면은 각자 문서 제목을 쓴다", async () => {
+  // 1) 확인 중: 응답이 오지 않는 동안
+  mocked.fetchMe.mockReturnValue(new Promise(() => {}));
+  const checking = renderAt("/admin");
+  expect(document.title).toBe("관리자 확인 중 · Orbit");
+  checking.unmount();
+
+  // 2) 일반 회원: 권한 없음 안내
+  mocked.fetchMe.mockResolvedValue(session({ user: { role: "USER", status: "ACTIVE" } }));
+  const nominee = renderAt("/admin");
+  expect(await screen.findByText("이 계정에는 관리자 권한이 없습니다.")).toBeInTheDocument();
+  expect(document.title).toBe("관리자 권한 없음 · Orbit");
+  nominee.unmount();
+
+  // 3) 관리자: 가드는 제목을 덮지 않고 하위 페이지(대시보드)의 제목을 쓴다
+  mocked.fetchMe.mockResolvedValue(session());
+  mocked.getDashboard.mockResolvedValue(dashboard);
+  renderAt("/admin");
+  expect(await screen.findByRole("heading", { name: "대시보드" })).toBeInTheDocument();
+  expect(document.title).toBe("관리자 대시보드 · Orbit");
+});
+
+test("관리자 가드가 세션을 확인하지 못하면 연결 오류 제목과 안내를 보여 준다", async () => {
+  mocked.fetchMe.mockRejectedValue({ response: { status: 500, data: {} } });
+
+  renderAt("/admin");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("서버에 연결하지 못했습니다.");
+  expect(document.title).toBe("관리자 연결 오류 · Orbit");
+});

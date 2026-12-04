@@ -64,8 +64,20 @@ export const updatePost = (postId: string | number, post: PostInput): Promise<Po
 export const deletePost = (postId: string | number): Promise<void> =>
   api.delete(`/posts/${postId}`).then(() => undefined);
 
-export const getComments = (postId: string | number): Promise<Comment[]> =>
-  api.get<Comment[]>("/comments", { params: { postId } }).then((res) => res.data);
+export interface CommentsPage {
+  items: Comment[];
+  total: number;
+}
+
+// 댓글 목록. 서버가 전체 건수를 X-Total-Count 헤더로 준다 (docs/13 3절)
+export const getComments = (
+  postId: string | number,
+  { page = 1, limit = 20 }: { page?: number; limit?: number } = {},
+): Promise<CommentsPage> =>
+  api.get<Comment[]>("/comments", { params: { postId, page, limit } }).then((res) => ({
+    items: res.data,
+    total: Number(res.headers["x-total-count"] ?? 0),
+  }));
 
 export const createComment = (comment: { postId: string | number; content: string }): Promise<Comment> =>
   api.post<Comment>("/comments", comment).then((res) => res.data);
