@@ -15,6 +15,20 @@
       "when": 1796308610392,
       "tag": "0001_phase2_soft_delete_index",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796367735361,
+      "tag": "0002_auth_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1796370846485,
+      "tag": "0003_admin_term_and_logs",
+      "breakpoints": true
     }
   ]
 }

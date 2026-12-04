@@ -1,13 +1,19 @@
 // Drizzle 스키마. 기존 DB(schema.sql, 2026-12-03 조회 결과)와 동일하게 맞춘다.
 // comments.post_id의 ON DELETE CASCADE는 Phase 5 purge용으로 유지한다.
 // 사용자 삭제는 소프트 삭제(deleted_at)로 설계하며, 소프트 삭제에서는 CASCADE가 발생하지 않는다 (docs/12 1-2절).
+// Phase 4A: users에 역할·상태·토큰 버전·정지 필드, sessions 테이블, posts·comments에 작성자(user_id)를 추가했다.
 import { sql } from "drizzle-orm";
 import {
+  bigint,
+  char,
+  check,
   customType,
   datetime,
   foreignKey,
   index,
   int,
+  json,
+  mysqlEnum,
   mysqlTable,
   text,
   uniqueIndex,
@@ -21,13 +27,28 @@ const datetimeOnUpdate = customType<{ data: string; driverData: string }>({
   },
 });
 
+export const USER_ROLES = ["USER", "ADMIN"] as const;
+export const USER_STATUSES = ["ACTIVE", "SUSPENDED", "WITHDRAWN"] as const;
+
+// 역할과 상태는 요청마다 DB에서 읽는다 (토큰에 담지 않음, docs/10 2-4절)
+// token_version: 정지·탈퇴·강등 시 증가시키면 기존 세션이 즉시 무효가 된다 (docs/10 2-5절)
 export const users = mysqlTable(
   "users",
   {
     id: int("id").autoincrement().primaryKey(),
     username: varchar("username", { length: 50 }).notNull(),
     email: varchar("email", { length: 100 }).notNull(),
-    password: varchar("password", { length: 255 }).notNull(),
+    passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+    role: mysqlEnum("role", USER_ROLES).notNull().default("USER"),
+    status: mysqlEnum("status", USER_STATUSES).notNull().default("ACTIVE"),
+    tokenVersion: int("token_version").notNull().default(0),
+    suspendedAt: datetime("suspended_at", { mode: "string" }),
+    // NULL이면 무기한 정지 (docs/10 3-2절)
+    suspendedUntil: datetime("suspended_until", { mode: "string" }),
+    suspendReason: varchar("suspend_reason", { length: 500 }),
+    suspendedBy: int("suspended_by"),
+    // 관리자 임기 만료 시각 (4B, docs/10 2-9절). NULL이면 임기 없음 = 권한 없음
+    adminExpiresAt: datetime("admin_expires_at", { mode: "string" }),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -38,13 +59,39 @@ export const users = mysqlTable(
   ],
 );
 
+// 로그인 세션. 토큰 원문은 저장하지 않고 SHA-256 해시만 저장한다.
+// csrf_token: 이 세션에 묶인 CSRF 토큰 (상태 변경 요청은 X-CSRF-Token 헤더로 보낸다)
+export const sessions = mysqlTable(
+  "sessions",
+  {
+    tokenHash: char("token_hash", { length: 64 }).primaryKey(),
+    userId: int("user_id").notNull(),
+    tokenVersion: int("token_version").notNull(),
+    csrfToken: char("csrf_token", { length: 64 }).notNull(),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    expiresAt: datetime("expires_at", { mode: "string" }).notNull(),
+  },
+  (t) => [
+    index("idx_sessions_user_id").on(t.userId),
+    foreignKey({
+      name: "fk_sessions_user",
+      columns: [t.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+  ],
+);
+
 // 소프트 삭제: deleted_at이 NULL이면 정상, 값이 있으면 삭제됨 (docs/13 2-1절)
+// user_id: 작성자. NULL이면 작성자 정보가 없는 기존 글 (4A 이전 데이터). FK는 두지 않는다 (탈퇴 회원 글 유지, docs/10 3-6절)
 export const posts = mysqlTable(
   "posts",
   {
     id: int("id").autoincrement().primaryKey(),
     title: varchar("title", { length: 200 }).notNull(),
     content: text("content").notNull(),
+    userId: int("user_id"),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -54,7 +101,93 @@ export const posts = mysqlTable(
     deletedAt: datetime("deleted_at", { mode: "string" }),
   },
   // 목록 조회(deleted_at IS NULL, id 정렬)용 복합 인덱스 (docs/13 D9)
-  (t) => [index("idx_posts_deleted_at_id").on(t.deletedAt, t.id)],
+  (t) => [
+    index("idx_posts_deleted_at_id").on(t.deletedAt, t.id),
+    index("idx_posts_user_id").on(t.userId),
+  ],
+);
+
+// 관리자 지명·갱신 요청 (4B, docs/10 2-9-3절).
+// pending_key: PENDING일 때만 값이 있는 생성 컬럼. UNIQUE로 같은 대상의 대기 요청 중복을 DB에서 막는다.
+export const ADMIN_REQUEST_TYPES = ["NOMINATION", "RENEWAL"] as const;
+export const ADMIN_REQUEST_STATUSES = [
+  "PENDING",
+  "ACCEPTED",
+  "REJECTED",
+  "APPROVED",
+  "CANCELLED",
+  "EXPIRED",
+] as const;
+
+export const adminRequests = mysqlTable(
+  "admin_requests",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    type: mysqlEnum("type", ADMIN_REQUEST_TYPES).notNull(),
+    targetUserId: int("target_user_id").notNull(),
+    requestedBy: int("requested_by").notNull(),
+    decidedBy: int("decided_by"),
+    status: mysqlEnum("status", ADMIN_REQUEST_STATUSES).notNull(),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    expiresAt: datetime("expires_at", { mode: "string" }).notNull(),
+    pendingKey: varchar("pending_key", { length: 120 }).generatedAlwaysAs(
+      sql`CASE WHEN status = 'PENDING' THEN CONCAT(type, ':', target_user_id) END`,
+      { mode: "virtual" },
+    ),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    decidedAt: datetime("decided_at", { mode: "string" }),
+  },
+  (t) => [
+    uniqueIndex("uq_admin_requests_pending").on(t.pendingKey),
+    index("idx_admin_requests_target_status").on(t.targetUserId, t.status),
+    index("idx_admin_requests_status_expires").on(t.status, t.expiresAt),
+    foreignKey({
+      name: "fk_admin_requests_target",
+      columns: [t.targetUserId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "fk_admin_requests_requested_by",
+      columns: [t.requestedBy],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "fk_admin_requests_decided_by",
+      columns: [t.decidedBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+  ],
+);
+
+// 관리자 작업 이력 (4B, docs/10 7절). 애플리케이션은 INSERT와 SELECT만 쓴다.
+// actor_type: USER(관리자 작업, admin_user_id 필수), CLI(운영자 CLI), SYSTEM(자동 만료). CLI·SYSTEM은 admin_user_id NULL 허용.
+// admin_user_id에는 FK를 두지 않는다 (대상과 행위자가 사라져도 기록 유지).
+export const ADMIN_ACTOR_TYPES = ["USER", "CLI", "SYSTEM"] as const;
+
+export const adminActionLogs = mysqlTable(
+  "admin_action_logs",
+  {
+    id: bigint("id", { mode: "number" }).autoincrement().primaryKey(),
+    actorType: mysqlEnum("actor_type", ADMIN_ACTOR_TYPES).notNull().default("USER"),
+    adminUserId: int("admin_user_id"),
+    action: varchar("action", { length: 40 }).notNull(),
+    targetType: varchar("target_type", { length: 20 }).notNull(),
+    targetId: int("target_id").notNull(),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    beforeState: json("before_state"),
+    afterState: json("after_state"),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    index("idx_logs_target").on(t.targetType, t.targetId, t.createdAt),
+    index("idx_logs_admin").on(t.adminUserId, t.createdAt),
+    index("idx_logs_created").on(t.createdAt),
+    check("chk_logs_actor", sql`${t.actorType} <> 'USER' OR ${t.adminUserId} IS NOT NULL`),
+  ],
 );
 
 export const comments = mysqlTable(
@@ -63,6 +196,7 @@ export const comments = mysqlTable(
     id: int("id").autoincrement().primaryKey(),
     postId: int("post_id").notNull(),
     content: text("content").notNull(),
+    userId: int("user_id"),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -75,5 +209,6 @@ export const comments = mysqlTable(
       columns: [t.postId],
       foreignColumns: [posts.id],
     }).onDelete("cascade"),
+    index("idx_comments_user_id").on(t.userId),
   ],
 );
