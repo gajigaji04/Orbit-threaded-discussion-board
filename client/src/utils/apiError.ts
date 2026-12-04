@@ -4,13 +4,57 @@ const CODE_MESSAGES: Record<string, string> = {
   POST_DELETED: "삭제된 게시글입니다.",
   COMMENT_DELETED: "삭제된 댓글입니다.",
   POST_NOT_FOUND: "게시글을 찾을 수 없습니다.",
+  // 인증·권한
+  INVALID_CREDENTIALS: "이메일 또는 비밀번호가 올바르지 않습니다.",
+  ACCOUNT_WITHDRAWN: "탈퇴한 계정입니다.",
+  AUTH_REQUIRED: "로그인이 필요합니다. 다시 로그인해 주세요.",
+  CSRF_INVALID: "요청 확인 값이 만료되었습니다. 새로고침 후 다시 시도하세요.",
+  FORBIDDEN_ROLE: "관리자만 이용할 수 있습니다.",
+  // 회원 관리
+  SELF_TARGET_FORBIDDEN: "본인 계정은 이 화면에서 변경할 수 없습니다.",
+  SELF_APPROVAL_FORBIDDEN: "본인의 갱신 요청은 본인이 승인할 수 없습니다.",
+  LAST_ADMIN: "활성 관리자가 한 명뿐이라 변경할 수 없습니다.",
+  ALREADY_SUSPENDED: "이미 정지된 회원입니다.",
+  NOT_SUSPENDED: "정지 상태가 아닌 회원입니다.",
+  TARGET_NOT_ADMIN: "관리자가 아닌 회원입니다.",
+  TARGET_NOT_ELIGIBLE: "지명할 수 없는 회원입니다. 활성 일반 회원만 지명할 수 있습니다.",
+  // 지명·갱신
+  NOMINATOR_NOT_ELIGIBLE: "지명한 관리자가 더 이상 자격이 없어 지명이 취소되었습니다.",
+  REQUEST_EXPIRED: "요청 기한이 지났습니다.",
+  REQUEST_ALREADY_PROCESSED: "이미 처리된 요청입니다.",
+  REQUEST_ALREADY_PENDING: "이미 대기 중인 요청이 있습니다.",
+  RENEWAL_WINDOW_CLOSED: "임기 만료 30일 이내에만 갱신을 요청할 수 있습니다.",
+  NOT_NOMINATED: "이 지명의 대상자가 아닙니다.",
+  NOT_REQUESTER: "요청을 한 본인만 취소할 수 있습니다.",
+  // 콘텐츠
+  ALREADY_DELETED: "이미 삭제된 항목입니다.",
+  // 조회 제한
+  LOGIN_RATE_LIMITED: "로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.",
 };
 
+interface ErrorBody {
+  code?: string;
+  error?: string;
+  suspendReason?: string | null;
+  suspendedUntil?: string | null;
+  retryAfterSec?: number;
+}
+
 interface ErrorResponseLike {
-  response?: { data?: { code?: string; error?: string } };
+  response?: { status?: number; data?: ErrorBody };
+}
+
+// 응답 본문의 code (없으면 undefined)
+export function getErrorCode(err: unknown): string | undefined {
+  return (err as ErrorResponseLike | null)?.response?.data?.code;
+}
+
+// 응답 본문 전체 (정지 사유·해제 예정, 재시도 대기 시간 등 추가 필드 포함)
+export function getErrorBody(err: unknown): ErrorBody {
+  return (err as ErrorResponseLike | null)?.response?.data ?? {};
 }
 
 export function getErrorMessage(err: unknown, fallback: string): string {
-  const code = (err as ErrorResponseLike | null)?.response?.data?.code;
+  const code = getErrorCode(err);
   return (code && CODE_MESSAGES[code]) || fallback;
 }

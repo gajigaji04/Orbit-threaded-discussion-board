@@ -10,6 +10,15 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Posts from "./pages/Posts";
 import PostDetail from "./pages/PostDetail";
+import AdminGuard from "./components/admin/AdminGuard";
+import LoginPage from "./pages/admin/LoginPage";
+import DashboardPage from "./pages/admin/DashboardPage";
+import MembersPage from "./pages/admin/MembersPage";
+import MemberDetailPage from "./pages/admin/MemberDetailPage";
+import ContentPage from "./pages/admin/ContentPage";
+import NominationsPage from "./pages/admin/NominationsPage";
+import TermPage from "./pages/admin/TermPage";
+import LogsPage from "./pages/admin/LogsPage";
 
 // 본문 영역: 여백과 최대 너비, 페이지 전환 애니메이션 (자식 요소에 적용)
 const mainCls =
@@ -31,6 +40,16 @@ function App() {
               <Route path="/posts/:postId" element={<PostDetail />} />
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/admin/login" element={<LoginPage />} />
+              <Route path="/admin" element={<AdminGuard />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="members" element={<MembersPage />} />
+                <Route path="members/:memberId" element={<MemberDetailPage />} />
+                <Route path="content" element={<ContentPage />} />
+                <Route path="nominations" element={<NominationsPage />} />
+                <Route path="term" element={<TermPage />} />
+                <Route path="logs" element={<LogsPage />} />
+              </Route>
             </Routes>
           </main>
         </div>
