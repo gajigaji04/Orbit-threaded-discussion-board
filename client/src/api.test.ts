@@ -1,6 +1,6 @@
 // 요청 헤더(CSRF)와 401 처리 규칙 검증. 실제 네트워크 대신 어댑터를 가로챈다.
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
-import { api } from "./api";
+import { api, getComments } from "./api";
 import { setCsrfToken, setUnauthorizedHandler } from "./auth/session";
 
 const original = api.defaults.adapter;
@@ -56,4 +56,24 @@ test("관리자 API의 401은 인증 해제 알림을 보내고, 로그인 확�
 
   await expect(api.get("/auth/me")).rejects.toBeTruthy();
   expect(handler).toHaveBeenCalledTimes(1);
+});
+
+test("댓글 목록은 page·limit을 보내고 전체 건수를 X-Total-Count 헤더에서 읽는다", async () => {
+  const seen: InternalAxiosRequestConfig[] = [];
+  api.defaults.adapter = async (config) => {
+    seen.push(config);
+    return {
+      data: [{ id: 1, postId: 1, content: "댓글", createdAt: "2026-12-01 10:00:00" }],
+      status: 200,
+      statusText: "OK",
+      headers: { "x-total-count": "21" },
+      config,
+    };
+  };
+
+  const page = await getComments(1, { page: 2, limit: 20 });
+
+  expect(seen[0].params).toEqual({ postId: 1, page: 2, limit: 20 });
+  expect(page.total).toBe(21);
+  expect(page.items).toHaveLength(1);
 });

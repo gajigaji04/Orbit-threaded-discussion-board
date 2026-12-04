@@ -84,3 +84,31 @@ test("목록 조회가 실패하면 서버 확인 안내를 보여 준다", asyn
 
   expect(await screen.findByText("게시글을 불러오지 못했습니다. 서버를 확인하세요.")).toBeInTheDocument();
 });
+
+test("입력창에는 이름(label)이 있고, 정지된 계정의 글 작성 오류는 alert로 알린다", async () => {
+  mocked.getPostsPage.mockResolvedValue({ items: [], total: 0 });
+  mocked.createPost.mockRejectedValue({
+    response: { status: 403, data: { error: "Account is suspended", code: "ACCOUNT_SUSPENDED" } },
+  });
+
+  renderPage();
+
+  expect(screen.getByLabelText("제목")).toBeInTheDocument();
+  expect(screen.getByLabelText("내용")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("제목"), { target: { value: "제목" } });
+  fireEvent.change(screen.getByLabelText("내용"), { target: { value: "내용" } });
+  fireEvent.click(screen.getByRole("button", { name: "글쓰기" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "정지된 계정입니다. 글과 댓글을 쓰거나 바꿀 수 없습니다.",
+  );
+});
+
+test("게시판 화면은 문서 제목을 게시판으로 바꾼다", async () => {
+  mocked.getPostsPage.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByText("아직 게시글이 없습니다.")).toBeInTheDocument();
+  expect(document.title).toBe("게시판 · Orbit");
+});

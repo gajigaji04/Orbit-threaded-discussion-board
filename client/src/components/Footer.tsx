@@ -11,7 +11,7 @@ function Footer() {
     <footer className={footerCls}>
       <p className="m-0">&copy; 2023&ndash;2026 Orbit</p>
       <a
-        href="https://github.com/gajigaji04/Orbit-threaded-discussion-board"
+        href="https://github.com/gajigaji04/Bit-Universe"
         target="_blank"
         rel="noreferrer"
         aria-label="GitHub"

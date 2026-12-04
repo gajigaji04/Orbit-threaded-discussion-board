@@ -12,6 +12,7 @@ import {
 } from "../../queries/admin";
 import type { AdminRequest } from "../../types";
 import { REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
+import { useDocumentTitle } from "../../utils/useDocumentTitle";
 import {
   button,
   buttonRow,
@@ -34,6 +35,7 @@ type Pending = { id: number; kind: "approve" | "reject" | "cancel" } | null;
 const ACTION_LABEL = { approve: "승인", reject: "거절", cancel: "요청 취소" } as const;
 
 export default function TermPage() {
+  useDocumentTitle("임기와 갱신");
   const dashboard = useDashboard();
   const session = useAuth().data;
   const myId = session?.user.id;

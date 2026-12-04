@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import PostDetail from "./PostDetail";
 import * as api from "../api";
-import type { Post } from "../types";
+import type { Comment, Post } from "../types";
 
 vi.mock("../api", () => ({
   getPost: vi.fn(),
@@ -23,6 +23,16 @@ const basePost: Post = {
   createdAt: "2026-12-01T10:00:00",
   updatedAt: "2026-12-01T10:00:00",
 };
+
+function makeComments(from: number, count: number): Comment[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: from + i,
+    postId: 1,
+    // 목록 머리글("댓글 N")과 겹치지 않도록 본문은 다른 말을 쓴다
+    content: `내용 ${from + i}`,
+    createdAt: "2026-12-01T11:00:00",
+  }));
+}
 
 // 테스트마다 새 캐시를 쓰고, 실패 시 재시도하지 않아 오류 화면을 바로 확인한다
 function renderPage() {
@@ -53,7 +63,7 @@ test("삭제된 글은 본문 대신 삭제 안내를 보여 주고 수정·삭�
     isDeleted: true,
     deletedAt: "2026-12-02T09:00:00",
   });
-  mocked.getComments.mockResolvedValue([]);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
 
   renderPage();
 
@@ -65,10 +75,13 @@ test("삭제된 글은 본문 대신 삭제 안내를 보여 주고 수정·삭�
 
 test("삭제된 댓글은 문구로 표시되고 삭제 버튼이 없다", async () => {
   mocked.getPost.mockResolvedValue(basePost);
-  mocked.getComments.mockResolvedValue([
-    { id: 10, postId: 1, content: null, createdAt: "2026-12-01T11:00:00", isDeleted: true },
-    { id: 11, postId: 1, content: "살아 있는 댓글", createdAt: "2026-12-01T11:05:00" },
-  ]);
+  mocked.getComments.mockResolvedValue({
+    items: [
+      { id: 10, postId: 1, content: null, createdAt: "2026-12-01T11:00:00", isDeleted: true },
+      { id: 11, postId: 1, content: "살아 있는 댓글", createdAt: "2026-12-01T11:05:00" },
+    ],
+    total: 2,
+  });
 
   renderPage();
 
@@ -80,9 +93,10 @@ test("삭제된 댓글은 문구로 표시되고 삭제 버튼이 없다", async
 
 test("댓글 삭제가 실패하면 화면에 오류를 보여 주고 댓글은 남는다", async () => {
   mocked.getPost.mockResolvedValue(basePost);
-  mocked.getComments.mockResolvedValue([
-    { id: 11, postId: 1, content: "댓글", createdAt: "2026-12-01T11:05:00" },
-  ]);
+  mocked.getComments.mockResolvedValue({
+    items: [{ id: 11, postId: 1, content: "댓글", createdAt: "2026-12-01T11:05:00" }],
+    total: 1,
+  });
   mocked.deleteComment.mockRejectedValue(new Error("network"));
 
   renderPage();
@@ -100,8 +114,11 @@ test("댓글 삭제 성공 시 목록에서 사라지지 않고 삭제된 댓글
   mocked.getPost.mockResolvedValue(basePost);
   // 삭제 후 목록을 다시 받으므로 서버 응답 순서를 "삭제 전 → 삭제 후"로 준다
   mocked.getComments
-    .mockResolvedValueOnce([{ id: 11, postId: 1, content: "댓글", createdAt: "2026-12-01T11:05:00" }])
-    .mockResolvedValueOnce([{ id: 11, postId: 1, content: null, createdAt: "2026-12-01T11:05:00", isDeleted: true }]);
+    .mockResolvedValueOnce({ items: [{ id: 11, postId: 1, content: "댓글", createdAt: "2026-12-01T11:05:00" }], total: 1 })
+    .mockResolvedValueOnce({
+      items: [{ id: 11, postId: 1, content: null, createdAt: "2026-12-01T11:05:00", isDeleted: true }],
+      total: 1,
+    });
   mocked.deleteComment.mockResolvedValue(undefined);
 
   renderPage();
@@ -116,7 +133,7 @@ test("댓글 삭제 성공 시 목록에서 사라지지 않고 삭제된 댓글
 
 test("수정 저장 시 updatePost를 호출하고 바뀐 제목을 보여 준다", async () => {
   mocked.getPost.mockResolvedValue(basePost);
-  mocked.getComments.mockResolvedValue([]);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
   mocked.updatePost.mockResolvedValue({ ...basePost, title: "새 제목" });
 
   renderPage();
@@ -131,7 +148,7 @@ test("수정 저장 시 updatePost를 호출하고 바뀐 제목을 보여 준�
 
 test("수정 중 서버가 삭제된 글이라고 답하면 한국어 문구를 보여 준다", async () => {
   mocked.getPost.mockResolvedValue(basePost);
-  mocked.getComments.mockResolvedValue([]);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
   mocked.updatePost.mockRejectedValue({
     response: { status: 409, data: { error: "Post is deleted", code: "POST_DELETED" } },
   });
@@ -142,4 +159,242 @@ test("수정 중 서버가 삭제된 글이라고 답하면 한국어 문구를 
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() => expect(screen.getByText("삭제된 게시글입니다.")).toBeInTheDocument());
+});
+
+// ───────── 1단계 추가: 댓글 페이지네이션 ─────────
+
+test("댓글 개수는 목록 길이가 아니라 전체 건수로 표시하고, 21건이면 페이저로 다음 페이지를 요청한다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockImplementation(async (_id, opts) =>
+    opts?.page === 2 ? { items: makeComments(21, 1), total: 21 } : { items: makeComments(1, 20), total: 21 },
+  );
+
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "댓글 21" })).toBeInTheDocument();
+  expect(screen.getByText("1 / 2")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "이전" })).toBeDisabled();
+
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+  expect(await screen.findByText("댓글 21")).toBeInTheDocument();
+  expect(mocked.getComments).toHaveBeenCalledWith("1", { page: 2, limit: 20 });
+  expect(screen.getByText("2 / 2")).toBeInTheDocument();
+});
+
+test("댓글이 20건 이하면 댓글 페이저를 보여 주지 않는다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: makeComments(1, 3), total: 3 });
+
+  renderPage();
+
+  expect(await screen.findByText("댓글 3")).toBeInTheDocument();
+  expect(screen.queryByRole("navigation", { name: "댓글 페이지" })).toBeNull();
+});
+
+test("댓글을 쓰면 새 댓글이 붙는 마지막 페이지를 다시 요청한다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  // 20건이면 1페이지만 있고, 새 댓글 1건이 더해지면 2페이지가 된다
+  mocked.getComments.mockImplementation(async (_id, opts) =>
+    opts?.page === 2 ? { items: [], total: 21 } : { items: makeComments(1, 20), total: 20 },
+  );
+  mocked.createComment.mockResolvedValue({ id: 99, postId: 1, content: "새 댓글", createdAt: "2026-12-01T12:00:00" });
+
+  renderPage();
+
+  await screen.findByRole("heading", { name: "댓글 20" });
+  fireEvent.change(screen.getByLabelText("댓글 내용"), { target: { value: "새 댓글" } });
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+
+  await waitFor(() => expect(mocked.getComments).toHaveBeenCalledWith("1", { page: 2, limit: 20 }));
+  expect(mocked.createComment).toHaveBeenCalledWith({ postId: "1", content: "새 댓글" });
+});
+
+// ───────── 1단계 추가: 글과 댓글 오류 분리 ─────────
+
+test("댓글을 불러오지 못해도 글 본문은 보이고, 댓글 영역에만 오류와 다시 시도 버튼을 보여 준다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockRejectedValue({ response: { status: 500, data: {} } });
+
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "제목" })).toBeInTheDocument();
+  expect(await screen.findByRole("alert")).toHaveTextContent("댓글을 불러오지 못했습니다.");
+  expect(screen.queryByText("게시글을 찾을 수 없습니다.")).toBeNull();
+  expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
+});
+
+test("글이 없으면(404) 찾을 수 없다는 안내를 보여 준다", async () => {
+  mocked.getPost.mockRejectedValue({ response: { status: 404, data: { error: "Post not found" } } });
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("게시글을 찾을 수 없습니다.");
+  expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();
+});
+
+test("글을 불러오다 서버 오류가 나면 찾을 수 없다고 하지 않고 다시 시도를 안내한다", async () => {
+  mocked.getPost.mockRejectedValue({ response: { status: 500, data: {} } });
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("게시글을 불러오지 못했습니다.");
+  expect(screen.queryByText("게시글을 찾을 수 없습니다.")).toBeNull();
+  expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
+});
+
+// ───────── 1단계 추가: 인증·권한 오류 문구, 문서 제목, 접근성 ─────────
+
+test("작성자가 아닌 사람이 수정하면 작성자 본인만 가능하다는 문구를 보여 준다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+  mocked.updatePost.mockRejectedValue({
+    response: { status: 403, data: { error: "Only the author can modify this content", code: "NOT_AUTHOR" } },
+  });
+
+  renderPage();
+
+  fireEvent.click(await screen.findByRole("button", { name: "수정" }));
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("작성자 본인만 수정하거나 삭제할 수 있습니다.");
+});
+
+test("정지된 계정이 댓글을 달면 정지 안내 문구를 보여 준다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+  mocked.createComment.mockRejectedValue({
+    response: { status: 403, data: { error: "Account is suspended", code: "ACCOUNT_SUSPENDED" } },
+  });
+
+  renderPage();
+
+  await screen.findByRole("heading", { name: "댓글 0" });
+  fireEvent.change(screen.getByLabelText("댓글 내용"), { target: { value: "안녕" } });
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("정지된 계정입니다.");
+});
+
+test("글을 보면 문서 제목이 글 제목으로 바뀐다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  await screen.findByRole("heading", { name: "제목" });
+  expect(document.title).toBe("제목 · Orbit");
+});
+
+test("댓글 입력창은 이름(label)을 가진다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByLabelText("댓글 내용")).toBeInTheDocument();
+});
+
+// ───────── 2차 보정: 댓글 개수, 페이지 복귀, 글 전환, 로딩 표시 ─────────
+
+// 글 전환을 테스트하려고 "다른 글" 버튼을 둔다 (글 상세 안에서 다른 글 번호로 이동)
+function PostSwitcher() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate("/posts/2")}>
+      다른 글
+    </button>
+  );
+}
+
+function renderWithSwitch() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={["/posts/1"]}>
+        <PostSwitcher />
+        <Routes>
+          <Route path="/posts/:postId" element={<PostDetail />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+test("댓글 조회가 실패하면 실제 개수를 알 수 없으므로 '댓글 0'으로 표시하지 않는다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockRejectedValue({ response: { status: 500, data: {} } });
+
+  renderPage();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("댓글을 불러오지 못했습니다.");
+  expect(screen.getByRole("heading", { name: "댓글" })).toBeInTheDocument();
+  expect(screen.queryByText("댓글 0")).toBeNull();
+});
+
+test("2페이지 조회가 실패해도 마지막으로 확인된 총수를 유지하고 이전 페이지로 돌아갈 수 있다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockImplementation(async (_id, opts) => {
+    if (opts?.page === 2) throw { response: { status: 500, data: {} } };
+    return { items: makeComments(1, 20), total: 21 };
+  });
+
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "댓글 21" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("댓글을 불러오지 못했습니다.");
+  expect(screen.getByRole("heading", { name: "댓글 21" })).toBeInTheDocument();
+  expect(screen.getByText("2 / 2")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "이전" }));
+
+  expect(await screen.findByText("내용 1")).toBeInTheDocument();
+  expect(screen.getByText("1 / 2")).toBeInTheDocument();
+});
+
+test("다른 글로 옮기면 이전 글의 댓글 페이지를 쓰지 않고 1페이지부터 요청한다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockImplementation(async () => ({ items: makeComments(1, 20), total: 21 }));
+
+  renderWithSwitch();
+
+  fireEvent.click(await screen.findByRole("button", { name: "다음" }));
+  await waitFor(() => expect(mocked.getComments).toHaveBeenCalledWith("1", { page: 2, limit: 20 }));
+
+  mocked.getComments.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "다른 글" }));
+
+  await waitFor(() => expect(mocked.getComments).toHaveBeenCalledWith("2", { page: 1, limit: 20 }));
+  const requestedPage2OfPost2 = mocked.getComments.mock.calls.some(([id, opts]) => id === "2" && opts?.page === 2);
+  expect(requestedPage2OfPost2).toBe(false);
+});
+
+test("댓글 페이지를 옮기는 동안에는 불러오는 중을 보여 주고 이전 목록은 흐리게 둔다", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  let resolvePage2: (value: { items: Comment[]; total: number }) => void = () => {};
+  mocked.getComments.mockImplementation((_id, opts) => {
+    if (opts?.page === 2) {
+      return new Promise((resolve) => {
+        resolvePage2 = resolve;
+      });
+    }
+    return Promise.resolve({ items: makeComments(1, 20), total: 21 });
+  });
+
+  renderPage();
+
+  fireEvent.click(await screen.findByRole("button", { name: "다음" }));
+
+  expect(await screen.findByText("불러오는 중...")).toBeInTheDocument();
+  expect(screen.getByText("내용 1")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+
+  resolvePage2({ items: makeComments(21, 1), total: 21 });
+
+  expect(await screen.findByText("내용 21")).toBeInTheDocument();
+  expect(screen.queryByText("불러오는 중...")).toBeNull();
 });

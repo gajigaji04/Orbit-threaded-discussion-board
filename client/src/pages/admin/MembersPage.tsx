@@ -22,6 +22,7 @@ import {
 } from "../../ui/classes";
 import { ROLE_LABEL, STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
 import { PAGE_SIZE, parsePage } from "../../utils/pagination";
+import { useDocumentTitle } from "../../utils/useDocumentTitle";
 
 interface Filter {
   status: string;
@@ -30,6 +31,7 @@ interface Filter {
 }
 
 export default function MembersPage() {
+  useDocumentTitle("회원 관리");
   const [params, setParams] = useSearchParams();
   const page = parsePage(params.get("page"));
   const applied: Filter = {

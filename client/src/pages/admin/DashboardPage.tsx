@@ -4,8 +4,10 @@ import { useDashboard } from "../../queries/admin";
 import { ErrorText } from "../../components/admin/AdminUi";
 import { button, buttonRow, card, infoGrid, infoKey, infoValue, loading, notice, pageTitle, sectionTitle } from "../../ui/classes";
 import { shortDateTime } from "../../utils/adminFormat";
+import { useDocumentTitle } from "../../utils/useDocumentTitle";
 
 export default function DashboardPage() {
+  useDocumentTitle("관리자 대시보드");
   const { data, isPending, isError, error, refetch } = useDashboard();
 
   if (isPending) return <p className={loading}>불러오는 중</p>;
