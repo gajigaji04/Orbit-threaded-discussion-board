@@ -3,12 +3,19 @@
 ```text
 Orbit-threaded-discussion-board/
 ├── client/
+│   ├── index.html
+│   ├── vite.config.ts
 │   └── src/
 │       ├── components/
 │       ├── pages/
-│       ├── styles/
-│       ├── api.js
-│       └── App.js
+│       ├── queries/      # TanStack Query 훅
+│       ├── lib/          # QueryClient 설정
+│       ├── ui/           # Tailwind 클래스 묶음
+│       ├── utils/
+│       ├── api.ts
+│       ├── types.ts
+│       ├── App.tsx
+│       └── main.tsx
 ├── server/
 │   ├── config/
 │   ├── db/

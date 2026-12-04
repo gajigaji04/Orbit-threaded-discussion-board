@@ -16,7 +16,10 @@ React + Express + MySQL 기반의 커뮤니티형 스레드 게시판 웹 애플
 
 | 구분            | 기술                                              |
 | --------------- | ------------------------------------------------- |
-| Frontend        | React 18, Create React App (react-scripts 5)      |
+| Frontend        | React 18, Vite 8, TypeScript (strict)             |
+| Server State    | TanStack Query 5                                  |
+| Styling         | Tailwind CSS 4 (@tailwindcss/vite)                |
+| Client Test     | Vitest 5, Testing Library, jsdom                  |
 | Routing         | React Router 6 (react-router-dom)                 |
 | HTTP Client     | Axios                                             |
 | Icons           | react-icons                                       |
@@ -29,13 +32,13 @@ React + Express + MySQL 기반의 커뮤니티형 스레드 게시판 웹 애플
 | Authentication  | 없음 (로그인·권한은 구현 예정)                    |
 | Version Control | Git, GitHub                                       |
 
-> 기술 스택은 실제 `package.json`과 구현 상태를 기준으로 유지합니다. Vite, TanStack Query, JWT는 현재 코드에 없습니다.
+> 기술 스택은 실제 `package.json`과 구현 상태를 기준으로 유지합니다. JWT는 현재 코드에 없습니다 (Phase 4 예정).
 
 ## 📁 프로젝트 구조
 
 ```text
 orbit/
-├── client/          # React 프론트엔드 (CRA)
+├── client/          # React 프론트엔드 (Vite + TypeScript)
 ├── server/          # Express 백엔드
 ├── docs/            # 프로젝트 및 설계 문서
 ├── .env.example     # 환경 변수 템플릿
