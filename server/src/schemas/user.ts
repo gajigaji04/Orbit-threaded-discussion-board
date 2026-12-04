@@ -34,8 +34,17 @@ export const createUserBody = z.object({
   email: emailRule,
 });
 
+// 비밀번호 타입 (수정). 길이 정책은 역할에 따라 달라 서비스에서 검사한다 (관리자 12자)
+const passwordRule = z.any().superRefine((v, ctx) => {
+  if (v === undefined || v === null) return;
+  if (typeof v !== "string") {
+    ctx.addIssue({ code: "custom", message: "password must be a string" });
+  }
+});
+
 // 수정: 제공한 필드만 검사한다 (미제공은 기존 값 유지)
 export const updateUserBody = z.object({
   username: usernameRule.optional(),
   email: emailRule.optional(),
+  password: passwordRule.optional(),
 });

@@ -11,6 +11,7 @@ export type PostRow = {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  userId: number | null;
 };
 
 // 응답: 정상 글은 기존 계약 필드만, 삭제된 글은 본문을 null로 두고 isDeleted, deletedAt을 추가 (docs/13 2-2절)
@@ -25,6 +26,7 @@ const columns = {
   createdAt: posts.createdAt,
   updatedAt: posts.updatedAt,
   deletedAt: posts.deletedAt,
+  userId: posts.userId,
 };
 
 export function toResponse(row: PostRow): Post {
@@ -58,8 +60,9 @@ export async function findRow(id: number | string): Promise<PostRow | null> {
   return rows[0] ?? null;
 }
 
-export async function create({ title, content }: { title: string; content: string }): Promise<PostRow | null> {
-  const result = await db.insert(posts).values({ title, content });
+// 작성자(userId)는 로그인한 사용자 id. 응답에는 포함하지 않는다 (작성자 노출은 4C에서 정한다)
+export async function create({ title, content, userId }: { title: string; content: string; userId: number }): Promise<PostRow | null> {
+  const result = await db.insert(posts).values({ title, content, userId });
   return findRow(result[0].insertId);
 }
 

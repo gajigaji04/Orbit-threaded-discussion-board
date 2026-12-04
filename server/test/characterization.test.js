@@ -42,10 +42,30 @@ function startServer() {
   });
 }
 
-async function call(method, urlPath, body) {
+// 4A: 기본 요청자는 테스트용 소유자 계정(로그인 세션). who=null이면 익명 요청
+let owner = null;
+
+async function loginAs(email, password) {
+  const res = await fetch(BASE + "/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const cookie = res.headers.getSetCookie().find((c) => c.startsWith("orbit_sid="));
+  const json = await res.json();
+  return { status: res.status, body: json, cookie: cookie ? cookie.split(";")[0] : null, csrf: json.csrfToken };
+}
+
+async function call(method, urlPath, body, who) {
+  const session = who === undefined ? owner : who;
+  const headers = { "Content-Type": "application/json" };
+  if (session) {
+    headers.Cookie = session.cookie;
+    if (!["GET", "HEAD"].includes(method)) headers["X-CSRF-Token"] = session.csrf;
+  }
   const res = await fetch(BASE + urlPath, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
   });
   const text = await res.text();
@@ -88,7 +108,17 @@ before(async () => {
   await pool.query("TRUNCATE TABLE comments");
   await pool.query("TRUNCATE TABLE posts");
   await pool.query("TRUNCATE TABLE users");
+  await pool.query("TRUNCATE TABLE sessions");
   await pool.query("SET FOREIGN_KEY_CHECKS = 1");
+  // 4A: 쓰기 요청은 로그인이 필요하므로 테스트 소유자 계정으로 로그인해 둔다
+  const created = await fetch(BASE + "/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "owner_fixture", email: "owner@example.com", password: "owner-pass-1234" }),
+  });
+  if (created.status !== 201) throw new Error("소유자 계정 생성 실패: " + created.status);
+  owner = await loginAs("owner@example.com", "owner-pass-1234");
+  if (owner.status !== 200 || !owner.cookie) throw new Error("소유자 로그인 실패");
 });
 
 after(async () => {
@@ -216,9 +246,11 @@ test("GET /users/:id 없는 회원: 404 (계약)", async () => {
   assert.deepEqual(r.body, { error: "User not found" });
 });
 
-test("DELETE /users/:id 없는 회원: 404 (계약)", async () => {
+// CHANGE 4A: 기준선 404 → 목표 403 NOT_SELF (본인만 탈퇴 가능, 존재 여부를 드러내지 않음)
+test("CHANGE DELETE /users/:id 다른 회원(없는 회원 포함): 기준선 404 → 목표 403 NOT_SELF", async () => {
   const r = await call("DELETE", "/users/999999");
-  assert.equal(r.status, 404);
+  assert.equal(r.status, 403);
+  assert.deepEqual(r.body, { error: "Only the account owner can perform this action", code: "NOT_SELF" });
 });
 
 // ---------- 댓글 ----------

@@ -1,6 +1,7 @@
 import express from "express";
 import * as commentController from "../controllers/commentController";
 import asyncHandler from "../utils/asyncHandler";
+import { requireActive, requireAuth } from "../middleware/auth";
 import { validateBody, validatePagination } from "../middleware/validate";
 import {
   createCommentBody,
@@ -14,6 +15,8 @@ const router = express.Router();
 // POST /api/comments
 router.post(
   "/comments",
+  requireAuth,
+  requireActive,
   validateBody(createCommentPresence, createCommentBody),
   asyncHandler(commentController.createComment),
 );
@@ -30,6 +33,8 @@ router.get(
 // PUT /api/comments/:commentId
 router.put(
   "/comments/:commentId",
+  requireAuth,
+  requireActive,
   validateBody(updateCommentPresence, updateCommentBody),
   asyncHandler(commentController.updateComment),
 );
@@ -37,6 +42,8 @@ router.put(
 // DELETE /api/comments/:commentId
 router.delete(
   "/comments/:commentId",
+  requireAuth,
+  requireActive,
   asyncHandler(commentController.deleteComment),
 );
 

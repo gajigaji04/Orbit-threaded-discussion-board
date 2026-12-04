@@ -10,6 +10,7 @@ export type CommentRow = {
   content: string;
   createdAt: string;
   deletedAt: string | null;
+  userId: number | null;
 };
 
 // 응답: 정상 댓글은 기존 계약 필드만, 삭제된 댓글은 content를 null로 두고 isDeleted를 추가 (docs/13 D3)
@@ -23,6 +24,7 @@ const columns = {
   content: comments.content,
   createdAt: comments.createdAt,
   deletedAt: comments.deletedAt,
+  userId: comments.userId,
 };
 
 export function toResponse(row: CommentRow): Comment {
@@ -58,8 +60,8 @@ export async function findRow(id: number | string): Promise<CommentRow | null> {
   return rows[0] ?? null;
 }
 
-export async function create({ postId, content }: { postId: number | string; content: string }): Promise<CommentRow | null> {
-  const result = await db.insert(comments).values({ postId: postId as number, content });
+export async function create({ postId, content, userId }: { postId: number | string; content: string; userId: number }): Promise<CommentRow | null> {
+  const result = await db.insert(comments).values({ postId: postId as number, content, userId });
   return findRow(result[0].insertId);
 }
 
