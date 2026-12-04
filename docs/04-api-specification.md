@@ -72,6 +72,7 @@
 | `ALREADY_DELETED` | 409 | 이미 삭제된 게시글·댓글을 관리자 화면에서 다시 삭제할 때 |
 | `ALREADY_SUSPENDED` | 409 | 이미 정지된 회원을 다시 정지할 때 |
 | `NOT_SUSPENDED` | 409 | 정지되지 않은 회원을 해제하려 할 때 |
+| `INVALID_UNTIL` | 400 | 정지 종료 시각(`until`)이 DB 시각 기준으로 과거임 (형식 오류는 코드 없이 400) |
 | `TARGET_NOT_ELIGIBLE` | 409 | 대상 회원이 지명·정지 등의 조건을 만족하지 않음 (탈퇴 계정 정지 포함) |
 | `TARGET_NOT_ADMIN` | 409 | 활성 관리자가 아닌 대상에게 강등·갱신을 요청함 |
 | `LAST_ADMIN` | 409 | 활성 관리자가 0명이 되는 요청 |
@@ -341,7 +342,8 @@
 | POST `/api/admin/users/:id/demote` | `{ reason }` | 갱신된 회원 상세 (`ADMIN` → `USER`) |
 | GET `/api/admin/nomination-candidates` | 쿼리 `q` | `{ items }` (최대 20명) |
 
-- 정지 기간 `until`은 현재 시각 이후여야 한다 (400 `until must be in the future`).
+- 정지 기간 `until`은 DB 시각(`NOW()`) 기준으로 미래여야 한다 (400 `until must be in the future`, `code`: `INVALID_UNTIL`). 서버 앱 시각과 DB 시각의 차이는 무시한다.
+- 대시보드 응답의 `serverNow`는 DB 시각이며, 관리자 화면의 "정지 종료 시각" 판단과 임기 경고는 이 값과 서버 응답만 기준으로 한다.
 - 본인 정지·강등은 403 `SELF_TARGET_FORBIDDEN`. 활성 관리자가 0명이 되면 409 `LAST_ADMIN`.
 
 ### 게시글·댓글 관리

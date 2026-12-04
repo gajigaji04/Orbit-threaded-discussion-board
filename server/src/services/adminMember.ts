@@ -64,7 +64,7 @@ export async function suspend(actorId: number, targetId: number, input: SuspendI
     } else {
       // 종료일은 DB 시각 기준으로 미래여야 한다 (서버 시각대 차이를 피한다)
       const [row] = (await tx.execute(sql`SELECT (${input.until} > NOW()) AS ok`)) as unknown as [{ ok: number }[], unknown];
-      if (!row[0] || Number(row[0].ok) !== 1) throw new AppError(400, "until must be in the future");
+      if (!row[0] || Number(row[0].ok) !== 1) throw new AppError(400, "until must be in the future", "INVALID_UNTIL");
       until = sql`${input.until}`;
     }
 

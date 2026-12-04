@@ -399,6 +399,8 @@ D1~D5 결정 후 아래 순서로 진행한다. 각 단계는 orbit_test에서 �
 - 복구(restore) 기능은 운영 승인 전까지 구현하지 않는다. 90일은 확정값이 아니다.
 - 신규 오류 코드: `ALREADY_SUSPENDED`, `NOT_SUSPENDED`, `TARGET_NOT_ADMIN`, `ALREADY_DELETED`. 기존 `SELF_TARGET_FORBIDDEN`, `LAST_ADMIN`, `TARGET_NOT_ELIGIBLE`을 재사용한다.
 - 미결: 관리자가 정지되면 DB의 `role`은 ADMIN으로 남고, 유효 판정상 권한만 없다. 해제하면 권한이 돌아온다. 정지 시 강등할지 여부는 확인이 필요하다.
+- 정지 종료 시각 기준 (4B-5 확정): `suspended_until` 비교와 `until` 검사는 모두 DB 시각(`NOW()`)으로 한다. 대시보드 응답의 `serverNow`는 같은 DB 시각을 내려주며, 관리자 화면은 이 값과 서버 응답의 임기 필드만 쓴다. 클라이언트 시계는 판단에 쓰지 않는다.
+- 신규 오류 코드 추가: `INVALID_UNTIL` (400, 정지 종료 시각이 과거). 목록은 `docs/04`의 오류 코드 표를 따른다.
 
 ---
 

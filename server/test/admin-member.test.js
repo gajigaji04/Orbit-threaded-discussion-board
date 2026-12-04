@@ -205,6 +205,7 @@ test("정지 사용자 지정 종료일: 미래 시각이면 저장, 과거면 4
   const past = await req("POST", `/admin/users/${u.id}/suspend`, { reason: "과거 종료일", until: "2000-01-01 00:00:00" }, boss.session);
   assert.equal(past.status, 400);
   assert.equal(past.body.error, "until must be in the future");
+  assert.equal(past.body.code, "INVALID_UNTIL");
   const future = await req("POST", `/admin/users/${u.id}/suspend`, { reason: "지정 종료일", until: "2099-06-30 12:00:00" }, boss.session);
   assert.equal(future.status, 200);
   const row = await dbOne("SELECT DATE_FORMAT(suspended_until, '%Y-%m-%d %H:%i:%s') u FROM users WHERE id = ?", [u.id]);
