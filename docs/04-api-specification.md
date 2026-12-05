@@ -173,19 +173,29 @@
 - 페이지네이션: `page`, `limit` (아래 "페이지네이션" 참고). 전체 건수는 `X-Total-Count` 헤더
 - **[구현 2026-12-05]** 작성자 필터 `authorId`(양의 정수)를 추가한다 (프로필의 최근 글용). 잘못된 값은 400 `INVALID_AUTHOR_ID`, 없거나 탈퇴한 회원이면 빈 목록이다. 응답 항목에 `author`(`{ id, username, nickname }` 또는 `null`)와 `authorStatus`(`ACTIVE` / `WITHDRAWN` / `NONE`)를 추가한다. 탈퇴 회원 글은 `author: null`, `authorStatus: "WITHDRAWN"`.
 
-### POST /api/posts — 게시글 작성 (로그인 필요)
+### POST /api/posts — 게시글 작성 (회원 또는 비회원)
 
-요청:
+[구현 2026-12-05] 로그인하지 않은 요청은 비회원 글로 저장한다 (docs/10 3-10절). 로그인 상태면 회원 글이며 `password`는 무시한다.
+
+회원 요청:
 ```json
 { "title": "첫 글", "content": "내용입니다." }
 ```
 
+비회원 요청 (`password` 필수, `nickname` 선택):
+```json
+{ "title": "첫 글", "content": "내용입니다.", "password": "abcd1234", "nickname": "익명이" }
+```
+
 | 결과 | 조건 |
 | --- | --- |
-| 201 | 생성된 Post 반환 (작성자 `user_id`는 로그인 사용자) |
-| 400 | `title` 또는 `content` 누락, 타입·길이 오류, 공백만 있음 |
-| 401 | 로그인 필요 (`AUTH_REQUIRED`) |
+| 201 | 생성된 Post 반환 (회원 글은 `user_id`가 로그인 사용자, 비회원 글은 `authorStatus: "GUEST"`) |
+| 400 | `title` 또는 `content` 누락, 타입·길이 오류, 공백만 있음. 비회원: `password` 누락·빈 값 `PASSWORD_REQUIRED`, 타입·길이 오류 `PASSWORD_INVALID` (4자 이상, UTF-8 72바이트 이하), `nickname` 타입 오류 `NICKNAME_INVALID`, 50자 초과 `NICKNAME_TOO_LONG` |
+| 401 | 로그인 필요 (`AUTH_REQUIRED`). 비회원 작성에는 해당하지 않는다 |
 | 403 | 정지 계정 (`ACCOUNT_SUSPENDED`), CSRF 실패 (`CSRF_INVALID`) |
+| 429 | 비회원 도배 방지 (IP 기준 1분 3회, `GUEST_WRITE_RATE_LIMITED`). `Retry-After` 헤더를 준다. 한도는 `GUEST_WRITE_LIMIT_MAX`로 바꿀 수 있다 (기본 3, 제안값) |
+
+비회원 글 응답: `author: null`, `authorStatus: "GUEST"`, `guestNickname` (닉네임 또는 `null`). 비밀번호·비밀번호 해시·IP 값은 응답에 없다.
 
 ### GET /api/posts/:postId — 게시글 상세 (공개)
 
@@ -204,23 +214,26 @@
 | 결과 | 조건 |
 | --- | --- |
 | 200 | 수정된 Post 반환 |
-| 400 | 제목 또는 내용이 공백만 있음 (`TITLE_BLANK`, `CONTENT_BLANK`), 타입 또는 길이 오류 |
-| 401 | 로그인 필요 |
-| 403 | 작성자가 아님 (`NOT_AUTHOR`), 정지 계정 |
+| 400 | 제목 또는 내용이 공백만 있음 (`TITLE_BLANK`, `CONTENT_BLANK`), 타입 또는 길이 오류. 비회원 글에 `password` 누락·빈 값이면 `PASSWORD_REQUIRED` |
+| 401 | 로그인 필요 (회원 글만. 비회원 글은 `password`로 판정한다) |
+| 403 | 작성자가 아님 (`NOT_AUTHOR`), 정지 계정, 비회원 글의 `password` 불일치 (`INVALID_PASSWORD`) |
 | 404 | `Post not found` |
 | 409 | 삭제된 게시글 (`POST_DELETED`) |
 
-> 작성자 정보가 없는 기존 글(`user_id` NULL)은 작성자 본인이 없으므로 관리자만 바꿀 수 있다 (관리자 화면의 삭제는 아래 "관리자" 참고).
+> 비회원 글(`authorStatus: "GUEST"`)은 요청 본문의 `password`로만 판정한다. 로그인 여부와 관계없다.
+> 작성자 정보가 없는 기존 글(`user_id` NULL이고 비밀번호 해시도 없음)은 작성자 본인이 없으므로 관리자만 바꿀 수 있다 (관리자 화면의 삭제는 아래 "관리자" 참고).
 > 빈 문자열 `""`도 공백만 있는 것으로 보고 400을 반환한다.
 
 ### DELETE /api/posts/:postId — 게시글 삭제 (작성자 본인, 소프트 삭제)
 
 - 글을 지우지 않고 삭제 상태로 표시한다. 소속 댓글은 보존된다.
+- 비회원 글은 요청 본문에 `{ "password": "..." }`를 준다. 삭제되면 비밀번호 해시와 IP 해시를 지운다 (닉네임은 남긴다).
 
 | 결과 | 응답 |
 | --- | --- |
 | 200 | `{ "message": "Post deleted successfully" }` |
-| 401 / 403 | 로그인 필요 / 작성자가 아님 (`NOT_AUTHOR`) / 정지 계정 |
+| 400 | 비회원 글인데 `password` 누락·빈 값 (`PASSWORD_REQUIRED`) |
+| 401 / 403 | 로그인 필요 (회원 글) / 작성자가 아님 (`NOT_AUTHOR`) / 정지 계정 / 비회원 글의 `password` 불일치 (`INVALID_PASSWORD`) |
 | 404 | `{ "error": "Post not found" }` |
 | 404 | `{ "error": "Post already deleted", "code": "POST_DELETED" }` (이미 삭제됨) |
 
@@ -383,7 +396,7 @@
 
 | 메서드·경로 | 요청 | 응답 |
 | --- | --- | --- |
-| GET `/api/admin/posts` | 쿼리 `status`(`ALL`·`ACTIVE`·`DELETED`), `q`, `page`, `limit` | `{ items, total }`. 삭제된 글도 본문을 보여 준다 |
+| GET `/api/admin/posts` | 쿼리 `status`(`ALL`·`ACTIVE`·`DELETED`), `q`, `page`, `limit` | `{ items, total }`. 삭제된 글도 본문을 보여 준다. 비회원 글 항목은 `isGuest: true`, `guestNickname`, `guestIpMasked`(부분 IP, 예: `203.0.*.*`)를 추가로 준다. 이 값은 관리자 응답에만 있다 (docs/10 3-10절) |
 | POST `/api/admin/posts/:id/delete` | `{ reason }` | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`) |
 | GET `/api/admin/comments` | 쿼리 `status`, `postId`, `page`, `limit` | `{ items, total }` |
 | POST `/api/admin/comments/:id/delete` | `{ reason }` | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`) |

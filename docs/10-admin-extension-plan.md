@@ -26,7 +26,7 @@
 | 탈퇴 회원의 글과 댓글 | 유지. 작성자는 "탈퇴한 회원"으로 표시 | ✅ |
 | 탈퇴 후 개인정보 노출 | 기존 콘텐츠 응답에 이메일 등 개인정보를 포함하지 않음 | ✅ |
 | 탈퇴 회원 개인정보 익명화, 실제 삭제 | 별도 검토 | ❓ |
-| IP 주소 수집 | 기본 수집하지 않음 | ✅ |
+| IP 주소 수집 | 기본 수집하지 않음. 예외: 비회원 글쓰기의 HMAC 값과 관리자 표시용 부분 IP (3-10절, 2026-12-05) | ✅ |
 | 관리자 로그 기록 항목 | 관리자 ID, 작업 종류, 대상 ID, 사유, 작업 시각 | ✅ |
 | 보안 감사용 IP 수집 | 요구 발생 시 별도 검토 | ❓ |
 | 회원 API | **A 선택** | ✅ |
@@ -630,6 +630,42 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 
 ---
 
+### 3-10. 비회원 글쓰기 (확정 2026-12-05)
+
+- **적용 범위**: 게시글만. 댓글과 대댓글의 비회원 작성은 이번 범위에 없다.
+- **작성**: 로그인하지 않은 요청도 `POST /api/posts`로 글을 쓸 수 있다.
+  - 필수: `title`, `content`, `password` (4자 이상, UTF-8 72바이트 이하)
+  - 선택: `nickname` (50자 이하, 공백만 있으면 없는 것으로 본다)
+  - 로그인 상태에서 같은 요청을 하면 회원 글로 저장한다. 비회원 경로를 타지 않는다. 정지·탈퇴 회원은 기존대로 차단한다.
+- **IP 저장**: 원본 IP는 저장하지 않는다. 두 값만 저장한다.
+  - `posts.guest_ip_hmac`: `HMAC-SHA256(IDENTIFIER_HMAC_KEY, "guest_ip:" + ip.trim())`. 도배 방지와 식별용.
+  - `posts.guest_ip_masked`: 부분 IP (예: `203.0.*.*`). 관리자가 악용 대역을 확인하는 용도다 (2026-12-05 예외 확정).
+    - IPv4는 앞 2옥텟만 남긴다. IPv6는 앞 3그룹(48비트)만 남기고 `2001:db8:1::*` 형태로 쓴다. IPv4-mapped IPv6(`::ffff:a.b.c.d`)는 IPv4로 본다. 형식을 알 수 없으면 저장하지 않는다(NULL).
+    - 값은 요청 처리 때 계산해 바로 저장한다. 원본 IP는 함수 밖으로 넘기지 않는다 (`server/src/utils/ipMask.ts`).
+    - 읽는 곳: 관리자 콘텐츠 목록(`GET /api/admin/posts`)의 `guestIpMasked`에만 싣는다. 공개 목록·상세, 작성 응답, 회원 응답에는 넣지 않는다.
+    - 삭제: 글을 소프트 삭제하면 `guest_ip_hmac`과 함께 NULL로 지운다.
+    - 보관 기간: 별도의 자동 삭제 기간은 아직 정하지 않았다. 현재는 글이 살아 있는 동안 남는다 (미결, TODO 참고).
+    - 마이그레이션 0008: `posts.guest_ip_masked varchar(45)` 추가 (NULL 허용).
+  - 용도: 악용 글 식별. 관리자 화면과 API 응답에 노출하지 않는다.
+  - 글을 삭제하면 NULL로 지운다.
+- **비밀번호**: bcrypt 해시를 `posts.guest_password_hash`에 저장한다. 어떤 응답에도 포함하지 않는다.
+- **작성자 표시**: 응답은 `author: null`, `authorStatus: "GUEST"`, `guestNickname` (닉네임 또는 `null`)을 준다. 화면에는 닉네임이 있으면 닉네임, 없으면 "비회원"으로 표시한다.
+- **수정·삭제**: `PUT`·`DELETE /api/posts/:postId`의 본문에 `password`를 준다.
+  - 누락: 400 `PASSWORD_REQUIRED`, 불일치: 403 `INVALID_PASSWORD`
+  - 회원 글은 기존과 같다. 로그인이 필요하고(401 `AUTH_REQUIRED`), 작성자만 가능하다.
+  - 관리자는 비회원 글을 일반 수정·삭제 API로 바꾸지 않는다. 관리자 콘텐츠 화면에서 사유를 적고 삭제한다 (5절).
+- **삭제 후**: 소프트 삭제 시 `guest_password_hash`와 `guest_ip_hmac`을 NULL로 지운다. 닉네임은 남긴다.
+- **도배 방지**: IP 기준 메모리 고정 창 제한. 비회원 글쓰기는 **1분에 3회** (제안값, 운영 중 조정 가능).
+  - 키는 IP의 HMAC 값이며, 원본 IP는 메모리에도 두지 않는다.
+  - 한도 값은 환경변수 `GUEST_WRITE_LIMIT_MAX` (기본 3, 1~1000)로 바꿀 수 있다. 기본값은 제안값이다. 이 파일의 테스트는 값을 올려 두고, 도배 테스트만 기본값으로 서버를 다시 띄운다.
+  - 초과하면 429 `GUEST_WRITE_RATE_LIMITED`와 `Retry-After` 헤더를 준다.
+  - 서버를 재시작하면 카운터가 초기화된다. 인스턴스가 여러 대면 한도가 인스턴스마다 따로 적용된다 (현재는 단일 프로세스 가정).
+- **HMAC 키 교체**: 키를 바꾸면 기존 IP 해시와 비교할 수 없게 된다. 이 값은 식별 용도로만 쓰므로 영향은 제한적이다.
+- **기존 데이터**: `user_id`가 NULL이고 `guest_password_hash`도 NULL인 기존 글은 관리자만 수정·삭제한다 (기존 규칙 유지).
+- **스키마**: 마이그레이션 0007. `posts`에 `guest_nickname varchar(50)`, `guest_password_hash varchar(255)`, `guest_ip_hmac char(64)` 추가. CHECK `chk_posts_author`: `user_id`와 `guest_password_hash`가 동시에 값을 가질 수 없다.
+- **새 오류 코드**: `PASSWORD_REQUIRED`(400), `PASSWORD_INVALID`(400), `NICKNAME_INVALID`(400), `NICKNAME_TOO_LONG`(400), `INVALID_PASSWORD`(403), `GUEST_WRITE_RATE_LIMITED`(429).
+- **화면 (client)**: 로그인하지 않은 방문자에게 글쓰기 폼(닉네임 선택, 비밀번호 필수)을 보인다. 비회원 글 상세에는 비밀번호 입력란과 수정·삭제 버튼을 보인다. 작성자 표시는 "닉네임 (비회원)" 또는 "비회원".
+
 ## 4. 공개 프로필과 본인 개인정보 API ✅ (A 선택)
 
 ### 4-1. 두 API 분리 원칙 ✅
@@ -815,6 +851,7 @@ CREATE TABLE admin_action_logs (
 ## 9. 관리자 로그 IP ✅
 
 - **기본적으로 IP 주소를 수집하지 않음.** `admin_action_logs`에 `ip_address` 컬럼을 두지 않음.
+- 예외: 비회원 글쓰기의 IP는 원본이 아닌 HMAC 값(`posts.guest_ip_hmac`)과 부분 IP(`posts.guest_ip_masked`)만 둔다 (3-10절). 관리자 로그에는 적용되지 않는다.
 - 보안 감사 요구가 생기면 별도 검토 ❓. 그때 수집 목적, 보존 기간, 개인정보 처리 방침을 함께 정함.
 - 액세스 로그(웹 서버 로그)의 IP 보관은 이 문서 범위 밖. 배포 단계(Phase 5)에서 별도 확인.
 
