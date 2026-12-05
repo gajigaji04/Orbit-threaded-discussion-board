@@ -1,18 +1,41 @@
 import express from "express";
 import * as postController from "../controllers/postController";
 import asyncHandler from "../utils/asyncHandler";
-import { requireActive, requireAuth } from "../middleware/auth";
+import { requireActiveIfSignedIn } from "../middleware/auth";
+import { guestWriteRateLimit } from "../middleware/guestWriteLimit";
 import { validateAuthorFilter, validateBody, validatePagination } from "../middleware/validate";
-import { createPostBody, createPostPresence, updatePostBody } from "../schemas/post";
+import {
+  createGuestPostBody,
+  createGuestPostPresence,
+  createPostBody,
+  createPostPresence,
+  deletePostBody,
+  updatePostBody,
+  updatePostPasswordBody,
+} from "../schemas/post";
+import type { NextFunction, Request, Response } from "express";
 
 const router = express.Router();
 
-// POST /api/posts
+// 로그인 상태면 회원 글 검증, 아니면 비회원 글 검증 (docs/10 3-10절)
+const validateMemberCreate = validateBody(createPostPresence, createPostBody);
+const validateGuestCreate = validateBody(createGuestPostPresence, createGuestPostBody);
+function validateCreate(req: Request, res: Response, next: NextFunction): void {
+  if (req.auth) validateMemberCreate(req, res, next);
+  else validateGuestCreate(req, res, next);
+}
+// 비회원 도배 방지는 검증을 통과한 요청에만 적용한다
+function guestRateLimitIfAnonymous(req: Request, res: Response, next: NextFunction): void {
+  if (req.auth) next();
+  else guestWriteRateLimit(req, res, next);
+}
+
+// POST /api/posts (로그인 회원 또는 비회원)
 router.post(
   "/posts",
-  requireAuth,
-  requireActive,
-  validateBody(createPostPresence, createPostBody),
+  requireActiveIfSignedIn,
+  validateCreate,
+  guestRateLimitIfAnonymous,
   asyncHandler(postController.createPost),
 );
 
@@ -22,20 +45,19 @@ router.get("/posts", validatePagination, validateAuthorFilter, asyncHandler(post
 // GET /api/posts/:postId
 router.get("/posts/:postId", asyncHandler(postController.getPostById));
 
-// PUT /api/posts/:postId
+// PUT /api/posts/:postId (비회원 글은 password, 회원 글은 작성자 로그인)
 router.put(
   "/posts/:postId",
-  requireAuth,
-  requireActive,
-  validateBody(updatePostBody),
+  requireActiveIfSignedIn,
+  validateBody(updatePostBody, updatePostPasswordBody),
   asyncHandler(postController.updatePost),
 );
 
-// DELETE /api/posts/:postId
+// DELETE /api/posts/:postId (비회원 글은 본문의 password, 회원 글은 작성자 로그인)
 router.delete(
   "/posts/:postId",
-  requireAuth,
-  requireActive,
+  requireActiveIfSignedIn,
+  validateBody(deletePostBody),
   asyncHandler(postController.deletePost),
 );
 

@@ -1,12 +1,24 @@
 import { Request, Response } from "express";
 import * as postService from "../services/postService";
 import type { Pagination } from "../schemas/pagination";
-import { actorOf } from "../middleware/auth";
+import { actorOf, optionalActorOf } from "../middleware/auth";
+import { guestIpHmac } from "../utils/identifier";
+import { maskIp } from "../utils/ipMask";
 
 // 입력값은 라우트의 validateBody / validatePagination에서 검증됨
+// 로그인 상태면 회원 글, 아니면 비회원 글로 저장한다 (docs/10 3-10절)
 export async function createPost(req: Request, res: Response): Promise<void> {
-  const { title, content } = req.body;
-  const newPost = await postService.create({ title, content }, actorOf(req));
+  if (req.auth) {
+    const { title, content } = req.body;
+    const newPost = await postService.create({ title, content }, actorOf(req));
+    res.status(201).json(newPost);
+    return;
+  }
+  const { title, content, password, nickname } = req.body;
+  const newPost = await postService.createGuest(
+    { title, content, password, nickname },
+    { hmac: guestIpHmac(req.ip ?? ""), masked: maskIp(req.ip ?? "") },
+  );
   res.status(201).json(newPost);
 }
 
@@ -23,12 +35,13 @@ export async function getPostById(req: Request, res: Response): Promise<void> {
   res.json(await postService.getById(req.params.postId));
 }
 
+// 비회원 글은 본문의 password로, 회원 글은 로그인 세션으로 판정한다
 export async function updatePost(req: Request, res: Response): Promise<void> {
-  const { title, content } = req.body;
-  res.json(await postService.update(req.params.postId, { title, content }, actorOf(req)));
+  const { title, content, password } = req.body;
+  res.json(await postService.update(req.params.postId, { title, content }, optionalActorOf(req), password));
 }
 
 export async function deletePost(req: Request, res: Response): Promise<void> {
-  await postService.remove(req.params.postId, actorOf(req));
+  await postService.remove(req.params.postId, optionalActorOf(req), req.body?.password);
   res.json({ message: "Post deleted successfully" });
 }

@@ -129,15 +129,21 @@ after(async () => {
 
 // ---------- 로그인과 세션 ----------
 
-test("4A 비로그인 쓰기: 게시글 작성·수정·삭제와 댓글 작성은 401 AUTH_REQUIRED", async () => {
+// 계약 변경 (docs/10 3-10절, 2026-12-05): 비로그인 게시글 작성은 비회원 글쓰기로 받는다. password가 없으면 400 PASSWORD_REQUIRED
+test("4A 비로그인 쓰기: 회원 글 수정·삭제와 댓글 작성은 401 AUTH_REQUIRED, 비회원 글 작성은 password 필요", async () => {
+  // 계약 변경 (docs/10 3-10절, 2026-12-05): 비로그인 게시글 작성은 비회원 글쓰기로 받는다. password가 없으면 400
   const post = await call("POST", "/posts", { title: "t", content: "c" }, null);
-  assert.equal(post.status, 401);
-  assert.deepEqual(post.body, { error: "Authentication required", code: "AUTH_REQUIRED" });
-  const put = await call("PUT", "/posts/1", { title: "x" }, null);
+  assert.equal(post.status, 400);
+  assert.deepEqual(post.body, { error: "password is required", code: "PASSWORD_REQUIRED" });
+
+  // 회원 글을 만든 뒤 비로그인 수정·삭제는 세션을 요구한다
+  const member = await call("POST", "/posts", { title: "회원 글", content: "c" });
+  assert.equal(member.status, 201);
+  const put = await call("PUT", `/posts/${member.body.id}`, { title: "x" }, null);
   assert.equal(put.status, 401);
-  const del = await call("DELETE", "/posts/1", undefined, null);
+  const del = await call("DELETE", `/posts/${member.body.id}`, undefined, null);
   assert.equal(del.status, 401);
-  const comment = await call("POST", "/comments", { postId: 1, content: "x" }, null);
+  const comment = await call("POST", "/comments", { postId: member.body.id, content: "x" }, null);
   assert.equal(comment.status, 401);
 });
 
@@ -211,7 +217,8 @@ test("4A CSRF: 로그인 상태의 쓰기 요청은 헤더가 없거나 틀리�
   assert.deepEqual(none.body, { error: "CSRF token missing or invalid", code: "CSRF_INVALID" });
   const wrong = await call("POST", "/posts", { title: "csrf", content: "c" }, { cookie: owner.session.cookie, csrf: "0".repeat(64) });
   assert.equal(wrong.status, 403);
-  const ok = await call("POST", "/posts", { title: "csrf ok", content: "c" });
+  // 비로그인 요청은 CSRF 대상이 아니다 (비회원 글쓰기, password 필요)
+  const ok = await call("POST", "/posts", { title: "csrf ok", content: "c", password: "pw-1234" });
   assert.equal(ok.status, 201);
 });
 
@@ -339,12 +346,14 @@ test("4A 기간제 정지: 기간이 남으면 차단, 기간이 지나면 요�
 
 // 4C-1 계약 변경 (docs/10 3-9절): 탈퇴는 WITHDRAWN 전환과 이메일·아이디 익명화다.
 // 익명화 후에는 옛 이메일로 로그인할 수 없으므로 ACCOUNT_WITHDRAWN은 API로 도달하지 않는다 (INVALID_CREDENTIALS).
-test("4C 탈퇴 계정: 옛 세션은 401, 옛 이메일 로그인은 401 INVALID_CREDENTIALS", async () => {
+test("4C 탈퇴 계정: 옛 세션은 회원 쓰기로 통하지 않고(비회원 취급, password 필요), 옛 이메일 로그인은 401 INVALID_CREDENTIALS", async () => {
   const u = await makeUser("auth_withdrawn");
   const del = await call("DELETE", `/users/${u.id}`, undefined, u.session);
   assert.equal(del.status, 200);
+  // 무효 세션은 익명 요청과 같다. 회원 글은 만들 수 없고 비회원 글 규칙(password 필요)이 적용된다 (docs/10 3-10절)
   const write = await call("POST", "/posts", { title: "탈퇴 후", content: "c" }, u.session);
-  assert.equal(write.status, 401);
+  assert.equal(write.status, 400);
+  assert.equal(write.body.code, "PASSWORD_REQUIRED");
   const login = await loginAs(u.email, PASSWORD);
   assert.equal(login.status, 401);
   assert.equal(login.body.code, "INVALID_CREDENTIALS");
@@ -745,11 +754,12 @@ test("4A보완 회원 PUT·DELETE: CSRF 헤더가 없거나 틀리면 403 CSRF_I
   assert.equal(row.username, "guard_csrf_user");
 });
 
-test("4A보완 모든 쓰기 라우트는 비로그인 요청을 401 AUTH_REQUIRED로 막는다", async () => {
+test("4A보완 모든 쓰기 라우트는 비로그인 요청을 401 AUTH_REQUIRED로 막는다 (비회원 글쓰기 POST /posts는 제외)", async () => {
+  const member = await call("POST", "/posts", { title: "보호할 회원 글", content: "c" });
+  assert.equal(member.status, 201);
   const writes = [
-    ["POST", "/posts", { title: "t", content: "c" }],
-    ["PUT", "/posts/1", { title: "x" }],
-    ["DELETE", "/posts/1", undefined],
+    ["PUT", `/posts/${member.body.id}`, { title: "x" }],
+    ["DELETE", `/posts/${member.body.id}`, undefined],
     ["POST", "/comments", { postId: 1, content: "x" }],
     ["PUT", "/comments/1", { content: "x" }],
     ["DELETE", "/comments/1", undefined],

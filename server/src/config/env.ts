@@ -19,6 +19,8 @@ const envSchema = z.object({
   NODE_ENV: z.string().min(1).default("production"),
   // 재가입 차단용 HMAC 비밀키 (docs/10 3-8절). 필수이며 없거나 짧으면 기동하지 않는다 (fail-closed).
   // 값은 DB, 로그, 응답, 문서에 기록하지 않는다.
+  // 비회원 글쓰기 도배 방지 한도 (IP당 1분 동안 허용 횟수, docs/10 3-10절). 기본 3 (제안값). 테스트에서만 올린다.
+  GUEST_WRITE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(3),
   IDENTIFIER_HMAC_KEY: z
     .string({ error: "IDENTIFIER_HMAC_KEY is required" })
     .min(32, { message: "IDENTIFIER_HMAC_KEY must be at least 32 characters" }),

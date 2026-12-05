@@ -103,3 +103,18 @@ export function actorOf(req: Request): Actor {
   if (!req.auth) throw new AppError(401, "Authentication required", "AUTH_REQUIRED");
   return { userId: req.auth.userId, role: req.auth.role };
 }
+
+// 로그인 여부와 관계없이 쓰는 경로 (비회원 글 수정·삭제). 로그인하지 않았으면 null을 돌려준다.
+export function optionalActorOf(req: Request): Actor | null {
+  if (!req.auth) return null;
+  return { userId: req.auth.userId, role: req.auth.role };
+}
+
+// 세션이 있을 때만 정지·탈퇴 검사를 한다. 세션이 없으면 비회원 요청으로 통과시킨다.
+export function requireActiveIfSignedIn(req: Request, res: Response, next: NextFunction): void {
+  if (!req.auth) {
+    next();
+    return;
+  }
+  requireActive(req, res, next);
+}
