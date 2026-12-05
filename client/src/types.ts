@@ -1,6 +1,14 @@
 // 서버 응답 형식 (server/src/models/Post.ts, Comment.ts의 toResponse 기준)
 // 삭제된 글·댓글만 isDeleted가 붙고, 본문은 null이 된다 (docs/13 2-2, D3)
 
+// 작성자 정보 (4C-2). 탈퇴 회원은 author가 null, authorStatus "WITHDRAWN". 작성자 연결이 없는 이전 글은 "NONE"
+export type AuthorStatus = "ACTIVE" | "WITHDRAWN" | "NONE";
+export interface PostAuthor {
+  id: number;
+  username: string;
+  nickname: string;
+}
+
 export interface Post {
   id: number;
   title: string | null;
@@ -9,14 +17,20 @@ export interface Post {
   updatedAt: string;
   isDeleted?: true;
   deletedAt?: string;
+  author?: PostAuthor | null;
+  authorStatus?: AuthorStatus;
 }
 
 export interface Comment {
   id: number;
   postId: number;
+  // 대댓글의 부모 댓글 id (최상위 댓글은 null)
+  parentId?: number | null;
   content: string | null;
   createdAt: string;
   isDeleted?: true;
+  author?: PostAuthor | null;
+  authorStatus?: AuthorStatus;
 }
 
 export interface PostInput {
@@ -143,6 +157,16 @@ export interface ActionLog {
 export interface ActionLogPage {
   items: ActionLog[];
   nextCursor: number | null;
+}
+
+// 회원가입 응답 (POST /api/users). 세션은 만들지 않으므로 가입 뒤에는 로그인 화면으로 보낸다
+export interface SignupResult {
+  id: number;
+  username: string;
+  email: string;
+  nickname: string;
+  bio: string | null;
+  createdAt: string;
 }
 
 export interface ListPage<T> {

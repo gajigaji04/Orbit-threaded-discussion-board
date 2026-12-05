@@ -10,11 +10,11 @@ export const siteHeaderInner =
   "mx-auto flex w-full max-w-[880px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 max-[720px]:px-4";
 // 사이트 이름 (픽셀 글꼴). 머리글 안에서는 방문 색과 호버 배경을 쓰지 않는다
 export const siteTitle =
-  "font-pixel text-[1.3rem] font-bold tracking-[0.02em] text-olive no-underline visited:text-olive hover:bg-transparent hover:text-link max-[720px]:text-[1.1rem]";
+  "font-pixel text-[1.3rem] font-bold tracking-[0.02em] text-brand no-underline visited:text-brand hover:bg-transparent hover:text-link max-[720px]:text-[1.1rem]";
 export const siteNav = "flex flex-wrap items-center gap-x-1 gap-y-1 font-pixel text-[0.95rem]";
 // 메뉴 항목: 현재 페이지는 밝은 면에 네이비 글자로 뒤집힌다
 export const siteNavLink =
-  "border-b-2 border-transparent px-2 py-1 text-olive no-underline visited:text-olive hover:bg-transparent hover:text-link aria-[current=page]:border-olive aria-[current=page]:font-bold aria-[current=page]:text-olive";
+  "border-b-2 border-transparent px-2 py-1 text-brand no-underline visited:text-brand hover:bg-transparent hover:text-link aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-brand";
 
 // 본문: 가운데 정렬된 좁은 단
 export const siteMain =
@@ -22,22 +22,22 @@ export const siteMain =
 
 // ───────── 제목 ─────────
 const pageTitleBase =
-  "flex items-baseline gap-3 before:content-[''] before:size-2.5 before:shrink-0 before:-translate-y-[2px] before:bg-olive before:shadow-[3px_3px_0_var(--color-rule)]";
+  "flex items-baseline gap-3 before:content-[''] before:size-2.5 before:shrink-0 before:-translate-y-[2px] before:bg-brand before:shadow-[3px_3px_0_var(--color-rule)]";
 
 // 페이지 제목: 네이비 괘선 + 픽셀 사각점
-export const pageTitle = `${pageTitleBase} mb-6 border-b-2 border-olive pb-2 text-[1.6rem] max-[720px]:text-[1.35rem]`;
+export const pageTitle = `${pageTitleBase} mb-6 border-b-2 border-brand pb-2 text-[1.6rem] max-[720px]:text-[1.35rem]`;
 // 글 상세 제목: 괘선 없이 크게
 export const articleTitle = `${pageTitleBase} mb-1 text-[1.8rem] leading-[1.3] max-[720px]:text-[1.4rem]`;
 
 // 구획 머리글 (댓글 목록, 관리자 섹션)
-export const sectionTitle = "mb-3 flex items-center gap-2 font-pixel text-[1.05rem] font-bold tracking-[0.04em] text-olive";
+export const sectionTitle = "mb-3 flex items-center gap-2 font-pixel text-[1.05rem] font-bold tracking-[0.04em] text-brand";
 
 // ───────── 카드와 폼 ─────────
 // 얇은 실선 상자 (정보 묶음)
 export const card = "my-4 border border-rule bg-paper-light px-5 py-4";
 // 게시글 작성 폼: 네이비 테두리 상자
 export const formCard =
-  "m-0 mb-8 flex flex-col gap-2.5 border border-olive bg-paper-light px-5 pt-[18px] pb-5 shadow-[3px_3px_0_var(--color-rule-soft)]";
+  "m-0 mb-8 flex flex-col gap-2.5 border border-brand bg-paper-light px-5 pt-[18px] pb-5 shadow-[3px_3px_0_var(--color-rule-soft)]";
 // 세로 폼 (편집 등)
 export const formColumn = "flex flex-col gap-2.5";
 // 한 줄 폼 (댓글 입력)
@@ -58,7 +58,7 @@ const BTN_MD = "min-h-9 px-4 py-1.5 text-[0.9rem]";
 const BTN_SM = "min-h-7 px-2.5 py-0.5 text-[0.78rem]";
 // 주 동작: 네이비 면
 const BTN_PRIMARY =
-  "border-olive bg-olive text-paper-light shadow-[2px_2px_0_var(--color-rule)] hover:bg-olive-deep hover:shadow-[3px_3px_0_var(--color-rule)] active:shadow-none";
+  "border-brand bg-brand text-paper-light shadow-[2px_2px_0_var(--color-rule)] hover:bg-brand-deep hover:shadow-[3px_3px_0_var(--color-rule)] active:shadow-none";
 // 위험 동작은 채우지 않고 붉은 선으로만 (hover에서만 채움)
 const BTN_DANGER =
   "border-accent bg-transparent text-accent hover:bg-accent hover:text-paper-light hover:shadow-[2px_2px_0_var(--color-rule)] active:shadow-none";
@@ -86,19 +86,21 @@ export const loading =
 export const error = "border border-l-4 border-l-accent bg-paper-light px-3.5 py-2.5 text-[0.92rem] text-accent";
 export const notice = "my-4 border border-dashed border-rule bg-paper-light px-3.5 py-2.5 text-[0.92rem] text-ink-soft";
 export const deletedText = "italic text-ink-faint";
-export const success = "my-4 border border-l-4 border-l-olive bg-paper-light px-3.5 py-2.5 text-[0.92rem] text-ink";
+export const success = "my-4 border border-l-4 border-l-brand bg-paper-light px-3.5 py-2.5 text-[0.92rem] text-ink";
 
 // ───────── 스레드 게시판 (표) ─────────
 // 표 바깥 상자: 위쪽 네이비 굵은 선
-export const boardWrap = "overflow-x-auto border-t-2 border-olive";
+export const boardWrap = "overflow-x-auto border-t-2 border-brand";
 export const boardTable = "w-full border-collapse text-[0.95rem]";
 export const boardHead =
-  "border-b border-olive bg-paper-deep px-3 py-2 text-left font-pixel text-[0.85rem] font-normal text-olive";
+  "border-b border-brand bg-paper-deep px-3 py-2 text-left font-pixel text-[0.85rem] font-normal text-brand";
 const boardCellBase = "border-b border-dotted border-rule px-3 py-2.5 align-middle";
 // 번호 열
 export const boardNum = `${boardCellBase} w-[64px] text-center font-mono text-[0.8rem] tabular-nums text-ink-faint`;
 // 제목 열
 export const boardTitle = `${boardCellBase} min-w-0 break-words`;
+// 작성자 열 (좁은 화면에서는 숨기고 제목 아래에 붙인다)
+export const boardAuthor = `${boardCellBase} w-[140px] truncate text-ink-soft max-[720px]:hidden`;
 // 날짜 열 (좁은 화면에서는 숨긴다)
 export const boardDate = `${boardCellBase} w-[120px] whitespace-nowrap text-right font-mono text-[0.8rem] tabular-nums text-ink-faint max-[720px]:hidden`;
 // 표 안의 빈 상태 칸
@@ -107,11 +109,11 @@ export const boardEmpty = "px-4 py-10 text-center font-pixel text-[0.85rem] text
 export const boardRow = "transition-colors duration-(--duration-fast) ease-std hover:bg-paper-light";
 
 // ───────── 목록 (관리자 목록에서 쓰는 줄 목록) ─────────
-export const postList = "m-0 list-none border-t-2 border-olive p-0";
+export const postList = "m-0 list-none border-t-2 border-brand p-0";
 export const postItem =
-  "relative m-0 flex items-center justify-between gap-4 border-b border-dotted border-rule bg-transparent py-3 pr-2 pl-[26px] transition-colors duration-(--duration-fast) ease-std hover:bg-paper-light max-[720px]:flex-col max-[720px]:items-start max-[720px]:gap-0.5 before:absolute before:top-1/2 before:left-2 before:-mt-[3px] before:size-1.5 before:bg-rule before:content-[''] before:transition-[background-color,transform] before:duration-(--duration-fast) before:ease-std hover:before:translate-x-[2px] hover:before:bg-olive max-[720px]:before:top-[1.45em] last:border-solid last:border-olive";
+  "relative m-0 flex items-center justify-between gap-4 border-b border-dotted border-rule bg-transparent py-3 pr-2 pl-[26px] transition-colors duration-(--duration-fast) ease-std hover:bg-paper-light max-[720px]:flex-col max-[720px]:items-start max-[720px]:gap-0.5 before:absolute before:top-1/2 before:left-2 before:-mt-[3px] before:size-1.5 before:bg-rule before:content-[''] before:transition-[background-color,transform] before:duration-(--duration-fast) before:ease-std hover:before:translate-x-[2px] hover:before:bg-brand max-[720px]:before:top-[1.45em] last:border-solid last:border-brand";
 // 목록의 빈 상태 문구
-export const postListEmpty = "m-0 border-b border-olive px-4 py-10 text-center font-pixel text-[0.85rem] text-ink-faint";
+export const postListEmpty = "m-0 border-b border-brand px-4 py-10 text-center font-pixel text-[0.85rem] text-ink-faint";
 // 글 제목 링크. 호버 시 아래 밑줄이 그어진다
 export const postLink =
   "group min-w-0 text-link no-underline visited:text-link-visited hover:bg-transparent hover:bg-none";
@@ -124,7 +126,7 @@ export const pager = "mt-6 flex items-center justify-center gap-3 font-mono text
 
 // ───────── 글과 댓글 (원글 → 댓글 흐름) ─────────
 // 원글 상자: 머리글 띠(제목·날짜), 본문, 하단 버튼
-export const articleBox = "m-0 mb-8 border border-olive bg-paper-light";
+export const articleBox = "m-0 mb-8 border border-brand bg-paper-light";
 export const articleHead = "border-b border-dotted border-rule bg-paper-deep px-5 pt-4 pb-3";
 export const articleBody = "px-5 py-5";
 export const articleFoot = "border-t border-dotted border-rule px-5 py-3";
@@ -132,6 +134,16 @@ export const postContent = "m-0 max-w-[66ch] text-[1.02rem] leading-[1.9] whites
 
 // 댓글 목록: 원글 아래로 이어지는 얇은 줄기
 export const commentList = "mb-5 list-none border-t border-dotted border-rule p-0";
+// 댓글 작성자·날짜 줄 (본문 위)
+export const commentMeta = "mb-0.5 flex flex-wrap items-center gap-x-2 text-[0.8rem] text-ink-soft";
+// 최상위 댓글 한 줄 (가지 기호 없이 얇은 점선 구분)
+export const commentRoot = "relative m-0 flex items-start justify-between gap-4 border-b border-dotted border-rule py-3 pr-2";
+// 대댓글 묶음: 원댓글 아래에 들여쓰기와 세로 줄기
+export const replyList = "m-0 mb-1 ml-5 list-none border-l border-dotted border-rule p-0 max-[720px]:ml-2";
+// 대댓글 한 줄 (가지 기호 없이 들여쓰기만)
+export const replyItem = "relative m-0 flex items-start justify-between gap-4 border-b border-dotted border-rule py-2.5 pr-2 pl-4";
+// 답글 입력 칸 (원댓글 아래 또는 대댓글 묶음 아래)
+export const replyForm = "mt-2 mb-3 ml-5 flex flex-row items-stretch gap-2.5 max-[720px]:ml-2 max-[720px]:flex-wrap";
 // 댓글 한 줄: 왼쪽 화살표 가지 (원글에서 이어짐)
 export const commentItem =
   "relative m-0 flex items-start justify-between gap-4 border-b border-dotted border-rule py-3 pr-2 pl-9 transition-colors duration-(--duration-fast) ease-std hover:bg-paper-light before:absolute before:top-3 before:left-3 before:font-mono before:text-ink-faint before:content-['↳']";
@@ -139,7 +151,7 @@ export const commentText = "min-w-0 flex-1 break-words";
 
 // 뒤로 가기 링크
 export const backLink =
-  "mb-5 inline-block font-pixel text-[0.8rem] text-ink-soft no-underline visited:text-ink-soft hover:text-olive";
+  "mb-5 inline-block font-pixel text-[0.8rem] text-ink-soft no-underline visited:text-ink-soft hover:text-brand";
 
 // 목록 노출 중 흐림 (다른 페이지를 불러오는 동안)
 export const stale = "opacity-50 transition-opacity duration-(--duration-fast) ease-std";
@@ -150,7 +162,7 @@ export const select = input;
 // 관리자 메뉴 줄 (상단 가로 메뉴, 사이드바 없음)
 export const adminNav = "mb-6 flex flex-wrap gap-x-4 gap-y-2 border-b border-rule pb-2 font-pixel text-[0.85rem]";
 export const adminNavLink =
-  "text-ink-soft no-underline visited:text-ink-soft hover:text-olive aria-[current=page]:border-b-2 aria-[current=page]:border-olive aria-[current=page]:font-bold aria-[current=page]:text-olive";
+  "text-ink-soft no-underline visited:text-ink-soft hover:text-brand aria-[current=page]:border-b-2 aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-brand";
 // 입력 묶음 (라벨 + 입력)
 export const field = "flex min-w-0 flex-col gap-1";
 export const fieldLabel = "font-pixel text-[0.8rem] text-ink-soft";
@@ -161,10 +173,10 @@ export const infoGrid = "m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 te
 export const infoKey = "text-ink-faint";
 export const infoValue = "m-0 min-w-0 break-words";
 // 작은 상태 표지
-export const badge = "inline-block border border-olive px-1.5 py-px font-mono text-[0.72rem] text-olive";
+export const badge = "inline-block border border-brand px-1.5 py-px font-mono text-[0.72rem] text-brand";
 
 // ───────── 홈 입구 ─────────
 // 소개 상자: 네이비 점선 테두리
-export const intro = "mb-8 border border-dashed border-olive bg-paper-light px-5 py-5";
+export const intro = "mb-8 border border-dashed border-brand bg-paper-light px-5 py-5";
 // 입구의 바로가기 줄
 export const shortcutRow = "mt-3 flex flex-wrap gap-x-5 gap-y-2 font-pixel text-[0.9rem]";

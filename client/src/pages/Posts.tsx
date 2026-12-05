@@ -1,11 +1,14 @@
 import { FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useAuth } from "../queries/auth";
 import { useCreatePost, usePostsPage } from "../queries/posts";
 import { formatDate } from "../utils/formatDate";
+import { authorName } from "../utils/authorLabel";
 import { getErrorMessage } from "../utils/apiError";
 import { PAGE_SIZE, parsePage, totalPages } from "../utils/pagination";
 import { useDocumentTitle } from "../utils/useDocumentTitle";
 import {
+  boardAuthor,
   boardDate,
   boardEmpty,
   boardHead,
@@ -19,6 +22,7 @@ import {
   formCard,
   input,
   loading as loadingCls,
+  notice,
   pager as pagerCls,
   pageTitle,
   postLink,
@@ -34,6 +38,7 @@ function Posts() {
   const page = parsePage(searchParams.get("page"));
 
   const pageQuery = usePostsPage(page);
+  const auth = useAuth();
   const createMutation = useCreatePost();
   useDocumentTitle("게시판");
 
@@ -77,6 +82,13 @@ function Posts() {
     <div>
       <h2 className={pageTitle}>게시판</h2>
 
+      {/* 글쓰기는 로그인 회원만 한다 (비회원 글쓰기는 아직 없음). 확인 중에는 아무것도 보이지 않는다 */}
+      {auth.data === null && (
+        <p role="status" className={notice}>
+          글쓰기는 로그인 후 이용할 수 있습니다. <Link to="/login">로그인</Link>
+        </p>
+      )}
+      {auth.data?.user.status === "ACTIVE" && (
       <form className={formCard} onSubmit={handleSubmit}>
         <input
           className={input}
@@ -97,6 +109,7 @@ function Posts() {
           글쓰기
         </button>
       </form>
+      )}
 
       {error && (
         <p role="alert" className={errorCls}>
@@ -114,6 +127,9 @@ function Posts() {
               <th scope="col" className={boardHead}>
                 제목
               </th>
+              <th scope="col" className={`${boardHead} w-[140px] max-[720px]:hidden`}>
+                작성자
+              </th>
               <th scope="col" className={`${boardHead} w-[120px] text-right max-[720px]:hidden`}>
                 날짜
               </th>
@@ -127,11 +143,13 @@ function Posts() {
                   <Link to={`/posts/${post.id}`} className={postLink}>
                     <span className={postLinkTitle}>{post.title}</span>
                   </Link>
-                  {/* 좁은 화면에서는 날짜를 제목 아래에 붙인다 */}
+                  {/* 좁은 화면에서는 작성자와 날짜를 제목 아래에 붙인다 */}
+                  <span className="block text-[0.8rem] text-ink-soft min-[721px]:hidden">{authorName(post)}</span>
                   <time className="block font-mono text-[0.75rem] text-ink-faint min-[721px]:hidden" dateTime={post.createdAt}>
                     {formatDate(post.createdAt)}
                   </time>
                 </td>
+                <td className={boardAuthor}>{authorName(post)}</td>
                 <td className={boardDate}>
                   <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
                 </td>
@@ -139,7 +157,7 @@ function Posts() {
             ))}
             {!loading && posts.length === 0 && !error && (
               <tr>
-                <td colSpan={3} className={boardEmpty}>
+                <td colSpan={4} className={boardEmpty}>
                   아직 게시글이 없습니다.
                 </td>
               </tr>

@@ -13,6 +13,7 @@ import type {
   NominationCandidate,
   Post,
   PostInput,
+  SignupResult,
 } from "./types";
 import { getCsrfToken, notifyUnauthorized } from "./auth/session";
 
@@ -79,7 +80,7 @@ export const getComments = (
     total: Number(res.headers["x-total-count"] ?? 0),
   }));
 
-export const createComment = (comment: { postId: string | number; content: string }): Promise<Comment> =>
+export const createComment = (comment: { postId: string | number; content: string; parentId?: number }): Promise<Comment> =>
   api.post<Comment>("/comments", comment).then((res) => res.data);
 
 export const deleteComment = (commentId: number): Promise<void> =>
@@ -93,6 +94,17 @@ export const login = (email: string, password: string): Promise<AuthSession> =>
 export const logout = (): Promise<void> => api.post("/auth/logout").then(() => undefined);
 
 export const fetchMe = (): Promise<AuthSession> => api.get<AuthSession>("/auth/me").then((res) => res.data);
+
+export interface SignupInput {
+  username: string;
+  email: string;
+  password: string;
+  nickname?: string;
+}
+
+// 공개 회원가입. 서버는 세션을 만들지 않으므로 응답으로 로그인 상태가 바뀌지 않는다
+export const signup = (input: SignupInput): Promise<SignupResult> =>
+  api.post<SignupResult>("/users", input).then((res) => res.data);
 
 // ───────── 관리자: 대시보드·회원 (docs/10 2-10절) ─────────
 

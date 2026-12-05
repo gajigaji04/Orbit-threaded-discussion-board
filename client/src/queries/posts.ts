@@ -11,8 +11,8 @@ import {
   getPostsPage,
   updatePost,
 } from "../api";
-import type { PostInput } from "../types";
-import { COMMENT_PAGE_SIZE, PAGE_SIZE } from "../utils/pagination";
+import type { Comment, PostInput } from "../types";
+import { COMMENT_FETCH_LIMIT, PAGE_SIZE } from "../utils/pagination";
 
 // 캐시 키. 목록은 postKeys.lists()로 한 번에 무효화한다
 export const postKeys = {
@@ -20,9 +20,9 @@ export const postKeys = {
   lists: () => [...postKeys.all, "list"] as const,
   list: (page: number) => [...postKeys.lists(), page] as const,
   detail: (postId: string) => [...postKeys.all, "detail", postId] as const,
-  // 댓글은 글 단위로 묶고, 페이지마다 따로 캐시한다. 무효화는 commentsOf(postId)로 글의 모든 페이지를 한 번에 비운다
+  // 댓글은 글 단위로 묶고, 전체 목록을 하나로 캐시한다. 무효화는 commentsOf(postId)로 글의 댓글을 한 번에 비운다
   commentsOf: (postId: string) => ["comments", postId] as const,
-  comments: (postId: string, page: number) => [...postKeys.commentsOf(postId), page] as const,
+  allComments: (postId: string) => [...postKeys.commentsOf(postId), "all"] as const,
 };
 
 // 페이지를 옮길 때는 이전 페이지 데이터를 그대로 두고 새 데이터를 기다린다 (isPlaceholderData로 구분)
@@ -42,14 +42,24 @@ export function usePost(postId: string) {
   });
 }
 
-// 댓글 페이지를 옮길 때도 이전 페이지를 그대로 두고 새 데이터를 기다린다
-export function useComments(postId: string, page: number) {
+// 댓글 전체를 100건씩 순서대로 받는다. X-Total-Count에 닿을 때까지 이어 받고,
+// 중간에 빈 페이지가 나오면 불완전한 목록을 돌려주지 않고 실패로 던진다 (부분 결과를 정상으로 보이지 않게)
+export async function fetchAllComments(postId: string): Promise<Comment[]> {
+  const items: Comment[] = [];
+  for (let page = 1; ; page++) {
+    const res = await getComments(postId, { page, limit: COMMENT_FETCH_LIMIT });
+    items.push(...res.items);
+    if (items.length >= res.total) return items;
+    if (res.items.length === 0) throw new Error("댓글 목록이 중간에 끊겼습니다.");
+  }
+}
+
+// 댓글은 전체를 한 번에 받아 트리를 만든 뒤 화면에서 원댓글 단위로 나눈다
+export function useAllComments(postId: string) {
   return useQuery({
-    queryKey: postKeys.comments(postId, page),
-    queryFn: () => getComments(postId, { page, limit: COMMENT_PAGE_SIZE }),
+    queryKey: postKeys.allComments(postId),
+    queryFn: () => fetchAllComments(postId),
     enabled: postId !== "",
-    // 이전 페이지 데이터는 같은 글일 때만 보여 준다 (다른 글의 댓글이 섞이지 않게)
-    placeholderData: (previousData, previousQuery) => (previousQuery?.queryKey[1] === postId ? previousData : undefined),
   });
 }
 
@@ -89,10 +99,12 @@ export function useDeletePost(postId: string) {
   });
 }
 
+// parentId를 주면 그 댓글의 대댓글로 등록한다 (서버가 깊이와 부모 상태를 검사한다)
 export function useCreateComment(postId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (content: string) => createComment({ postId, content }),
+    mutationFn: ({ content, parentId }: { content: string; parentId?: number }) =>
+      createComment({ postId, content, parentId }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.commentsOf(postId) }),
   });
 }

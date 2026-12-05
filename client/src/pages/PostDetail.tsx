@@ -1,15 +1,20 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../queries/auth";
 import {
-  useComments,
+  postKeys,
+  useAllComments,
   useCreateComment,
   useDeleteComment,
   useDeletePost,
   usePost,
   useUpdatePost,
 } from "../queries/posts";
-import type { Post } from "../types";
+import type { Comment, Post } from "../types";
 import { formatDate } from "../utils/formatDate";
+import { authorName } from "../utils/authorLabel";
+import { buildCommentTree } from "../utils/commentTree";
 import { getErrorMessage, getErrorStatus } from "../utils/apiError";
 import { COMMENT_PAGE_SIZE, totalPages } from "../utils/pagination";
 import { useDocumentTitle } from "../utils/useDocumentTitle";
@@ -22,8 +27,9 @@ import {
   backLink,
   button,
   buttonRow,
-  commentItem,
   commentList,
+  commentMeta,
+  commentRoot,
   commentText,
   deletedText,
   detailMeta,
@@ -36,24 +42,89 @@ import {
   notice,
   pager as pagerCls,
   postContent,
+  replyForm,
+  replyItem,
+  replyList,
   sectionTitle,
-  stale,
   submitStretch,
   textarea,
 } from "../ui/classes";
 
+interface CommentRowProps {
+  comment: Comment;
+  isReply?: boolean;
+  isOrphan?: boolean;
+  canReply: boolean;
+  canDelete: boolean;
+  onReply: () => void;
+  onDelete: () => void;
+}
+
+// 댓글 한 줄: 작성자·날짜, 본문, 답글·삭제 버튼. 삭제된 댓글은 본문 자리에 안내만 둔다
+function CommentRow({ comment, isReply = false, isOrphan = false, canReply, canDelete, onReply, onDelete }: CommentRowProps) {
+  const rowCls = isReply ? replyItem : commentRoot;
+  if (comment.isDeleted) {
+    return (
+      <div className={rowCls}>
+        <span className={`${commentText} ${deletedText}`}>삭제된 댓글입니다.</span>
+      </div>
+    );
+  }
+  return (
+    <div className={rowCls}>
+      <div className="min-w-0 flex-1">
+        <p className={commentMeta}>
+          <span className="font-medium text-ink">{authorName(comment)}</span>
+          <time dateTime={comment.createdAt} className="font-mono text-[0.75rem] text-ink-faint">
+            {formatDate(comment.createdAt)}
+          </time>
+          {isOrphan && <span className="text-ink-faint">· 원댓글을 찾을 수 없는 답글</span>}
+        </p>
+        <span className={commentText}>{comment.content}</span>
+      </div>
+      {(canReply || canDelete) && (
+        <div className="flex shrink-0 gap-1.5">
+          {canReply && (
+            <button type="button" className={button({ small: true })} onClick={onReply}>
+              답글
+            </button>
+          )}
+          {canDelete && (
+            <button type="button" className={button({ tone: "danger", small: true })} onClick={onDelete}>
+              삭제
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PostDetail() {
   const { postId = "" } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const postQuery = usePost(postId);
+  const auth = useAuth();
+  // 댓글 작성·답글·삭제는 활성 로그인 회원만 한다 (서버 권한과 같은 조건). 확인 중에는 숨긴다
+  const canWrite = auth.data?.user.status === "ACTIVE";
+  const isLoggedOut = auth.data === null;
+
+  // 댓글 전체를 받아 트리를 만든 뒤, 원댓글 20개 단위로 나눠 보여 준다
+  const commentsQuery = useAllComments(postId);
+  // 조회 실패 시에는 이전에 받아 둔 목록도 보여 주지 않는다 (불완전한 목록을 정상 결과로 보이지 않게)
+  const allComments = commentsQuery.isError ? undefined : commentsQuery.data;
   // 댓글 페이지는 글 번호와 함께 저장한다. 글이 바뀌면 이전 글의 페이지를 쓰지 않고 1페이지부터 시작한다
   const [commentPageState, setCommentPageState] = useState({ postId, page: 1 });
-  const commentPage = commentPageState.postId === postId ? commentPageState.page : 1;
+  const threads = allComments ? buildCommentTree(allComments) : [];
+  const rootPages = totalPages(threads.length, COMMENT_PAGE_SIZE);
+  const storedPage = commentPageState.postId === postId ? commentPageState.page : 1;
+  // 댓글이 줄어들어도 페이지 번호가 범위를 벗어나지 않게 맞춘다
+  const commentPage = Math.min(storedPage, rootPages);
   const setCommentPage = (page: number) => setCommentPageState({ postId, page });
-  const commentsQuery = useComments(postId, commentPage);
-  // 마지막으로 확인된 댓글 총수. 2페이지 조회가 실패해도 페이지 이동이 가능하도록 남겨 둔다 (글 번호가 같을 때만 쓴다)
-  const [knownTotal, setKnownTotal] = useState<{ postId: string; total: number } | null>(null);
+  const pageThreads = threads.slice((commentPage - 1) * COMMENT_PAGE_SIZE, commentPage * COMMENT_PAGE_SIZE);
+
   const updateMutation = useUpdatePost(postId);
   const deleteMutation = useDeletePost(postId);
   const createCommentMutation = useCreateComment(postId);
@@ -61,6 +132,9 @@ function PostDetail() {
 
   const [actionError, setActionError] = useState("");
   const [newComment, setNewComment] = useState("");
+  // 답글 입력 중인 원댓글 id와 내용 (대댓글은 원댓글 아래에만 달린다, 서버 깊이 2 규칙)
+  const [replyTo, setReplyTo] = useState<number | null>(null);
+  const [replyText, setReplyText] = useState("");
   const [editing, setEditing] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
@@ -71,18 +145,10 @@ function PostDetail() {
     setActionError("");
   }, [postId]);
 
-  // 조회에 성공할 때마다 총수를 기억한다
-  useEffect(() => {
-    if (commentsQuery.data) setKnownTotal({ postId, total: commentsQuery.data.total });
-  }, [commentsQuery.data, postId]);
-
   const post = postQuery.data ?? null;
-  const comments = commentsQuery.data?.items ?? [];
-  const knownCommentTotal = knownTotal?.postId === postId ? knownTotal.total : null;
-  // 실제 총수를 알 수 없으면 null. 이때 '0'으로 보이지 않도록 숫자를 감춘다
-  const commentTotal: number | null = commentsQuery.data?.total ?? knownCommentTotal;
-  // 첫 조회 중이거나 페이지를 옮기는 중이면 로딩 상태 (오류 상태에서는 로딩이 아니다)
-  const commentsLoading = !commentsQuery.isError && (commentsQuery.isPending || commentsQuery.isPlaceholderData);
+  // 실제 총수는 전체 목록의 길이다 (삭제된 댓글 포함). 목록을 받지 못했으면 숫자를 감춘다
+  const commentTotal: number | null = allComments ? allComments.length : null;
+  const commentsLoading = commentsQuery.isPending;
 
   // 훅은 모든 조기 반환보다 먼저 호출해야 한다
   useDocumentTitle(post ? (post.isDeleted ? "삭제된 게시글" : (post.title ?? "게시글")) : "게시글");
@@ -122,15 +188,31 @@ function PostDetail() {
   const handleAddComment = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newComment.trim()) return;
-    // 댓글은 작성순(오름차순)이라 새 댓글은 마지막 페이지에 붙는다. 총수를 모르면 페이지를 바꾸지 않는다
-    const nextTotal = commentTotal === null ? null : commentTotal + 1;
     try {
-      await createCommentMutation.mutateAsync(newComment);
+      // 작성 후 목록 재조회가 끝난 뒤 mutateAsync가 돌아온다
+      const created = await createCommentMutation.mutateAsync({ content: newComment });
       setNewComment("");
       setActionError("");
-      if (nextTotal !== null) setCommentPage(totalPages(nextTotal, COMMENT_PAGE_SIZE));
+      // 새 원댓글은 목록 맨 끝에 붙으므로 마지막 페이지로 옮긴다 (페이지 수는 원댓글 기준). 대댓글은 현재 페이지를 유지한다
+      if (!created.parentId) {
+        const latest = queryClient.getQueryData<Comment[]>(postKeys.allComments(postId));
+        if (latest) setCommentPage(totalPages(buildCommentTree(latest).length, COMMENT_PAGE_SIZE));
+      }
     } catch (err) {
       setActionError(getErrorMessage(err, "댓글 등록에 실패했습니다."));
+    }
+  };
+
+  const handleAddReply = async (e: FormEvent<HTMLFormElement>, parentId: number) => {
+    e.preventDefault();
+    if (!replyText.trim()) return;
+    try {
+      await createCommentMutation.mutateAsync({ content: replyText, parentId });
+      setReplyText("");
+      setReplyTo(null);
+      setActionError("");
+    } catch (err) {
+      setActionError(getErrorMessage(err, "답글 등록에 실패했습니다."));
     }
   };
 
@@ -167,7 +249,6 @@ function PostDetail() {
   if (!post) return <p role="status" className={loadingCls}>불러오는 중...</p>;
 
   const isDeleted = Boolean(post.isDeleted);
-  const commentPages = totalPages(commentTotal ?? 0, COMMENT_PAGE_SIZE);
 
   return (
     <div>
@@ -191,7 +272,7 @@ function PostDetail() {
               <p className={notice}>이 글은 삭제되어 내용을 볼 수 없습니다. 아래 댓글은 계속 볼 수 있습니다.</p>
             </div>
           </>
-        ) : editing ? (
+        ) : editing && canWrite ? (
           <form className={`${formColumn} ${articleBody}`} onSubmit={handleSaveEdit}>
             <input
               className={input}
@@ -225,20 +306,23 @@ function PostDetail() {
             <div className={articleHead}>
               <h2 className={articleTitle}>{post.title}</h2>
               <p className={detailMeta}>
-                <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+                <span>{authorName(post)}</span> · <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
               </p>
             </div>
             <div className={articleBody}>
               <p className={postContent}>{post.content}</p>
             </div>
-            <div className={`${articleFoot} flex flex-wrap gap-2`}>
-              <button type="button" className={button({ small: true })} onClick={() => startEdit(post)}>
-                수정
-              </button>
-              <button type="button" className={button({ tone: "danger", small: true })} onClick={handleDeletePost}>
-                삭제
-              </button>
-            </div>
+            {/* 수정·삭제는 활성 로그인 회원만 보인다. 작성자 본인 확인은 서버가 한다 (관리자 권한도 서버 기준) */}
+            {canWrite && (
+              <div className={`${articleFoot} flex flex-wrap gap-2`}>
+                <button type="button" className={button({ small: true })} onClick={() => startEdit(post)}>
+                  수정
+                </button>
+                <button type="button" className={button({ tone: "danger", small: true })} onClick={handleDeletePost}>
+                  삭제
+                </button>
+              </div>
+            )}
           </>
         )}
       </article>
@@ -271,44 +355,76 @@ function PostDetail() {
           </p>
         )}
 
-        <ul className={`${commentList} commentList${commentsQuery.isPlaceholderData ? ` ${stale}` : ""}`}>
-          {comments.map((comment) =>
-            comment.isDeleted ? (
-              <li key={comment.id} className={commentItem}>
-                <span className={`${commentText} ${deletedText}`}>삭제된 댓글입니다.</span>
-              </li>
-            ) : (
-              <li key={comment.id} className={commentItem}>
-                <span className={commentText}>{comment.content}</span>
-                <button
-                  type="button"
-                  className={button({ tone: "danger", small: true })}
-                  onClick={() => handleDeleteComment(comment.id)}
-                >
-                  삭제
-                </button>
-              </li>
-            ),
-          )}
+        <ul className={`${commentList} commentList`}>
+          {pageThreads.map(({ comment, replies, orphan }) => (
+            <li key={comment.id} className="m-0 list-none">
+              <CommentRow
+                comment={comment}
+                isOrphan={orphan}
+                // orphan은 실제로 대댓글이므로 답글을 달면 깊이 3이 된다 (서버가 거부하므로 버튼을 숨긴다)
+                canReply={canWrite && !isDeleted && !comment.isDeleted && !orphan}
+                canDelete={canWrite}
+                onReply={() => {
+                  setReplyTo(replyTo === comment.id ? null : comment.id);
+                  setReplyText("");
+                }}
+                onDelete={() => handleDeleteComment(comment.id)}
+              />
+              {replies.length > 0 && (
+                <ul className={replyList}>
+                  {replies.map((reply) => (
+                    <li key={reply.id} className="m-0 list-none">
+                      <CommentRow
+                        comment={reply}
+                        isReply
+                        canReply={false}
+                        canDelete={canWrite}
+                        onReply={() => undefined}
+                        onDelete={() => handleDeleteComment(reply.id)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {replyTo === comment.id && canWrite && !isDeleted && (
+                <form className={replyForm} onSubmit={(e) => handleAddReply(e, comment.id)}>
+                  <input
+                    className={inlineInput}
+                    aria-label="답글 내용"
+                    placeholder="답글을 입력하세요"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    disabled={createCommentMutation.isPending}
+                    className={`${button()} ${submitStretch}`}
+                  >
+                    답글 등록
+                  </button>
+                </form>
+              )}
+            </li>
+          ))}
         </ul>
 
-        {(commentTotal ?? 0) > COMMENT_PAGE_SIZE && (
+        {threads.length > COMMENT_PAGE_SIZE && (
           <nav className={`${pagerCls} pager`} aria-label="댓글 페이지">
             <button
               type="button"
               className={button({ small: true })}
-              disabled={commentsLoading || commentPage <= 1}
+              disabled={commentPage <= 1}
               onClick={() => setCommentPage(commentPage - 1)}
             >
               이전
             </button>
             <span>
-              {commentPage} / {commentPages}
+              {commentPage} / {rootPages}
             </span>
             <button
               type="button"
               className={button({ small: true })}
-              disabled={commentsLoading || commentPage >= commentPages}
+              disabled={commentPage >= rootPages}
               onClick={() => setCommentPage(commentPage + 1)}
             >
               다음
@@ -318,7 +434,7 @@ function PostDetail() {
 
         {isDeleted ? (
           <p className={notice}>삭제된 게시글에는 댓글을 달 수 없습니다.</p>
-        ) : (
+        ) : canWrite ? (
           <form className={formRow} onSubmit={handleAddComment}>
             <input
               className={inlineInput}
@@ -335,7 +451,11 @@ function PostDetail() {
               등록
             </button>
           </form>
-        )}
+        ) : isLoggedOut ? (
+          <p role="status" className={notice}>
+            댓글과 답글은 로그인 후 이용할 수 있습니다. <Link to="/login">로그인</Link>
+          </p>
+        ) : null}
       </section>
     </div>
   );

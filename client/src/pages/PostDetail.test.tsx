@@ -6,6 +6,7 @@ import * as api from "../api";
 import type { Comment, Post } from "../types";
 
 vi.mock("../api", () => ({
+  fetchMe: vi.fn(),
   getPost: vi.fn(),
   getComments: vi.fn(),
   createComment: vi.fn(),
@@ -49,8 +50,14 @@ function renderPage() {
   );
 }
 
+// 기본은 활성 로그인 회원. 댓글 작성·삭제 버튼은 로그인 회원에게만 보인다
 beforeEach(() => {
   vi.clearAllMocks();
+  mocked.fetchMe.mockResolvedValue({
+    user: { id: 1, username: "tester", email: "a@example.com", role: "USER", status: "ACTIVE" },
+    csrfToken: "csrf",
+    adminTerm: { adminExpiresAt: null, remainingDays: null, pendingNomination: null },
+  });
 });
 
 test("삭제된 글은 본문 대신 삭제 안내를 보여 주고 수정·삭제 버튼이 없다", async () => {
@@ -163,22 +170,23 @@ test("수정 중 서버가 삭제된 글이라고 답하면 한국어 문구를 
 
 // ───────── 1단계 추가: 댓글 페이지네이션 ─────────
 
-test("댓글 개수는 목록 길이가 아니라 전체 건수로 표시하고, 21건이면 페이저로 다음 페이지를 요청한다", async () => {
+test("댓글 개수는 전체 건수로 표시하고, 원댓글 21개면 페이저로 다음 페이지를 보여 준다", async () => {
   mocked.getPost.mockResolvedValue(basePost);
-  mocked.getComments.mockImplementation(async (_id, opts) =>
-    opts?.page === 2 ? { items: makeComments(21, 1), total: 21 } : { items: makeComments(1, 20), total: 21 },
-  );
+  // 댓글은 100건씩 받아 전체를 모은 뒤 원댓글 20개 단위로 나눈다
+  mocked.getComments.mockResolvedValue({ items: makeComments(1, 21), total: 21 });
 
   renderPage();
 
   expect(await screen.findByRole("heading", { name: "댓글 21" })).toBeInTheDocument();
+  expect(mocked.getComments).toHaveBeenCalledWith("1", { page: 1, limit: 100 });
   expect(screen.getByText("1 / 2")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "이전" })).toBeDisabled();
+  expect(screen.queryByText("내용 21")).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
 
-  expect(await screen.findByText("댓글 21")).toBeInTheDocument();
-  expect(mocked.getComments).toHaveBeenCalledWith("1", { page: 2, limit: 20 });
+  expect(await screen.findByText("내용 21")).toBeInTheDocument();
+  expect(screen.queryByText("내용 1")).toBeNull();
   expect(screen.getByText("2 / 2")).toBeInTheDocument();
 });
 
@@ -192,13 +200,18 @@ test("댓글이 20건 이하면 댓글 페이저를 보여 주지 않는다", as
   expect(screen.queryByRole("navigation", { name: "댓글 페이지" })).toBeNull();
 });
 
-test("댓글을 쓰면 새 댓글이 붙는 마지막 페이지를 다시 요청한다", async () => {
+test("댓글을 쓰면 새 원댓글이 붙는 마지막 페이지로 옮긴다", async () => {
   mocked.getPost.mockResolvedValue(basePost);
-  // 20건이면 1페이지만 있고, 새 댓글 1건이 더해지면 2페이지가 된다
-  mocked.getComments.mockImplementation(async (_id, opts) =>
-    opts?.page === 2 ? { items: [], total: 21 } : { items: makeComments(1, 20), total: 20 },
-  );
-  mocked.createComment.mockResolvedValue({ id: 99, postId: 1, content: "새 댓글", createdAt: "2026-12-01T12:00:00" });
+  // 원댓글 20개는 1페이지뿐이다. 등록 후 재조회하면 21개가 되어 2페이지가 생긴다
+  let saved = false;
+  mocked.getComments.mockImplementation(async () => ({
+    items: saved ? [...makeComments(1, 20), { id: 99, postId: 1, content: "새 댓글", createdAt: "2026-12-01T12:00:00" }] : makeComments(1, 20),
+    total: saved ? 21 : 20,
+  }));
+  mocked.createComment.mockImplementation(async () => {
+    saved = true;
+    return { id: 99, postId: 1, content: "새 댓글", createdAt: "2026-12-01T12:00:00" };
+  });
 
   renderPage();
 
@@ -206,7 +219,8 @@ test("댓글을 쓰면 새 댓글이 붙는 마지막 페이지를 다시 요청
   fireEvent.change(screen.getByLabelText("댓글 내용"), { target: { value: "새 댓글" } });
   fireEvent.click(screen.getByRole("button", { name: "등록" }));
 
-  await waitFor(() => expect(mocked.getComments).toHaveBeenCalledWith("1", { page: 2, limit: 20 }));
+  expect(await screen.findByText("2 / 2")).toBeInTheDocument();
+  expect(screen.getByText("새 댓글")).toBeInTheDocument();
   expect(mocked.createComment).toHaveBeenCalledWith({ postId: "1", content: "새 댓글" });
 });
 
@@ -334,67 +348,93 @@ test("댓글 조회가 실패하면 실제 개수를 알 수 없으므로 '댓�
   expect(screen.queryByText("댓글 0")).toBeNull();
 });
 
-test("2페이지 조회가 실패해도 마지막으로 확인된 총수를 유지하고 이전 페이지로 돌아갈 수 있다", async () => {
+test("다른 글로 옮기면 이전 글의 댓글 페이지를 쓰지 않고 1페이지부터 보여 준다", async () => {
   mocked.getPost.mockResolvedValue(basePost);
-  mocked.getComments.mockImplementation(async (_id, opts) => {
-    if (opts?.page === 2) throw { response: { status: 500, data: {} } };
-    return { items: makeComments(1, 20), total: 21 };
-  });
-
-  renderPage();
-
-  expect(await screen.findByRole("heading", { name: "댓글 21" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "다음" }));
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("댓글을 불러오지 못했습니다.");
-  expect(screen.getByRole("heading", { name: "댓글 21" })).toBeInTheDocument();
-  expect(screen.getByText("2 / 2")).toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("button", { name: "이전" }));
-
-  expect(await screen.findByText("내용 1")).toBeInTheDocument();
-  expect(screen.getByText("1 / 2")).toBeInTheDocument();
-});
-
-test("다른 글로 옮기면 이전 글의 댓글 페이지를 쓰지 않고 1페이지부터 요청한다", async () => {
-  mocked.getPost.mockResolvedValue(basePost);
-  mocked.getComments.mockImplementation(async () => ({ items: makeComments(1, 20), total: 21 }));
+  mocked.getComments.mockImplementation(async () => ({ items: makeComments(1, 21), total: 21 }));
 
   renderWithSwitch();
 
   fireEvent.click(await screen.findByRole("button", { name: "다음" }));
-  await waitFor(() => expect(mocked.getComments).toHaveBeenCalledWith("1", { page: 2, limit: 20 }));
+  expect(await screen.findByText("내용 21")).toBeInTheDocument();
 
-  mocked.getComments.mockClear();
   fireEvent.click(screen.getByRole("button", { name: "다른 글" }));
 
-  await waitFor(() => expect(mocked.getComments).toHaveBeenCalledWith("2", { page: 1, limit: 20 }));
-  const requestedPage2OfPost2 = mocked.getComments.mock.calls.some(([id, opts]) => id === "2" && opts?.page === 2);
-  expect(requestedPage2OfPost2).toBe(false);
+  await waitFor(() => expect(mocked.getComments).toHaveBeenCalledWith("2", { page: 1, limit: 100 }));
+  // 새 글은 1페이지부터 보여 준다 (이전 글의 2페이지를 이어 쓰지 않는다)
+  expect(await screen.findByText("1 / 2")).toBeInTheDocument();
+  expect(screen.queryByText("내용 21")).toBeNull();
 });
 
-test("댓글 페이지를 옮기는 동안에는 불러오는 중을 보여 주고 이전 목록은 흐리게 둔다", async () => {
+test("댓글 목록을 받는 동안에는 불러오는 중을 보여 주고, 다 받으면 목록을 보여 준다", async () => {
   mocked.getPost.mockResolvedValue(basePost);
-  let resolvePage2: (value: { items: Comment[]; total: number }) => void = () => {};
-  mocked.getComments.mockImplementation((_id, opts) => {
-    if (opts?.page === 2) {
-      return new Promise((resolve) => {
-        resolvePage2 = resolve;
-      });
-    }
-    return Promise.resolve({ items: makeComments(1, 20), total: 21 });
-  });
+  let resolveComments: (value: { items: Comment[]; total: number }) => void = () => {};
+  mocked.getComments.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveComments = resolve;
+      }),
+  );
 
   renderPage();
 
-  fireEvent.click(await screen.findByRole("button", { name: "다음" }));
-
   expect(await screen.findByText("불러오는 중...")).toBeInTheDocument();
-  expect(screen.getByText("내용 1")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+  expect(screen.queryByText("내용 1")).toBeNull();
 
-  resolvePage2({ items: makeComments(21, 1), total: 21 });
+  resolveComments({ items: makeComments(1, 3), total: 3 });
 
-  expect(await screen.findByText("내용 21")).toBeInTheDocument();
+  expect(await screen.findByText("내용 1")).toBeInTheDocument();
   expect(screen.queryByText("불러오는 중...")).toBeNull();
+});
+
+// ───────── 글 수정·삭제 버튼: 로그인 상태별 노출 ─────────
+
+const sessionWith = (status: "ACTIVE" | "SUSPENDED", role: "USER" | "ADMIN" = "USER") => ({
+  user: { id: 1, username: "tester", email: "a@example.com", role, status },
+  csrfToken: "csrf",
+  adminTerm: { adminExpiresAt: null, remainingDays: null, pendingNomination: null },
+});
+
+test("비로그인 상태에서는 글 수정·삭제 버튼을 보여 주지 않는다", async () => {
+  mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "제목" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "수정" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
+});
+
+test("정지된 계정에는 글 수정·삭제 버튼을 보여 주지 않는다", async () => {
+  mocked.fetchMe.mockResolvedValue(sessionWith("SUSPENDED"));
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "제목" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "수정" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
+});
+
+test("활성 회원에게는 글 수정·삭제 버튼을 보여 준다 (작성자 확인은 서버가 한다)", async () => {
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByRole("button", { name: "수정" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();
+});
+
+test("활성 관리자에게는 글 수정·삭제 버튼을 보여 준다", async () => {
+  mocked.fetchMe.mockResolvedValue(sessionWith("ACTIVE", "ADMIN"));
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByRole("button", { name: "수정" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();
 });

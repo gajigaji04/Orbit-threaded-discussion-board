@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import App from "./App";
 
@@ -22,12 +22,19 @@ test("renders header title", () => {
   expect(screen.getByText("Orbit")).toBeInTheDocument();
 });
 
-test("공개 메뉴는 한국어 이름을 쓴다", () => {
+test("헤더 메뉴는 홈과 게시판만 두고, 소개와 문의는 헤더에 없다", () => {
   render(<App />);
-  expect(screen.getByRole("link", { name: "홈" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "게시판" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "소개" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "문의" })).toBeInTheDocument();
+  const header = screen.getByRole("banner");
+  expect(within(header).getByRole("link", { name: "홈" })).toBeInTheDocument();
+  expect(within(header).getByRole("link", { name: "게시판" })).toBeInTheDocument();
+  expect(within(header).queryByRole("link", { name: "소개" })).toBeNull();
+  expect(within(header).queryByRole("link", { name: "문의" })).toBeNull();
+});
+
+test("푸터에서 문의 화면으로 갈 수 있다", () => {
+  render(<App />);
+  const footer = screen.getByRole("contentinfo");
+  expect(within(footer).getByRole("link", { name: "문의" })).toHaveAttribute("href", "/contact");
 });
 
 test("푸터 저장소 링크는 Bit-Universe 저장소를 가리킨다 (이전 전까지 유지)", () => {

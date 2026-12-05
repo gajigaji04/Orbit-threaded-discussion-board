@@ -1,7 +1,7 @@
 // 로그인 상태 훅 (TanStack Query). 로그인 상태는 이 캐시가 기준이며 별도 컨텍스트를 두지 않는다.
 // 값: AuthSession(로그인됨) · null(로그인 안 됨) · undefined(확인 중).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchMe, login, logout } from "../api";
+import { fetchMe, login, logout, signup, type SignupInput } from "../api";
 import { setCsrfToken } from "../auth/session";
 import type { AuthSession } from "../types";
 
@@ -46,6 +46,13 @@ export function useLogin() {
       queryClient.setQueryData(authKeys.me, session);
       queryClient.removeQueries({ queryKey: ADMIN_KEY });
     },
+  });
+}
+
+// 회원가입은 세션을 바꾸지 않는다. 성공하면 호출한 쪽이 로그인 화면으로 안내한다
+export function useSignup() {
+  return useMutation({
+    mutationFn: (input: SignupInput) => signup(input),
   });
 }
 
