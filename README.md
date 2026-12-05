@@ -146,7 +146,7 @@ npm run typecheck
 npm run lint
 npm run lint:client
 npm test            # 클라이언트
-npm run test:server # 서버 테스트 8개 파일 (orbit_test DB 사용, orbit·bit_universe는 쓰지 않음)
+npm run test:server # 서버 테스트 12개 파일 (orbit_test DB 사용, orbit·bit_universe는 쓰지 않음)
 ```
 
 실제 명령어와 포트는 프로젝트의 `package.json` 및 환경 설정을 기준으로 확인합니다.
