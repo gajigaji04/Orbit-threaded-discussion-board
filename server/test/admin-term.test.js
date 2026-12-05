@@ -472,3 +472,34 @@ test("지명 무효 후 지명자 자격이 회복돼도 지명은 되살아나�
   assert.equal((await dbOne("SELECT status FROM admin_requests WHERE id = ?", [r.body.id])).status, "CANCELLED");
   assert.equal((await dbOne("SELECT role FROM users WHERE id = ?", [usr.id])).role, "USER");
 });
+
+// ---------- 요청 목록의 아이디 (targetUser·requestedByUser) ----------
+
+test("요청 목록: 대상자와 지명자의 아이디를 targetUser·requestedByUser로 주고, 탈퇴 회원의 아이디는 null이다", async () => {
+  const adm = await admin("unm_adm");
+  const usr = await member("unm_usr");
+  const r = await nominate(adm, usr.id, "아이디 표시 확인");
+  assert.equal(r.status, 201);
+
+  const list = await req("GET", "/admin/admin-requests?type=NOMINATION", undefined, adm.session);
+  assert.equal(list.status, 200);
+  const item = list.body.items.find((i) => i.id === r.body.id);
+  assert.ok(item, "목록에 지명 요청이 있어야 한다");
+  assert.deepEqual(item.targetUser, { id: usr.id, username: `${PREFIX}unm_usr` });
+  assert.deepEqual(item.requestedByUser, { id: adm.id, username: `${PREFIX}unm_adm` });
+  // 목록 응답에 이메일이나 비밀번호 해시가 섞이지 않는다
+  const text = JSON.stringify(list.body);
+  assert.equal(text.includes(usr.email), false);
+  assert.equal(text.includes("password"), false);
+
+  // 탈퇴 회원: 아이디·이메일·해시가 NULL (0004 CHECK 조건을 만족하는 형태)
+  await pool.query(
+    "UPDATE users SET status = 'WITHDRAWN', withdrawn_at = NOW(), username = NULL, email = NULL, password_hash = NULL WHERE id = ?",
+    [usr.id],
+  );
+  const after = await req("GET", "/admin/admin-requests?type=NOMINATION", undefined, adm.session);
+  assert.equal(after.status, 200);
+  const item2 = after.body.items.find((i) => i.id === r.body.id);
+  assert.deepEqual(item2.targetUser, { id: usr.id, username: null });
+  assert.deepEqual(item2.requestedByUser, { id: adm.id, username: `${PREFIX}unm_adm` });
+});

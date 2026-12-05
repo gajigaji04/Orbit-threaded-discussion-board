@@ -1,8 +1,9 @@
 // 관리자 지명·갱신 요청 (docs/10 2-9-3절). 상태 전이의 조건부 UPDATE와 행 잠금을 담당한다.
 // 상태 전이 규칙과 권한 판정은 services/adminRequest.ts에 둔다.
 import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/mysql-core";
 import { db } from "../db/client";
-import { adminRequests } from "../db/schema";
+import { adminRequests, users } from "../db/schema";
 import type { Exec, Tx } from "./User";
 
 const requestColumns = {
@@ -95,20 +96,38 @@ export async function lockExpiredPending(tx: Tx): Promise<RequestRow[]> {
   return rows.map(toRow);
 }
 
+// 목록 응답용: 대상자와 지명자의 아이디를 함께 읽는다. 탈퇴 회원은 아이디가 NULL이다 (0004 마이그레이션).
+// 이메일과 비밀번호 해시는 읽지 않는다.
+export type UserRef = { id: number; username: string | null };
+export type RequestListItem = RequestRow & { targetUser: UserRef; requestedByUser: UserRef };
+
+const targetUser = alias(users, "target_user");
+const requestedByUser = alias(users, "requested_by_user");
+
 export async function list(filter: {
   status?: RequestRow["status"];
   type?: RequestRow["type"];
   limit: number;
-}): Promise<RequestRow[]> {
+}): Promise<RequestListItem[]> {
   const conditions = [
     filter.status ? eq(adminRequests.status, filter.status) : undefined,
     filter.type ? eq(adminRequests.type, filter.type) : undefined,
   ].filter((c) => c !== undefined);
   const rows = await db
-    .select(requestColumns)
+    .select({
+      ...requestColumns,
+      targetUsername: targetUser.username,
+      requestedByUsername: requestedByUser.username,
+    })
     .from(adminRequests)
+    .leftJoin(targetUser, eq(targetUser.id, adminRequests.targetUserId))
+    .leftJoin(requestedByUser, eq(requestedByUser.id, adminRequests.requestedBy))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(adminRequests.id))
     .limit(filter.limit);
-  return rows.map(toRow);
+  return rows.map(({ targetUsername, requestedByUsername, ...r }) => ({
+    ...toRow(r),
+    targetUser: { id: r.targetUserId, username: targetUsername ?? null },
+    requestedByUser: { id: r.requestedBy, username: requestedByUsername ?? null },
+  }));
 }
