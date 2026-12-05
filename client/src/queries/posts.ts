@@ -9,17 +9,35 @@ import {
   getComments,
   getPost,
   getPostsPage,
+  likePost,
+  unlikePost,
   updateComment,
   updatePost,
 } from "../api";
-import type { Comment, GuestCommentInput, GuestPostInput, PostInput, PostPasswordInput } from "../types";
+import type {
+  Comment,
+  GuestCommentInput,
+  GuestPostInput,
+  LikeResult,
+  Post,
+  PostInput,
+  PostPasswordInput,
+  PostSort,
+} from "../types";
 import { COMMENT_FETCH_LIMIT, PAGE_SIZE } from "../utils/pagination";
+
+// 목록 조회 조건. 같은 조건이면 같은 캐시를 쓰고, 조건이 다르면 따로 받는다
+export interface PostListParams {
+  page: number;
+  sort?: PostSort;
+  q?: string;
+}
 
 // 캐시 키. 목록은 postKeys.lists()로 한 번에 무효화한다
 export const postKeys = {
   all: ["posts"] as const,
   lists: () => [...postKeys.all, "list"] as const,
-  list: (page: number) => [...postKeys.lists(), page] as const,
+  list: (params: PostListParams) => [...postKeys.lists(), params] as const,
   detail: (postId: string) => [...postKeys.all, "detail", postId] as const,
   // 댓글은 글 단위로 묶고, 전체 목록을 하나로 캐시한다. 무효화는 commentsOf(postId)로 글의 댓글을 한 번에 비운다
   commentsOf: (postId: string) => ["comments", postId] as const,
@@ -27,11 +45,13 @@ export const postKeys = {
 };
 
 // 페이지를 옮길 때는 이전 페이지 데이터를 그대로 두고 새 데이터를 기다린다 (isPlaceholderData로 구분)
-export function usePostsPage(page: number) {
+// enabled가 false면 요청하지 않는다 (검색어가 규칙에 맞지 않을 때)
+export function usePostsPage(params: PostListParams, options: { enabled?: boolean } = {}) {
   return useQuery({
-    queryKey: postKeys.list(page),
-    queryFn: () => getPostsPage({ page, limit: PAGE_SIZE }),
+    queryKey: postKeys.list(params),
+    queryFn: () => getPostsPage({ page: params.page, limit: PAGE_SIZE, sort: params.sort, q: params.q }),
     placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
   });
 }
 
@@ -96,6 +116,25 @@ export function useDeletePost(postId: string) {
           : old,
       );
       return queryClient.invalidateQueries({ queryKey: postKeys.all });
+    },
+  });
+}
+
+// 좋아요 추가(liked = true) 또는 취소(liked = false). 서버 응답의 수치로 열려 있는 목록과 상세를 맞춘다.
+// 목록 순서(인기순)는 바로 바꾸지 않고, 다음에 목록을 열 때 다시 받는다 (refetchType none으로 stale만 표시)
+// 중복 클릭은 화면(LikeButton)이 요청 중에는 막는다
+export function useLikePost(postId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (liked: boolean): Promise<LikeResult> => (liked ? likePost(postId) : unlikePost(postId)),
+    onSuccess: (result) => {
+      const patch = (p: Post): Post =>
+        String(p.id) === postId ? { ...p, likeCount: result.likeCount, likedByMe: result.liked } : p;
+      queryClient.setQueriesData<PostsPage>({ queryKey: postKeys.lists() }, (old) =>
+        old ? { ...old, items: old.items.map(patch) } : old,
+      );
+      queryClient.setQueryData<Post>(postKeys.detail(postId), (old) => (old ? patch(old) : old));
+      return queryClient.invalidateQueries({ queryKey: postKeys.lists(), refetchType: "none" });
     },
   });
 }

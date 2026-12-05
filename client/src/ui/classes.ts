@@ -1,10 +1,10 @@
 // 공통 디자인 규칙 (Retro Web). 화면마다 스타일을 새로 만들지 않고 여기 있는 묶음을 쓴다.
-// 색은 index.css의 @theme 토큰만 쓴다. 구분선은 얇은 실선과 점선, 포인트는 네이비·블루·퍼플이다.
+// 색은 index.css의 @theme 토큰만 쓴다. 구분선은 얇은 실선과 점선, 포인트는 잉크색과 블루 링크다.
 // 여러 곳에서 같은 속성을 나눠 갖지 않도록 묶음마다 역할을 나눴다 (충돌 시 생성 순서에 따라 결과가 달라지므로).
 
 // ───────── 레이아웃 ─────────
 
-// 사이트 머리글: 네이비 띠 + 상단 가로 메뉴 (사이드바 없음)
+// 사이트 머리글: 아이보리 면 + 위 줄(이름·동작) + 아래 줄(메뉴 띠). 사이드바 없음
 export const siteHeader = "border-b-2 border-rule bg-paper text-ink";
 export const siteHeaderInner =
   "mx-auto flex w-full max-w-[880px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 max-[720px]:px-4";
@@ -180,3 +180,35 @@ export const badge = "inline-block border border-brand px-1.5 py-px font-mono te
 export const intro = "mb-8 border border-dashed border-brand bg-paper-light px-5 py-5";
 // 입구의 바로가기 줄
 export const shortcutRow = "mt-3 flex flex-wrap gap-x-5 gap-y-2 font-pixel text-[0.9rem]";
+
+// ───────── 머리글 (2줄: 이름·동작 / 메뉴 띠) ─────────
+export const siteHeaderTop =
+  "mx-auto flex w-full max-w-[880px] items-center justify-between gap-4 px-5 pt-4 pb-2 max-[720px]:px-4";
+export const siteHeaderNav =
+  "mx-auto flex w-full max-w-[880px] gap-1 overflow-x-auto border-t border-rule px-5 [scrollbar-width:none] max-[720px]:px-4 [&::-webkit-scrollbar]:hidden";
+// 궤도 표식: 잉크색 원 테두리에 파란 위성 점
+export const orbitMark =
+  "relative mr-2 inline-block size-3.5 rounded-full border-[1.5px] border-brand align-[-0.1em] after:absolute after:-top-[3px] after:left-1/2 after:size-1.5 after:-translate-x-1/2 after:rounded-full after:bg-link after:content-['']";
+
+// ───────── 홈 피드 ─────────
+// 피드 머리: 정렬 탭과 글쓰기 버튼. 아래 굵은 선이 본문 영역의 시작이다
+export const feedBar = "flex flex-wrap items-end justify-between gap-3 border-b-2 border-brand";
+export const feedTabs = "-mb-[2px] flex gap-6 font-pixel text-[0.95rem]";
+export const feedTab =
+  "border-b-2 border-transparent px-0.5 pb-1.5 text-ink-soft no-underline visited:text-ink-soft hover:text-link aria-[current=true]:border-brand aria-[current=true]:font-bold aria-[current=true]:text-brand";
+// 데스크톱은 피드 옆에 인기 열을 두고, 좁은 화면에서는 피드 아래로 내린다
+export const feedLayout = "min-[800px]:grid min-[800px]:grid-cols-[minmax(0,1fr)_220px] min-[800px]:gap-10";
+export const feedList = "m-0 list-none p-0";
+// 구분선 목록 (카드 없음)
+export const feedItem = "flex flex-col gap-1.5 border-b border-rule py-4";
+export const feedTitle =
+  "font-head text-[1.12rem] font-bold leading-[1.4] break-words no-underline hover:underline underline-offset-4 max-[720px]:text-[1.02rem]";
+export const feedPreview = "m-0 line-clamp-2 text-[0.94rem] leading-[1.6] break-words text-ink-soft";
+export const feedMeta = "m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8rem] text-ink-faint";
+export const feedEmpty = "m-0 border-b border-rule py-10 text-center text-ink-soft";
+export const feedAside = "mt-8 min-[800px]:mt-6 min-[800px]:border-l min-[800px]:border-rule min-[800px]:pl-6";
+export const asideTitle = "mb-2 font-pixel text-[0.9rem] text-brand";
+export const asideList = "m-0 list-none p-0";
+export const asideItem = "flex items-baseline gap-2 border-b border-dotted border-rule py-2 text-[0.92rem]";
+export const asideRank = "w-4 shrink-0 text-right font-mono text-[0.8rem] text-ink-faint";
+export const asideMeta = "ml-auto shrink-0 whitespace-nowrap font-mono text-[0.75rem] text-ink-faint";

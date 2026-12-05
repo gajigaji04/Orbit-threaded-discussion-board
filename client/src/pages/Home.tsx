@@ -1,102 +1,170 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import LikeButton from "../components/LikeButton";
 import { usePostsPage } from "../queries/posts";
+import type { Post, PostSort } from "../types";
+import { authorName } from "../utils/authorLabel";
 import { formatDate } from "../utils/formatDate";
+import { listHref, parseSort } from "../utils/postQuery";
+import { previewText } from "../utils/preview";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 import {
-  boardDate,
-  boardEmpty,
-  boardHead,
-  boardRow,
-  boardTable,
-  boardTitle,
-  boardWrap,
-  intro,
+  asideItem,
+  asideList,
+  asideMeta,
+  asideRank,
+  asideTitle,
+  button,
+  error as errorCls,
+  feedAside,
+  feedBar,
+  feedEmpty,
+  feedItem,
+  feedLayout,
+  feedList,
+  feedMeta,
+  feedPreview,
+  feedTab,
+  feedTabs,
+  feedTitle,
   loading as loadingCls,
   postLink,
-  postLinkTitle,
-  sectionTitle,
-  shortcutRow,
 } from "../ui/classes";
-import { useDocumentTitle } from "../utils/useDocumentTitle";
 
-// 커뮤니티 입구: 소개, 최신 글 5개, 바로가기. 메뉴 이름(홈·게시판·소개·문의)과 겹치지 않게 링크 이름을 정한다
-const LATEST_COUNT = 5;
+// 홈: 실제 글 피드가 주인공이다. 최신순·인기순을 탭으로 바꾸고, 오른쪽(넓은 화면)에 인기 글을 함께 보여 준다
+// 인기 글 열은 기존 sort=popular 조회를 쓴다. 댓글 수는 목록 응답에 없어 표시하지 않는다
+const SORT_TABS: { value: PostSort; label: string }[] = [
+  { value: "latest", label: "최신" },
+  { value: "popular", label: "인기" },
+];
+const ASIDE_COUNT = 5;
 
 function Home() {
   useDocumentTitle("홈");
-  const latest = usePostsPage(1);
-  const posts = (latest.data?.items ?? []).slice(0, LATEST_COUNT);
+  const [searchParams] = useSearchParams();
+  const sort = parseSort(searchParams.get("sort"));
+
+  const feed = usePostsPage({ page: 1, sort });
+  const popular = usePostsPage({ page: 1, sort: "popular" });
+
+  const items = (feed.data?.items ?? []).filter((post) => !post.isDeleted);
+  const topPopular = (popular.data?.items ?? []).filter((post) => !post.isDeleted).slice(0, ASIDE_COUNT);
+  // 정렬을 바꾸는 중에는 이전 피드를 흐리게 둔다
+  const switching = feed.isPlaceholderData;
 
   return (
     <div>
-      <section className={intro} aria-labelledby="intro-title">
-        <h2 id="intro-title" className="mb-2 font-head text-[1.5rem] font-bold text-brand">
-          커뮤니티 입구
-        </h2>
-        <p className="m-0 text-ink-soft">
-          자유롭게 글을 쓰고 댓글로 이야기하는 공간입니다. 글을 읽으려면 목록에서 제목을 고르고, 새 글을 쓰려면 아래
-          바로가기를 쓰세요.
-        </p>
-        <div className={shortcutRow}>
-          <Link to="/posts">전체 글 보기</Link>
-          <Link to="/posts">새 글 쓰기</Link>
-        </div>
-      </section>
+      <div className={feedBar}>
+        <nav aria-label="글 정렬" className={feedTabs}>
+          {SORT_TABS.map((tab) => {
+            const active = tab.value === sort;
+            return (
+              <Link
+                key={tab.value}
+                to={listHref("/", { sort: tab.value })}
+                aria-current={active ? "true" : undefined}
+                className={feedTab}
+              >
+                {tab.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <Link to="/write" className={`${button({ small: true })} mb-2`}>
+          새 글 쓰기
+        </Link>
+      </div>
 
-      <section aria-labelledby="latest-title">
-        <h3 id="latest-title" className={sectionTitle}>
-          최신 글
-        </h3>
+      <div className={`${feedLayout} mt-2`}>
+        <section aria-label="글 목록" className={switching ? "opacity-50 transition-opacity" : undefined}>
+          {feed.isPending && (
+            <p role="status" className={`${loadingCls} py-6`}>
+              불러오는 중...
+            </p>
+          )}
 
-        {latest.isPending && (
-          <p role="status" className={loadingCls}>
-            불러오는 중...
-          </p>
-        )}
-        {latest.isError && (
-          <p role="alert" className="m-0 text-accent">
-            최신 글을 불러오지 못했습니다.
-          </p>
-        )}
+          {feed.isError && (
+            <div className="py-5">
+              <p role="alert" className={errorCls}>
+                최신 글을 불러오지 못했습니다. 서버 상태를 확인한 뒤 다시 시도하세요.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button type="button" className={button({ small: true })} onClick={() => feed.refetch()}>
+                  다시 시도
+                </button>
+              </div>
+            </div>
+          )}
 
-        {latest.isSuccess && (
-          <div className={boardWrap}>
-            <table className={boardTable}>
-              <thead>
-                <tr>
-                  <th scope="col" className={boardHead}>
-                    제목
-                  </th>
-                  <th scope="col" className={`${boardHead} w-[120px] text-right max-[720px]:hidden`}>
-                    날짜
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {posts.map((post) => (
-                  <tr key={post.id} className={boardRow}>
-                    <td className={boardTitle}>
-                      <Link to={`/posts/${post.id}`} className={postLink}>
-                        <span className={postLinkTitle}>{post.title}</span>
-                      </Link>
-                    </td>
-                    <td className={boardDate}>
-                      <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
-                    </td>
-                  </tr>
-                ))}
-                {posts.length === 0 && (
-                  <tr>
-                    <td colSpan={2} className={boardEmpty}>
-                      아직 게시글이 없습니다.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+          {feed.isSuccess && items.length === 0 && (
+            <p className={feedEmpty}>
+              아직 글이 없습니다. <Link to="/write">첫 글을 남겨 보세요.</Link>
+            </p>
+          )}
+
+          {feed.isSuccess && items.length > 0 && (
+            <ul className={feedList}>
+              {items.map((post) => (
+                <FeedRow key={post.id} post={post} />
+              ))}
+            </ul>
+          )}
+
+          {feed.isSuccess && (
+            <p className="mt-4 text-[0.9rem]">
+              <Link to="/posts" className={postLink}>
+                게시판에서 전체 글 보기
+              </Link>
+            </p>
+          )}
+        </section>
+
+        <aside aria-labelledby="popular-title" className={feedAside}>
+          <h3 id="popular-title" className={asideTitle}>
+            지금 인기
+          </h3>
+          {popular.isError && (
+            <p role="alert" className={errorCls}>
+              인기 글을 불러오지 못했습니다.
+            </p>
+          )}
+          {popular.isSuccess && topPopular.length === 0 && (
+            <p className="text-[0.9rem] text-ink-soft">아직 인기 글이 없습니다.</p>
+          )}
+          {popular.isSuccess && topPopular.length > 0 && (
+            <ol className={asideList}>
+              {topPopular.map((post, index) => (
+                <li key={post.id} className={asideItem}>
+                  <span className={asideRank}>{index + 1}</span>
+                  <Link to={`/posts/${post.id}`} className="min-w-0 break-words">
+                    {post.title}
+                  </Link>
+                  <span className={asideMeta}>좋아요 {post.likeCount ?? 0}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </aside>
+      </div>
     </div>
+  );
+}
+
+// 피드 한 줄: 제목, 본문 미리보기 두 줄, 작성자·시각·좋아요
+function FeedRow({ post }: { post: Post }) {
+  const preview = previewText(post.content);
+  return (
+    <li className={feedItem}>
+      <Link to={`/posts/${post.id}`} className={feedTitle}>
+        {post.title}
+      </Link>
+      {preview && <p className={feedPreview}>{preview}</p>}
+      <p className={feedMeta}>
+        <span>{authorName(post)}</span>
+        <span aria-hidden="true">·</span>
+        <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+        <LikeButton postId={post.id} likeCount={post.likeCount} likedByMe={post.likedByMe} />
+      </p>
+    </li>
   );
 }
 

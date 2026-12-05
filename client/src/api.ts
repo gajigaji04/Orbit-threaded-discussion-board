@@ -13,9 +13,11 @@ import type {
   MemberListItem,
   NominationCandidate,
   GuestPostInput,
+  LikeResult,
   Post,
   PostInput,
   PostPasswordInput,
+  PostSort,
   SignupResult,
 } from "./types";
 import { getCsrfToken, notifyUnauthorized } from "./auth/session";
@@ -50,11 +52,32 @@ export interface PostsPage {
 }
 
 // 게시글 목록. 서버가 전체 건수를 X-Total-Count 헤더로 준다 (docs/13 3절)
-export const getPostsPage = ({ page = 1, limit = 20 }: { page?: number; limit?: number } = {}): Promise<PostsPage> =>
-  api.get<Post[]>("/posts", { params: { page, limit } }).then((res) => ({
+export interface PostsQuery {
+  page?: number;
+  limit?: number;
+  // 없으면 서버 기본값(latest)을 쓴다
+  sort?: PostSort;
+  // 검색어. 없으면 전체 목록이다 (검색 규칙은 utils/postQuery.ts)
+  q?: string;
+}
+
+export const getPostsPage = ({ page = 1, limit = 20, sort, q }: PostsQuery = {}): Promise<PostsPage> => {
+  // 값이 있는 파라미터만 보낸다 (sort=latest는 기본값이라 생략해도 같다)
+  const params: Record<string, string | number> = { page, limit };
+  if (sort) params.sort = sort;
+  if (q !== undefined) params.q = q;
+  return api.get<Post[]>("/posts", { params }).then((res) => ({
     items: res.data,
     total: Number(res.headers["x-total-count"] ?? 0),
   }));
+};
+
+// 좋아요 추가·취소. 같은 요청을 다시 보내도 결과는 같다 (서버 중복 방지)
+export const likePost = (postId: string | number): Promise<LikeResult> =>
+  api.post<LikeResult>(`/posts/${postId}/like`).then((res) => res.data);
+
+export const unlikePost = (postId: string | number): Promise<LikeResult> =>
+  api.delete<LikeResult>(`/posts/${postId}/like`).then((res) => res.data);
 
 export const getPost = (postId: string | number): Promise<Post> =>
   api.get<Post>(`/posts/${postId}`).then((res) => res.data);

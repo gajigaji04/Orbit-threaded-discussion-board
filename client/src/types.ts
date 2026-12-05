@@ -21,7 +21,19 @@ export interface Post {
   author?: PostAuthor | null;
   authorStatus?: AuthorStatus;
   guestNickname?: string | null;
+  // 좋아요 수는 모든 요청자에게 온다. likedByMe는 로그인 회원 요청에만 온다 (docs/04 좋아요 절)
+  likeCount?: number;
+  likedByMe?: boolean;
 }
+
+// 좋아요 추가·취소 응답
+export interface LikeResult {
+  liked: boolean;
+  likeCount: number;
+}
+
+// 목록 정렬 (서버 sort 파라미터와 같음)
+export type PostSort = "latest" | "popular";
 
 export interface Comment {
   id: number;

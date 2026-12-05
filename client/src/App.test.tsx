@@ -22,10 +22,11 @@ test("renders header title", () => {
   expect(screen.getByText("Orbit")).toBeInTheDocument();
 });
 
-test("헤더 메뉴는 홈과 게시판만 두고, 소개와 문의는 헤더에 없다", () => {
+test("헤더 메뉴는 피드·게시판·검색을 두고, 소개와 문의는 헤더에 없다", () => {
   render(<App />);
   const header = screen.getByRole("banner");
-  expect(within(header).getByRole("link", { name: "홈" })).toBeInTheDocument();
+  expect(within(header).getByRole("link", { name: "피드" })).toBeInTheDocument();
+  expect(within(header).getByRole("link", { name: "검색" })).toBeInTheDocument();
   expect(within(header).getByRole("link", { name: "게시판" })).toBeInTheDocument();
   expect(within(header).queryByRole("link", { name: "소개" })).toBeNull();
   expect(within(header).queryByRole("link", { name: "문의" })).toBeNull();

@@ -1,23 +1,28 @@
 import { Link, NavLink } from "react-router-dom";
-import { SiStardock } from "react-icons/si";
 import { useAuth, useLogout } from "../queries/auth";
-import { siteHeader, siteHeaderInner, siteNav, siteNavLink, siteTitle } from "../ui/classes";
+import { button, orbitMark, siteHeader, siteHeaderNav, siteHeaderTop, siteNavLink, siteTitle } from "../ui/classes";
 
-// 사이트 메뉴: 상단 가로 메뉴 (사이드바 없음). 현재 페이지는 NavLink가 aria-current="page"를 붙인다
-// 소개와 문의는 헤더에 두지 않는다 (주소는 유지, 문의는 푸터에서 연결)
+// 머리글: 위 줄은 이름·계정·글쓰기, 아래 줄은 메뉴 띠. 현재 페이지는 NavLink가 aria-current="page"를 붙인다
+// 소개와 문의는 머리글에 두지 않는다 (주소는 유지, 문의는 푸터에서 연결)
 const menuItems = [
-  { to: "/", label: "홈", end: true },
+  { to: "/", label: "피드", end: true },
   { to: "/posts", label: "게시판", end: false },
+  { to: "/search", label: "검색", end: false },
 ];
 
-// 로그인 상태에 따라 메뉴가 바뀐다. 확인 중(undefined)에는 계정 메뉴를 그리지 않는다
+// 로그인 상태에 따라 계정 메뉴가 바뀐다. 확인 중(undefined)에는 그리지 않는다
 function AccountMenu() {
   const auth = useAuth();
   const logout = useLogout();
   if (auth.data === undefined) return null;
   if (auth.data) {
     return (
-      <button type="button" className={`${siteNavLink} bg-transparent`} onClick={() => logout.mutate()} disabled={logout.isPending}>
+      <button
+        type="button"
+        className={`${siteNavLink} bg-transparent`}
+        onClick={() => logout.mutate()}
+        disabled={logout.isPending}
+      >
         로그아웃
       </button>
     );
@@ -33,20 +38,25 @@ function AccountMenu() {
 function Header() {
   return (
     <header className={siteHeader}>
-      <div className={siteHeaderInner}>
+      <div className={siteHeaderTop}>
         <Link to="/" className={siteTitle}>
-          <SiStardock className="mr-1.5 inline-block align-[-0.15em]" aria-hidden="true" />
+          <span className={orbitMark} aria-hidden="true" />
           Orbit
         </Link>
-        <nav aria-label="주 메뉴" className={siteNav}>
-          {menuItems.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={siteNavLink}>
-              {item.label}
-            </NavLink>
-          ))}
+        <div className="flex items-center gap-2">
           <AccountMenu />
-        </nav>
+          <Link to="/write" className={button({ small: true })}>
+            새 글
+          </Link>
+        </div>
       </div>
+      <nav aria-label="주 메뉴" className={siteHeaderNav}>
+        {menuItems.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end} className={siteNavLink}>
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
     </header>
   );
 }

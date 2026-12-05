@@ -10,6 +10,8 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Posts from "./pages/Posts";
 import PostDetail from "./pages/PostDetail";
+import Write from "./pages/Write";
+import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
 import AdminGuard from "./components/admin/AdminGuard";
 import LoginPage from "./pages/admin/LoginPage";
@@ -32,6 +34,8 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/posts" element={<Posts />} />
+            <Route path="/write" element={<Write />} />
+            <Route path="/search" element={<Search />} />
             <Route path="/posts/:postId" element={<PostDetail />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
