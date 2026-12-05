@@ -418,6 +418,57 @@ test("정지된 계정에는 글 수정·삭제 버튼을 보여 주지 않는�
   expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
 });
 
+// 비회원 글: 로그인 없이 쓸 때 정한 비밀번호로 수정·삭제한다 (docs/10 3-10절)
+const guestPost: Post = { ...basePost, title: "익명 제목", authorStatus: "GUEST", guestNickname: null, author: null };
+
+test("비회원 글은 로그인하지 않아도 비밀번호 입력란과 수정·삭제 버튼을 보여 주고 작성자는 '비회원'이다", async () => {
+  mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
+  mocked.getPost.mockResolvedValue(guestPost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "익명 제목" })).toBeInTheDocument();
+  expect(screen.getByText("비회원")).toBeInTheDocument();
+  expect(screen.getByLabelText("비밀번호")).toHaveAttribute("type", "password");
+  expect(screen.getByRole("button", { name: "수정" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();
+});
+
+test("비회원 글 삭제는 입력한 비밀번호를 deletePost에 보낸다", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
+  mocked.getPost.mockResolvedValue(guestPost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+  mocked.deletePost.mockResolvedValue(undefined);
+
+  renderPage();
+
+  fireEvent.change(await screen.findByLabelText("비밀번호"), { target: { value: "pw-1234" } });
+  fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+
+  expect(await screen.findByText("목록 화면")).toBeInTheDocument();
+  expect(mocked.deletePost).toHaveBeenCalledWith("1", "pw-1234");
+});
+
+test("비회원 글 수정에 틀린 비밀번호를 쓰면 일치하지 않는다는 안내를 보여 준다", async () => {
+  mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
+  mocked.getPost.mockResolvedValue(guestPost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+  mocked.updatePost.mockRejectedValue({
+    response: { status: 403, data: { error: "Invalid password", code: "INVALID_PASSWORD" } },
+  });
+
+  renderPage();
+
+  fireEvent.change(await screen.findByLabelText("비밀번호"), { target: { value: "wrong-1" } });
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("비밀번호가 일치하지 않습니다.");
+  expect(mocked.updatePost).toHaveBeenCalledWith("1", { title: "익명 제목", content: "본문", password: "wrong-1" });
+});
+
 test("활성 회원에게는 글 수정·삭제 버튼을 보여 준다 (작성자 확인은 서버가 한다)", async () => {
   mocked.getPost.mockResolvedValue(basePost);
   mocked.getComments.mockResolvedValue({ items: [], total: 0 });

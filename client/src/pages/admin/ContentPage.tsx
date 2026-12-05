@@ -22,7 +22,7 @@ import {
   select,
   success,
 } from "../../ui/classes";
-import { shortDateTime } from "../../utils/adminFormat";
+import { postAuthorLabel, shortDateTime } from "../../utils/adminFormat";
 import { PAGE_SIZE, parsePage } from "../../utils/pagination";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
 
@@ -150,7 +150,7 @@ export default function ContentPage() {
             deletedAt: p.deletedAt,
             heading: `#${p.id} ${p.title}`,
             body: p.content,
-            meta: `${p.authorUsername ?? "탈퇴한 회원"} · ${shortDateTime(p.createdAt)}`,
+            meta: `${postAuthorLabel(p)} · ${shortDateTime(p.createdAt)}`,
           }))}
           isTarget={(id) => target?.kind === "posts" && target.id === id}
           onStart={(id) => {

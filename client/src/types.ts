@@ -1,8 +1,9 @@
 // 서버 응답 형식 (server/src/models/Post.ts, Comment.ts의 toResponse 기준)
 // 삭제된 글·댓글만 isDeleted가 붙고, 본문은 null이 된다 (docs/13 2-2, D3)
 
-// 작성자 정보 (4C-2). 탈퇴 회원은 author가 null, authorStatus "WITHDRAWN". 작성자 연결이 없는 이전 글은 "NONE"
-export type AuthorStatus = "ACTIVE" | "WITHDRAWN" | "NONE";
+// 작성자 정보 (4C-2). 탈퇴 회원은 author가 null, authorStatus "WITHDRAWN". 작성자 연결이 없는 이전 글은 "NONE".
+// 비회원 글은 "GUEST" (docs/10 3-10절): author는 null이고 guestNickname(없으면 null)만 있다.
+export type AuthorStatus = "ACTIVE" | "WITHDRAWN" | "NONE" | "GUEST";
 export interface PostAuthor {
   id: number;
   username: string;
@@ -19,6 +20,7 @@ export interface Post {
   deletedAt?: string;
   author?: PostAuthor | null;
   authorStatus?: AuthorStatus;
+  guestNickname?: string | null;
 }
 
 export interface Comment {
@@ -36,6 +38,17 @@ export interface Comment {
 export interface PostInput {
   title: string;
   content: string;
+}
+
+// 비회원 글쓰기 입력 (password 필수, nickname 선택)
+export interface GuestPostInput extends PostInput {
+  password: string;
+  nickname?: string;
+}
+
+// 비회원 글의 수정·삭제에 쓰는 비밀번호 (회원 글에는 보내지 않는다)
+export interface PostPasswordInput {
+  password?: string;
 }
 
 // ───────── 인증·관리자 (server/src/services/authService.ts, controllers/admin*.ts 기준) ─────────
@@ -114,6 +127,10 @@ export interface AdminPost {
   deletedAt: string | null;
   authorId: number | null;
   authorUsername: string | null;
+  // 비회원 글 (docs/10 3-10절). 부분 IP(예: 203.0.*.*)는 관리자 응답에만 있다
+  isGuest?: boolean;
+  guestNickname?: string | null;
+  guestIpMasked?: string | null;
 }
 
 export interface AdminComment {

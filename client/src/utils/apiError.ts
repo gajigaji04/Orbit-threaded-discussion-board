@@ -34,6 +34,13 @@ const CODE_MESSAGES: Record<string, string> = {
   NOT_REQUESTER: "요청을 한 본인만 취소할 수 있습니다.",
   // 콘텐츠
   ALREADY_DELETED: "이미 삭제된 항목입니다.",
+  // 비회원 글쓰기 (docs/10 3-10절)
+  PASSWORD_REQUIRED: "비밀번호를 입력하세요.",
+  PASSWORD_INVALID: "비밀번호는 4자 이상, 72바이트 이하로 입력하세요.",
+  INVALID_PASSWORD: "비밀번호가 일치하지 않습니다.",
+  NICKNAME_TOO_LONG: "닉네임은 50자 이하로 입력하세요.",
+  NICKNAME_INVALID: "닉네임을 확인하세요.",
+  GUEST_WRITE_RATE_LIMITED: "짧은 시간에 글을 너무 많이 썼습니다. 잠시 후 다시 시도하세요.",
   // 조회 제한
   LOGIN_RATE_LIMITED: "로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.",
 };
