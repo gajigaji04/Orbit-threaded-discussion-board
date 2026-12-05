@@ -9,12 +9,15 @@ import { env } from "../config/env";
 const SALT_ROUNDS = 10;
 const secureCookie = () => isSecureCookie(env.NODE_ENV);
 
+
 // 회원 가입 기능 (공개). 역할은 요청 본문을 무시하고 항상 USER로 만든다.
 export async function createUser(req: Request, res: Response): Promise<void> {
-  // 입력값은 라우트의 validateBody에서 검증됨
-  const { username, email, password } = req.body;
+  // 입력값은 라우트의 trimIdentifierFields와 validateBody에서 검증·정규화됨 (docs/10 3-9절)
+  const { username, email, password, nickname } = req.body;
+  await userService.assertIdentifiersAllowed({ username, email });
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const newUser = await User.create({ username, email, passwordHash });
+  // 닉네임 미입력(없음 또는 빈 값)이면 아이디를 기본값으로 쓴다 (docs/10 3-9절)
+  const newUser = await User.create({ username, email, passwordHash, nickname: nickname ? nickname : username });
   res.status(201).json(newUser);
 }
 
@@ -32,13 +35,13 @@ export async function getUserById(req: Request, res: Response): Promise<void> {
 export async function updateUser(req: Request, res: Response): Promise<void> {
   const actor = actorOf(req);
   userService.assertSelf(actor.userId, Number(req.params.userId));
-  const { username, email, password } = req.body;
+  const { username, email, password, nickname, bio } = req.body;
   let passwordHash: string | undefined;
   if (password) {
     await userService.assertPasswordPolicy(actor.userId, password);
     passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   }
-  const updated = await userService.updateSelf(actor.userId, { username, email, passwordHash });
+  const updated = await userService.updateSelf(actor.userId, { username, email, passwordHash, nickname, bio });
   if (passwordHash) res.set("Set-Cookie", clearSessionCookie(secureCookie()));
   res.json(updated);
 }

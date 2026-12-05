@@ -17,6 +17,11 @@ const envSchema = z.object({
   DB_NAME: z.string().min(1).default("orbit"),
   // 기본값은 production이다. Secure 쿠키는 development·test가 아니면 항상 붙는다 (utils/cookie.ts)
   NODE_ENV: z.string().min(1).default("production"),
+  // 재가입 차단용 HMAC 비밀키 (docs/10 3-8절). 필수이며 없거나 짧으면 기동하지 않는다 (fail-closed).
+  // 값은 DB, 로그, 응답, 문서에 기록하지 않는다.
+  IDENTIFIER_HMAC_KEY: z
+    .string({ error: "IDENTIFIER_HMAC_KEY is required" })
+    .min(32, { message: "IDENTIFIER_HMAC_KEY must be at least 32 characters" }),
 });
 
 const parsed = envSchema.safeParse(process.env);

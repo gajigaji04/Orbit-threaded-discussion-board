@@ -2,7 +2,7 @@ import express from "express";
 import * as postController from "../controllers/postController";
 import asyncHandler from "../utils/asyncHandler";
 import { requireActive, requireAuth } from "../middleware/auth";
-import { validateBody, validatePagination } from "../middleware/validate";
+import { validateAuthorFilter, validateBody, validatePagination } from "../middleware/validate";
 import { createPostBody, createPostPresence, updatePostBody } from "../schemas/post";
 
 const router = express.Router();
@@ -17,7 +17,7 @@ router.post(
 );
 
 // GET /api/posts
-router.get("/posts", validatePagination, asyncHandler(postController.getPosts));
+router.get("/posts", validatePagination, validateAuthorFilter, asyncHandler(postController.getPosts));
 
 // GET /api/posts/:postId
 router.get("/posts/:postId", asyncHandler(postController.getPostById));
