@@ -27,6 +27,21 @@ export function validateBody(...stages: ZodType[]) {
   };
 }
 
+// GET /api/posts?authorId= : 작성자 필터. 있으면 양의 정수여야 한다 (잘못된 값은 400 INVALID_AUTHOR_ID)
+export function validateAuthorFilter(req: Request, res: Response, next: NextFunction): void {
+  const value = req.query.authorId;
+  if (value === undefined) {
+    next();
+    return;
+  }
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
+    next(new AppError(400, "authorId must be a positive integer", "INVALID_AUTHOR_ID"));
+    return;
+  }
+  res.locals.authorId = Number(value);
+  next();
+}
+
 // 목록 쿼리(page, limit)를 검증하고 res.locals.pagination에 계산 결과를 넣는다
 export function validatePagination(req: Request, res: Response, next: NextFunction): void {
   const result = paginationQuery.safeParse(req.query);

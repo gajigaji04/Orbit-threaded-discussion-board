@@ -5,8 +5,8 @@ import { actorOf } from "../middleware/auth";
 
 // 입력값은 라우트의 validateBody / validatePagination에서 검증됨
 export async function createComment(req: Request, res: Response): Promise<void> {
-  const { postId, content } = req.body;
-  const newComment = await commentService.create({ postId, content }, actorOf(req));
+  const { postId, content, parentId } = req.body;
+  const newComment = await commentService.create({ postId, content, parentId }, actorOf(req));
   res.status(201).json(newComment);
 }
 

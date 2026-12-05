@@ -41,8 +41,9 @@ export async function login(email: string, password: string, ip: string): Promis
   ipLimiter.hit(ip);
   if (accountLimiter.isLimited(accountKey)) throw rateLimited(accountLimiter.retryAfterSec(accountKey));
 
-  const user = await User.findLoginByEmail(email);
-  const matched = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
+  // 입력 단계에서 앞뒤 공백을 제거한 값으로 찾는다 (docs/10 3-9절). 탈퇴 회원은 이메일이 NULL이라 일치하지 않는다
+  const user = await User.findLoginByEmail(email.trim());
+  const matched = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !matched) {
     accountLimiter.hit(accountKey);
     throw new AppError(401, "Invalid email or password", "INVALID_CREDENTIALS");

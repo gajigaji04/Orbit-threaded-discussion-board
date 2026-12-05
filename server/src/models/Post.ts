@@ -37,21 +37,27 @@ export function toResponse(row: PostRow): Post {
   return { ...base, title: null, content: null, isDeleted: true, deletedAt: row.deletedAt };
 }
 
-// 삭제되지 않은 글만 최신순으로 한 페이지 조회
-export async function findPage({ limit, offset }: Pagination): Promise<PostRow[]> {
+// 삭제되지 않은 글만 최신순으로 한 페이지 조회. authorId가 있으면 그 회원이 쓴 글만 (프로필의 최근 글, docs/10 4-4절)
+export async function findPage({ limit, offset }: Pagination, authorId?: number): Promise<PostRow[]> {
   return db
     .select(columns)
     .from(posts)
-    .where(isNull(posts.deletedAt))
+    .where(activeCondition(authorId))
     .orderBy(desc(posts.id))
     .limit(limit)
     .offset(offset);
 }
 
 // 삭제되지 않은 글의 전체 건수 (X-Total-Count)
-export async function countActive(): Promise<number> {
-  const [row] = await db.select({ n: count() }).from(posts).where(isNull(posts.deletedAt));
+export async function countActive(authorId?: number): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(posts).where(activeCondition(authorId));
   return Number(row.n);
+}
+
+function activeCondition(authorId?: number) {
+  return authorId === undefined
+    ? isNull(posts.deletedAt)
+    : and(isNull(posts.deletedAt), eq(posts.userId, authorId));
 }
 
 // 삭제 여부와 관계없이 한 건 조회 (없으면 null)

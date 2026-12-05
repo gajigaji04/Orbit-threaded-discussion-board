@@ -1,13 +1,15 @@
-import { asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { db } from "../db/client";
-import { comments, posts, sessions, users } from "../db/schema";
+import { adminRequests, identifierBlocks, sessions, users } from "../db/schema";
+import type { IdentifierKind } from "../utils/identifier";
 import { effectiveRole, effectiveStatus } from "./Session";
 
-// 공개 응답 컬럼: 이메일과 비밀번호 해시는 포함하지 않는다 (docs/10 4-2절)
+// 공개 응답 컬럼: 이메일과 비밀번호 해시는 포함하지 않는다 (docs/10 4-2절). 가입일은 공개하지 않는다 (2026-12-05 확정)
 const publicColumns = {
   id: users.id,
   username: users.username,
-  createdAt: users.createdAt,
+  nickname: users.nickname,
+  bio: users.bio,
 };
 
 // 본인 응답 컬럼: 가입과 본인 수정 응답에만 쓴다 (기존 응답 계약 유지). 비밀번호 해시는 포함하지 않는다.
@@ -15,23 +17,37 @@ const selfColumns = {
   id: users.id,
   username: users.username,
   email: users.email,
+  nickname: users.nickname,
+  bio: users.bio,
   createdAt: users.createdAt,
 };
 
-export type PublicUser = { id: number; username: string; createdAt: string };
-export type SelfUser = { id: number; username: string; email: string; createdAt: string };
+export type PublicUser = { id: number; username: string; nickname: string; bio: string | null };
+export type SelfUser = { id: number; username: string; email: string; nickname: string; bio: string | null; createdAt: string };
 
 // 트랜잭션 안에서 쓰는 DB 핸들 타입 (services에서 db.transaction의 tx를 넘길 때 쓴다)
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+// 탈퇴 회원은 공개 프로필에서 제외한다 (docs/10 3-9절 확정: 404)
 export async function findPublicById(id: number | string): Promise<PublicUser | null> {
-  const rows = await db.select(publicColumns).from(users).where(eq(users.id, id as number)).limit(1);
-  return rows[0] ?? null;
+  const rows = await db
+    .select(publicColumns)
+    .from(users)
+    .where(and(eq(users.id, id as number), ne(users.status, "WITHDRAWN")))
+    .limit(1);
+  // 활성 회원은 아이디가 있다 (chk_users_state). 탈퇴 회원은 위 조건에서 제외된다
+  const row = rows[0];
+  if (!row || row.username === null) return null;
+  // 닉네임은 가입 시 채워진다. 값이 없는 경우(이전 데이터)에도 아이디를 기본값으로 쓴다
+  return { ...row, username: row.username, nickname: row.nickname ?? row.username };
 }
 
 export async function findSelfById(id: number | string): Promise<SelfUser | null> {
   const rows = await db.select(selfColumns).from(users).where(eq(users.id, id as number)).limit(1);
-  return rows[0] ?? null;
+  // 로그인한 회원은 아이디와 이메일이 있다 (chk_users_state). 탈퇴 회원은 세션이 없어 여기까지 오지 않는다
+  const row = rows[0];
+  if (!row || row.username === null || row.email === null) return null;
+  return { ...row, username: row.username, email: row.email, nickname: row.nickname ?? row.username };
 }
 
 // 로그인 전용: 비밀번호 해시와 역할·상태를 함께 읽는다. 응답에는 쓰지 않는다.
@@ -46,7 +62,10 @@ export async function findLoginByEmail(email: string) {
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
-  return rows[0] ?? null;
+  // 이메일이 일치하는 행은 활성 회원이다. 탈퇴 회원은 이메일이 NULL이라 여기서 나오지 않는다
+  const row = rows[0];
+  if (!row || row.username === null || row.email === null) return null;
+  return { ...row, username: row.username, email: row.email };
 }
 
 // 역할·상태·정지 정보 조회 (로그인과 권한 확인용). 상태는 정지 기간 경과를 반영한 값이다.
@@ -66,16 +85,19 @@ export async function findStateById(id: number) {
 }
 
 // passwordHash는 컨트롤러에서 bcrypt로 해싱한 값
+// 닉네임은 가입 시 아이디를 복사해 채운다 (docs/10 3-9절 확정). 중복을 허용한다.
 export async function create({
   username,
   email,
   passwordHash,
+  nickname,
 }: {
   username: string;
   email: string;
   passwordHash: string;
+  nickname: string;
 }): Promise<SelfUser | null> {
-  const result = await db.insert(users).values({ username, email, passwordHash });
+  const result = await db.insert(users).values({ username, email, passwordHash, nickname });
   return findSelfById(result[0].insertId);
 }
 
@@ -86,7 +108,15 @@ export async function updateSelf(
     username,
     email,
     passwordHash,
-  }: { username?: string | null; email?: string | null; passwordHash?: string | null },
+    nickname,
+    bio,
+  }: {
+    username?: string | null;
+    email?: string | null;
+    passwordHash?: string | null;
+    nickname?: string | null;
+    bio?: string | null;
+  },
 ): Promise<SelfUser | null> {
   return db.transaction(async (tx) => {
     const result = await tx
@@ -95,6 +125,8 @@ export async function updateSelf(
         username: sql`coalesce(${username ?? null}, ${users.username})`,
         email: sql`coalesce(${email ?? null}, ${users.email})`,
         passwordHash: sql`coalesce(${passwordHash ?? null}, ${users.passwordHash})`,
+        nickname: sql`coalesce(${nickname ?? null}, ${users.nickname})`,
+        bio: sql`coalesce(${bio ?? null}, ${users.bio})`,
         ...(passwordHash ? { tokenVersion: sql`${users.tokenVersion} + 1` } : {}),
       })
       .where(eq(users.id, id));
@@ -103,7 +135,9 @@ export async function updateSelf(
       await tx.delete(sessions).where(eq(sessions.userId, id));
     }
     const rows = await tx.select(selfColumns).from(users).where(eq(users.id, id)).limit(1);
-    return rows[0] ?? null;
+    const row = rows[0];
+    if (!row || row.username === null || row.email === null) return null;
+    return { ...row, username: row.username, email: row.email, nickname: row.nickname ?? row.username };
   });
 }
 
@@ -120,16 +154,83 @@ export async function lockActiveAdminIds(tx: Tx): Promise<number[]> {
   return rows.map((r) => r.id);
 }
 
-// 본인 탈퇴 (기존 DELETE 계약 유지: 물리 삭제). 호출 측이 트랜잭션을 열고 마지막 관리자 검사를 먼저 해야 한다.
-// 작성한 글과 댓글은 작성자 정보를 비워 남긴다 → 이후 관리자만 처리 가능 (작성자 없는 데이터 규칙).
-export async function removeWithContentTx(tx: Tx, id: number): Promise<boolean> {
-  const [found] = await tx.select({ id: users.id }).from(users).where(eq(users.id, id)).limit(1);
-  if (!found) return false;
-  await tx.update(posts).set({ userId: null }).where(eq(posts.userId, id));
-  await tx.update(comments).set({ userId: null }).where(eq(comments.userId, id));
+// 탈퇴 처리용: 회원 행을 잠그고 탈퇴 판정에 필요한 값을 읽는다 (docs/10 3-8절).
+// 상태는 정지 기간 경과를 반영한 유효 상태다.
+export async function lockForWithdrawal(tx: Tx, id: number) {
+  const rows = await tx
+    .select({
+      id: users.id,
+      status: effectiveStatus,
+      username: users.username,
+      email: users.email,
+    })
+    .from(users)
+    .where(eq(users.id, id))
+    .for("update")
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+// 재가입 차단 기록 쓰기. 같은 값이 이미 있으면 만료 시각을 새 값으로 갱신한다 (재탈퇴 시 연장, docs/10 3-9절 확정).
+export async function upsertIdentifierBlock(tx: Tx, kind: IdentifierKind, valueHmac: string): Promise<void> {
+  await tx
+    .insert(identifierBlocks)
+    .values({ kind, valueHmac, expiresAt: sql`DATE_ADD(NOW(), INTERVAL 30 DAY)` })
+    .onDuplicateKeyUpdate({ set: { expiresAt: sql`DATE_ADD(NOW(), INTERVAL 30 DAY)` } });
+}
+
+// 유효한(만료 전) 차단 기록이 있는지 확인한다. 가입과 이메일·아이디 변경에서 쓴다.
+export async function hasActiveIdentifierBlock(exec: Exec, kind: IdentifierKind, valueHmac: string): Promise<boolean> {
+  const rows = await exec
+    .select({ ok: sql<number>`1` })
+    .from(identifierBlocks)
+    .where(
+      and(
+        eq(identifierBlocks.kind, kind),
+        eq(identifierBlocks.valueHmac, valueHmac),
+        sql`${identifierBlocks.expiresAt} > NOW()`,
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+// 탈퇴 회원의 대기 중 지명·갱신 요청을 취소한다 (대상이거나 요청자인 경우).
+export async function cancelPendingRequestsOf(tx: Tx, id: number): Promise<void> {
+  await tx
+    .update(adminRequests)
+    .set({ status: "CANCELLED", decidedAt: sql`NOW()` })
+    .where(
+      and(
+        eq(adminRequests.status, "PENDING"),
+        or(eq(adminRequests.targetUserId, id), eq(adminRequests.requestedBy, id)),
+      ),
+    );
+}
+
+// 탈퇴 전환: 개인정보와 비밀번호 해시를 비우고, 역할·임기·정지 정보를 지운다.
+// 글과 댓글은 user_id를 그대로 둔다 (작성자 연결 유지, docs/10 3-6절). 세션은 모두 무효화한다.
+export async function markWithdrawn(tx: Tx, id: number): Promise<void> {
+  await tx
+    .update(users)
+    .set({
+      status: "WITHDRAWN",
+      withdrawnAt: sql`NOW()`,
+      username: null,
+      email: null,
+      passwordHash: null,
+      nickname: null,
+      bio: null,
+      role: "USER",
+      adminExpiresAt: null,
+      suspendedAt: null,
+      suspendedUntil: null,
+      suspendReason: null,
+      suspendedBy: null,
+      tokenVersion: sql`${users.tokenVersion} + 1`,
+    })
+    .where(eq(users.id, id));
   await tx.delete(sessions).where(eq(sessions.userId, id));
-  await tx.delete(users).where(eq(users.id, id));
-  return true;
 }
 
 // 트랜잭션 또는 일반 DB 핸들 (읽기 전용 조회는 db로도 할 수 있다)
@@ -209,4 +310,16 @@ export async function clearSuspension(tx: Tx, id: number): Promise<void> {
 // 비밀번호 해시 교체 (CLI --set-password 전용)
 export async function setPasswordHash(tx: Tx, id: number, passwordHash: string): Promise<void> {
   await tx.update(users).set({ passwordHash }).where(eq(users.id, id));
+}
+
+// 글·댓글 응답의 작성자 정보용 조회. 여러 작성자를 한 번에 읽는다.
+// 이메일과 비밀번호 해시는 조회하지 않는다 (docs/10 3-7절). 정지 상태는 공개하지 않는다 (상태 필드는 ACTIVE로만 구분).
+export type AuthorRow = { id: number; username: string | null; nickname: string | null; status: string };
+
+export async function findAuthorRows(ids: number[]): Promise<AuthorRow[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select({ id: users.id, username: users.username, nickname: users.nickname, status: users.status })
+    .from(users)
+    .where(inArray(users.id, ids));
 }

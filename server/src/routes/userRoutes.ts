@@ -3,6 +3,7 @@ import * as userController from "../controllers/userController";
 import asyncHandler from "../utils/asyncHandler";
 import { requireActive, requireAuth } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
+import { trimIdentifierFields, trimStringFields } from "../middleware/normalize";
 import { createUserBody, createUserPresence, updateUserBody } from "../schemas/user";
 
 const router = express.Router();
@@ -10,6 +11,8 @@ const router = express.Router();
 // POST /api/users (공개 회원가입)
 router.post(
   "/users",
+  trimIdentifierFields,
+  trimStringFields(["nickname"]),
   validateBody(createUserPresence, createUserBody),
   asyncHandler(userController.createUser),
 );
@@ -24,6 +27,8 @@ router.put(
   "/users/:userId",
   requireAuth,
   requireActive,
+  trimIdentifierFields,
+  trimStringFields(["nickname"]),
   validateBody(updateUserBody),
   asyncHandler(userController.updateUser),
 );

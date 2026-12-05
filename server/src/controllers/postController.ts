@@ -10,10 +10,11 @@ export async function createPost(req: Request, res: Response): Promise<void> {
   res.status(201).json(newPost);
 }
 
-// GET /api/posts?page=&limit= : 삭제되지 않은 글만, 전체 건수는 X-Total-Count 헤더
+// GET /api/posts?page=&limit=&authorId= : 삭제되지 않은 글만, 전체 건수는 X-Total-Count 헤더
 export async function getPosts(_req: Request, res: Response): Promise<void> {
   const page = res.locals.pagination as Pagination;
-  const { items, total } = await postService.list(page);
+  const authorId = res.locals.authorId as number | undefined;
+  const { items, total } = await postService.list(page, { authorId });
   res.set("X-Total-Count", String(total));
   res.json(items);
 }

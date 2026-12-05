@@ -4,6 +4,7 @@ import * as User from "../models/User";
 import { assertNotLastActiveAdmin } from "./adminGuard";
 import { charCount } from "../schemas/common";
 import { AppError } from "../utils/AppError";
+import { identifierHmac } from "../utils/identifier";
 
 export const ADMIN_MIN_PASSWORD_LENGTH = 12;
 
@@ -26,20 +27,61 @@ export async function assertPasswordPolicy(userId: number, password: string): Pr
   }
 }
 
+// 재가입 차단 검사 (docs/10 3-8절, 3-9절). 차단된 이메일 또는 아이디면 가입·변경을 거부한다.
+// 응답은 일반 중복 오류와 같은 409로 통일해 차단 여부를 드러내지 않는다 (3-9절 확정).
+export async function assertIdentifiersAllowed(input: { username?: string | null; email?: string | null }): Promise<void> {
+  if (input.email) {
+    if (await User.hasActiveIdentifierBlock(db, "EMAIL", identifierHmac("EMAIL", input.email))) {
+      throw new AppError(409, "Duplicate entry");
+    }
+  }
+  if (input.username) {
+    if (await User.hasActiveIdentifierBlock(db, "USERNAME", identifierHmac("USERNAME", input.username))) {
+      throw new AppError(409, "Duplicate entry");
+    }
+  }
+}
+
 export async function updateSelf(
   id: number,
-  input: { username?: string | null; email?: string | null; passwordHash?: string | null },
+  input: {
+    username?: string | null;
+    email?: string | null;
+    passwordHash?: string | null;
+    nickname?: string | null;
+    bio?: string | null;
+  },
 ): Promise<User.SelfUser> {
-  const updated = await User.updateSelf(id, input);
+  await assertIdentifiersAllowed(input);
+  // 빈 닉네임은 기본값(아이디)으로 되돌린다. 같은 요청에서 아이디를 바꾸면 새 아이디를 쓴다
+  let nickname = input.nickname;
+  if (nickname === "") {
+    nickname = input.username ?? (await User.findSelfById(id))?.username ?? null;
+  }
+  const updated = await User.updateSelf(id, { ...input, nickname });
   if (!updated) throw new AppError(404, "User not found");
   return updated;
 }
 
-// 본인 탈퇴. 마지막 활성 관리자는 탈퇴할 수 없다 (409 LAST_ADMIN). 검사와 삭제는 한 트랜잭션이다.
+// 본인 탈퇴 (docs/10 3-8절, 확정 2026-12-05). 물리 삭제 대신 WITHDRAWN으로 바꾼다.
+// - 정지 중인 계정은 탈퇴할 수 없다 (403 ACCOUNT_SUSPENDED)
+// - 마지막 활성 관리자는 탈퇴할 수 없다 (409 LAST_ADMIN)
+// - 이메일과 아이디를 30일 차단 기록으로 남기고, 대기 중 지명·갱신 요청을 취소한다
+// 검사와 변경은 한 트랜잭션이다.
 export async function removeSelf(id: number): Promise<void> {
-  const removed = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     await assertNotLastActiveAdmin(tx, id);
-    return User.removeWithContentTx(tx, id);
+    const row = await User.lockForWithdrawal(tx, id);
+    if (!row) throw new AppError(404, "User not found");
+    if (row.status === "SUSPENDED") {
+      throw new AppError(403, "Account is suspended", "ACCOUNT_SUSPENDED");
+    }
+    if (row.status === "WITHDRAWN") {
+      throw new AppError(403, "Account is withdrawn", "ACCOUNT_WITHDRAWN");
+    }
+    if (row.email) await User.upsertIdentifierBlock(tx, "EMAIL", identifierHmac("EMAIL", row.email));
+    if (row.username) await User.upsertIdentifierBlock(tx, "USERNAME", identifierHmac("USERNAME", row.username));
+    await User.cancelPendingRequestsOf(tx, id);
+    await User.markWithdrawn(tx, id);
   });
-  if (!removed) throw new AppError(404, "User not found");
 }
