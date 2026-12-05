@@ -11,7 +11,7 @@ import {
   getPostsPage,
   updatePost,
 } from "../api";
-import type { Comment, PostInput } from "../types";
+import type { Comment, GuestPostInput, PostInput, PostPasswordInput } from "../types";
 import { COMMENT_FETCH_LIMIT, PAGE_SIZE } from "../utils/pagination";
 
 // 캐시 키. 목록은 postKeys.lists()로 한 번에 무효화한다
@@ -66,7 +66,7 @@ export function useAllComments(postId: string) {
 export function useCreatePost() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: PostInput) => createPost(input),
+    mutationFn: (input: PostInput | GuestPostInput) => createPost(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.lists() }),
   });
 }
@@ -74,7 +74,7 @@ export function useCreatePost() {
 export function useUpdatePost(postId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: PostInput) => updatePost(postId, input),
+    mutationFn: (input: PostInput & PostPasswordInput) => updatePost(postId, input),
     onSuccess: (updated) => {
       queryClient.setQueryData(postKeys.detail(postId), updated);
       return queryClient.invalidateQueries({ queryKey: postKeys.lists() });
@@ -87,7 +87,7 @@ export function useUpdatePost(postId: string) {
 export function useDeletePost(postId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => deletePost(postId),
+    mutationFn: (password?: string) => deletePost(postId, password),
     onSuccess: () => {
       queryClient.setQueriesData<PostsPage>({ queryKey: postKeys.lists() }, (old) =>
         old

@@ -12,8 +12,10 @@ import type {
   MemberDetail,
   MemberListItem,
   NominationCandidate,
+  GuestPostInput,
   Post,
   PostInput,
+  PostPasswordInput,
   SignupResult,
 } from "./types";
 import { getCsrfToken, notifyUnauthorized } from "./auth/session";
@@ -57,14 +59,19 @@ export const getPostsPage = ({ page = 1, limit = 20 }: { page?: number; limit?: 
 export const getPost = (postId: string | number): Promise<Post> =>
   api.get<Post>(`/posts/${postId}`).then((res) => res.data);
 
-export const createPost = (post: PostInput): Promise<Post> =>
+// 로그인하지 않은 상태면 서버가 비회원 글로 저장한다 (password 필요). 회원은 제목·본문만 보낸다
+export const createPost = (post: PostInput | GuestPostInput): Promise<Post> =>
   api.post<Post>("/posts", post).then((res) => res.data);
 
-export const updatePost = (postId: string | number, post: PostInput): Promise<Post> =>
+// 비회원 글은 password로, 회원 글은 로그인 세션으로 판정한다 (서버 기준)
+export const updatePost = (postId: string | number, post: PostInput & PostPasswordInput): Promise<Post> =>
   api.put<Post>(`/posts/${postId}`, post).then((res) => res.data);
 
-export const deletePost = (postId: string | number): Promise<void> =>
-  api.delete(`/posts/${postId}`).then(() => undefined);
+// 비회원 글 삭제는 body의 password로 판정한다. 회원 글은 password 없이 보낸다
+export const deletePost = (postId: string | number, password?: string): Promise<void> =>
+  api
+    .delete(`/posts/${postId}`, { data: password === undefined ? undefined : { password } })
+    .then(() => undefined);
 
 export interface CommentsPage {
   items: Comment[];

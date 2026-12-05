@@ -1,5 +1,5 @@
-// 게시판 글쓰기 폼은 로그인한 활성 회원에게만 보인다. API는 모두 목으로 바꾼다.
-import { render, screen, within } from "@testing-library/react";
+// 게시판 글쓰기 폼: 로그인한 활성 회원은 회원 글, 로그인하지 않은 방문자는 비회원 글(닉네임·비밀번호)을 쓴다. API는 모두 목으로 바꾼다.
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import App from "../App";
 import * as api from "../api";
@@ -9,6 +9,13 @@ vi.mock("../api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api")>()),
   fetchMe: vi.fn(),
   getPostsPage: vi.fn(async () => ({ items: [], total: 0 })),
+  createPost: vi.fn(async (input: { title: string; content: string }) => ({
+    id: 9,
+    title: input.title,
+    content: input.content,
+    createdAt: "2026-12-05T10:00:00",
+    updatedAt: "2026-12-05T10:00:00",
+  })),
 }));
 
 const mocked = vi.mocked(api);
@@ -19,14 +26,43 @@ beforeEach(() => {
   window.history.pushState({}, "", "/posts");
 });
 
-test("비로그인 상태에는 글쓰기 폼을 숨기고 로그인 안내와 링크를 보여 준다", async () => {
+test("비로그인 방문자는 비회원 글쓰기 폼(닉네임·비밀번호)을 보고 로그인 안내 링크도 보여 준다", async () => {
   mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
   render(<App />);
-  expect(await screen.findByText(/글쓰기는 로그인 후 이용할 수 있습니다/)).toBeInTheDocument();
+  expect(await screen.findByText(/로그인하지 않아도 글을 쓸 수 있습니다/)).toBeInTheDocument();
   // 헤더에도 로그인 링크가 있으므로 본문 안의 링크로 범위를 좁힌다
   expect(within(screen.getByRole("main")).getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
-  expect(screen.queryByRole("button", { name: "글쓰기" })).toBeNull();
-  expect(screen.queryByRole("textbox", { name: "제목" })).toBeNull();
+  expect(screen.getByRole("button", { name: "글쓰기" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "닉네임" })).toBeInTheDocument();
+  expect(screen.getByLabelText("비밀번호")).toHaveAttribute("type", "password");
+});
+
+test("비회원 글쓰기는 닉네임과 비밀번호를 함께 보내고, 쓴 뒤 입력란을 비운다", async () => {
+  mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
+  render(<App />);
+  fireEvent.change(await screen.findByRole("textbox", { name: "제목" }), { target: { value: "익명 글" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "내용" }), { target: { value: "본문" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "닉네임" }), { target: { value: "익명이" } });
+  fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "pw-1234" } });
+  fireEvent.click(screen.getByRole("button", { name: "글쓰기" }));
+
+  await waitFor(() =>
+    expect(mocked.createPost).toHaveBeenCalledWith({ title: "익명 글", content: "본문", password: "pw-1234", nickname: "익명이" }),
+  );
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "제목" })).toHaveValue(""));
+  expect(screen.getByLabelText("비밀번호")).toHaveValue("");
+});
+
+test("비회원 글쓰기는 비밀번호가 4자 미만이면 서버에 보내지 않고 안내한다", async () => {
+  mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
+  render(<App />);
+  fireEvent.change(await screen.findByRole("textbox", { name: "제목" }), { target: { value: "글" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "내용" }), { target: { value: "본문" } });
+  fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "abc" } });
+  fireEvent.click(screen.getByRole("button", { name: "글쓰기" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("비밀번호는 4자 이상 입력하세요.");
+  expect(mocked.createPost).not.toHaveBeenCalled();
 });
 
 test("로그인한 활성 회원에게는 글쓰기 폼을 보여 준다", async () => {

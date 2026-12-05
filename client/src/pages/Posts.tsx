@@ -44,7 +44,13 @@ function Posts() {
 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  // 비회원 글쓰기 전용 (로그인하지 않은 방문자에게만 보인다)
+  const [nickname, setNickname] = useState("");
+  const [password, setPassword] = useState("");
   const [formError, setFormError] = useState("");
+  // 로그인하지 않은 방문자는 비회원 글을 쓴다 (docs/10 3-10절). 확인 중(undefined)에는 폼을 보이지 않는다
+  const isGuestWriter = auth.data === null;
+  const canWrite = isGuestWriter || auth.data?.user.status === "ACTIVE";
 
   const posts = pageQuery.data?.items ?? [];
   const total = pageQuery.data?.total ?? 0;
@@ -66,10 +72,16 @@ function Posts() {
       setFormError("제목과 내용을 모두 입력하세요.");
       return;
     }
+    if (isGuestWriter && password.length < 4) {
+      setFormError("비밀번호는 4자 이상 입력하세요. 수정과 삭제에 필요합니다.");
+      return;
+    }
     try {
-      await createMutation.mutateAsync({ title, content });
+      await createMutation.mutateAsync(isGuestWriter ? { title, content, password, nickname } : { title, content });
       setTitle("");
       setContent("");
+      setNickname("");
+      setPassword("");
       setFormError("");
       // 새 글은 1페이지 맨 위에 보이므로 1페이지로 이동한다 (목록은 무효화되어 다시 받는다)
       if (page !== 1) goToPage(1);
@@ -82,13 +94,13 @@ function Posts() {
     <div>
       <h2 className={pageTitle}>게시판</h2>
 
-      {/* 글쓰기는 로그인 회원만 한다 (비회원 글쓰기는 아직 없음). 확인 중에는 아무것도 보이지 않는다 */}
-      {auth.data === null && (
+      {/* 로그인하지 않으면 비회원 글로 쓴다. 로그인하면 회원 글로 쓴다. 확인 중에는 아무것도 보이지 않는다 */}
+      {isGuestWriter && (
         <p role="status" className={notice}>
-          글쓰기는 로그인 후 이용할 수 있습니다. <Link to="/login">로그인</Link>
+          로그인하지 않아도 글을 쓸 수 있습니다. 글은 쓸 때 정한 비밀번호로 수정·삭제합니다. <Link to="/login">로그인</Link>하면 회원 글로 씁니다.
         </p>
       )}
-      {auth.data?.user.status === "ACTIVE" && (
+      {canWrite && (
       <form className={formCard} onSubmit={handleSubmit}>
         <input
           className={input}
@@ -105,6 +117,26 @@ function Posts() {
           value={content}
           onChange={(e) => setContent(e.target.value)}
         />
+        {isGuestWriter && (
+          <>
+            <input
+              className={input}
+              aria-label="닉네임"
+              placeholder="닉네임 (선택, 비워 두면 비회원으로 표시)"
+              maxLength={50}
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+            />
+            <input
+              className={input}
+              type="password"
+              aria-label="비밀번호"
+              placeholder="비밀번호 (4자 이상, 수정·삭제 때 필요)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </>
+        )}
         <button type="submit" disabled={createMutation.isPending} className={`${button()} ${submitEnd}`}>
           글쓰기
         </button>

@@ -138,14 +138,19 @@ function PostDetail() {
   const [editing, setEditing] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
+  // 비회원 글의 수정·삭제 비밀번호 (입력한 값은 저장 뒤에 지운다)
+  const [guestPassword, setGuestPassword] = useState("");
 
   // 다른 글로 이동하면 편집과 오류 상태를 초기화한다 (댓글 페이지는 글 번호와 함께 저장되어 따로 초기화하지 않는다)
   useEffect(() => {
     setEditing(false);
     setActionError("");
+    setGuestPassword("");
   }, [postId]);
 
   const post = postQuery.data ?? null;
+  // 비회원 글은 로그인과 관계없이 비밀번호로 수정·삭제한다 (서버가 비밀번호로 판정한다)
+  const isGuestPost = post?.authorStatus === "GUEST";
   // 실제 총수는 전체 목록의 길이다 (삭제된 댓글 포함). 목록을 받지 못했으면 숫자를 감춘다
   const commentTotal: number | null = allComments ? allComments.length : null;
   const commentsLoading = commentsQuery.isPending;
@@ -166,8 +171,17 @@ function PostDetail() {
       setActionError("제목과 내용을 모두 입력하세요.");
       return;
     }
+    if (isGuestPost && !guestPassword) {
+      setActionError("비밀번호를 입력하세요.");
+      return;
+    }
     try {
-      await updateMutation.mutateAsync({ title: editTitle, content: editContent });
+      await updateMutation.mutateAsync(
+        isGuestPost
+          ? { title: editTitle, content: editContent, password: guestPassword }
+          : { title: editTitle, content: editContent },
+      );
+      setGuestPassword("");
       setEditing(false);
       setActionError("");
     } catch (err) {
@@ -177,8 +191,12 @@ function PostDetail() {
 
   const handleDeletePost = async () => {
     if (!window.confirm("이 게시글을 삭제할까요?")) return;
+    if (isGuestPost && !guestPassword) {
+      setActionError("비밀번호를 입력하세요.");
+      return;
+    }
     try {
-      await deleteMutation.mutateAsync();
+      await deleteMutation.mutateAsync(isGuestPost ? guestPassword : undefined);
       navigate("/posts");
     } catch (err) {
       setActionError(getErrorMessage(err, "게시글 삭제에 실패했습니다."));
@@ -272,7 +290,7 @@ function PostDetail() {
               <p className={notice}>이 글은 삭제되어 내용을 볼 수 없습니다. 아래 댓글은 계속 볼 수 있습니다.</p>
             </div>
           </>
-        ) : editing && canWrite ? (
+        ) : editing && (canWrite || isGuestPost) ? (
           <form className={`${formColumn} ${articleBody}`} onSubmit={handleSaveEdit}>
             <input
               className={input}
@@ -287,6 +305,16 @@ function PostDetail() {
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
             />
+            {isGuestPost && (
+              <input
+                className={input}
+                type="password"
+                aria-label="비밀번호"
+                placeholder="비밀번호 (글을 쓸 때 정한 값)"
+                value={guestPassword}
+                onChange={(e) => setGuestPassword(e.target.value)}
+              />
+            )}
             <div className={buttonRow}>
               <button type="submit" disabled={updateMutation.isPending} className={button()}>
                 {updateMutation.isPending ? "저장 중..." : "저장"}
@@ -312,8 +340,27 @@ function PostDetail() {
             <div className={articleBody}>
               <p className={postContent}>{post.content}</p>
             </div>
-            {/* 수정·삭제는 활성 로그인 회원만 보인다. 작성자 본인 확인은 서버가 한다 (관리자 권한도 서버 기준) */}
-            {canWrite && (
+            {/* 비회원 글: 쓸 때 정한 비밀번호를 입력해 수정·삭제한다 */}
+            {isGuestPost && (
+              <div className={`${articleFoot} flex flex-wrap items-center gap-2`}>
+                <input
+                  className={inlineInput}
+                  type="password"
+                  aria-label="비밀번호"
+                  placeholder="비밀번호"
+                  value={guestPassword}
+                  onChange={(e) => setGuestPassword(e.target.value)}
+                />
+                <button type="button" className={button({ small: true })} onClick={() => startEdit(post)}>
+                  수정
+                </button>
+                <button type="button" className={button({ tone: "danger", small: true })} onClick={handleDeletePost}>
+                  삭제
+                </button>
+              </div>
+            )}
+            {/* 회원 글의 수정·삭제는 활성 로그인 회원에게만 보인다. 작성자 본인 확인은 서버가 한다 (관리자 권한도 서버 기준) */}
+            {!isGuestPost && canWrite && (
               <div className={`${articleFoot} flex flex-wrap gap-2`}>
                 <button type="button" className={button({ small: true })} onClick={() => startEdit(post)}>
                   수정
