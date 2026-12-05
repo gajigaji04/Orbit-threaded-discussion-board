@@ -16,6 +16,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 // 테스트 DB 고정 (dotenv가 기존 환경변수를 덮어쓰지 않으므로 먼저 설정)
 process.env.DB_NAME = "orbit_test";
+// 테스트 전용 HMAC 키 (실제 키가 아님). 서버 기동과 env 검증에 필요하다
+process.env.IDENTIFIER_HMAC_KEY ||= "test-only-identifier-hmac-key-0000000000";
 require("dotenv").config({ path: path.join(ROOT, ".env") });
 const { pool, DB_NAME } = require("../src/config/db");
 
@@ -107,6 +109,7 @@ before(async () => {
   await pool.query("SET FOREIGN_KEY_CHECKS = 0");
   await pool.query("TRUNCATE TABLE comments");
   await pool.query("TRUNCATE TABLE posts");
+  await pool.query("TRUNCATE TABLE identifier_blocks");
   await pool.query("TRUNCATE TABLE users");
   await pool.query("TRUNCATE TABLE sessions");
   await pool.query("SET FOREIGN_KEY_CHECKS = 1");
@@ -131,7 +134,7 @@ after(async () => {
 test("POST /posts 정상 요청: 201, 계약 필드 유지", async () => {
   const r = await call("POST", "/posts", { title: "t", content: "c" });
   assert.equal(r.status, 201);
-  assert.deepEqual(Object.keys(r.body).sort(), ["content", "createdAt", "id", "title", "updatedAt"]);
+  assert.deepEqual(Object.keys(r.body).sort(), ["author", "authorStatus", "content", "createdAt", "id", "title", "updatedAt"]);
   assert.match(r.body.createdAt, DATE_RE);
   assert.match(r.body.updatedAt, DATE_RE);
 });
@@ -215,7 +218,7 @@ test("CHANGE DELETE /posts/:id 기준선 물리 삭제·댓글 CASCADE → 목�
 test("POST /users 정상 요청: 201, 비밀번호 미포함 (계약)", async () => {
   const r = await call("POST", "/users", { username: "ch_user", email: "ch@example.com", password: "pw12345" });
   assert.equal(r.status, 201);
-  assert.deepEqual(Object.keys(r.body).sort(), ["createdAt", "email", "id", "username"]);
+  assert.deepEqual(Object.keys(r.body).sort(), ["bio", "createdAt", "email", "id", "nickname", "username"]);
 });
 
 test("POST /users 필드 누락: 400 (계약)", async () => {
@@ -441,7 +444,7 @@ test("PHASE2 일반 게시글 상세 응답에는 isDeleted 키가 없음 (계�
   const created = await call("POST", "/posts", { title: "normal", content: "c" });
   const r = await call("GET", `/posts/${created.body.id}`);
   assert.equal(r.status, 200);
-  assert.deepEqual(Object.keys(r.body).sort(), ["content", "createdAt", "id", "title", "updatedAt"]);
+  assert.deepEqual(Object.keys(r.body).sort(), ["author", "authorStatus", "content", "createdAt", "id", "title", "updatedAt"]);
 });
 
 test("PHASE2 삭제된 게시글: 목록에서 제외, 상세 200 isDeleted, 수정 409 POST_DELETED", async () => {
@@ -514,7 +517,7 @@ test("PHASE2 일반 댓글 응답에는 isDeleted 키가 없음 (계약 유지)"
   const post = await call("POST", "/posts", { title: "c-normal", content: "c" });
   const comment = await call("POST", "/comments", { postId: post.body.id, content: "보통 댓글" });
   const r = await call("GET", `/comments/${comment.body.id}`);
-  assert.deepEqual(Object.keys(r.body).sort(), ["content", "createdAt", "id", "postId"]);
+  assert.deepEqual(Object.keys(r.body).sort(), ["author", "authorStatus", "content", "createdAt", "id", "parentId", "postId"]);
 });
 
 test("PHASE2 삭제된 댓글 수정: 409 COMMENT_DELETED", async () => {
