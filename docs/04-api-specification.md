@@ -395,7 +395,7 @@
 | 메서드·경로 | 요청 | 설명 |
 | --- | --- | --- |
 | POST `/api/admin/admin-nominations` | `{ userId, reason }` | 대상 회원을 관리자로 지명. 대상은 14일 안에 수락해야 한다 |
-| GET `/api/admin/admin-requests` | 쿼리 `type`(`NOMINATION`·`RENEWAL`), `status` | `{ items }` |
+| GET `/api/admin/admin-requests` | 쿼리 `type`(`NOMINATION`·`RENEWAL`), `status` | `{ items }`. 각 항목에 `targetUser`, `requestedByUser`(`{ id, username }`) 포함. 탈퇴 회원은 `username`이 `null` (2026-12-05 추가) |
 | POST `/api/admin/admin-requests/:id/cancel` | `{ reason }` | 요청자가 대기 중인 요청을 취소 (`NOT_REQUESTER` 가능) |
 | POST `/api/admin/admin-renewals` | `{ reason }` | 본인 임기 갱신 요청. 만료 30일 전부터 가능 (`RENEWAL_WINDOW_CLOSED`) |
 | POST `/api/admin/admin-requests/:id/approve` | `{ reason }` | 다른 관리자가 갱신을 승인. 승인 후 6개월 연장 |
