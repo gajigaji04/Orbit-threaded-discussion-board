@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import * as postService from "../services/postService";
 import type { Pagination } from "../schemas/pagination";
+import type { PostSort } from "../models/Post";
 import { actorOf, optionalActorOf } from "../middleware/auth";
 import { guestIpHmac } from "../utils/identifier";
 import { maskIp } from "../utils/ipMask";
@@ -22,17 +23,28 @@ export async function createPost(req: Request, res: Response): Promise<void> {
   res.status(201).json(newPost);
 }
 
-// GET /api/posts?page=&limit=&authorId= : 삭제되지 않은 글만, 전체 건수는 X-Total-Count 헤더
-export async function getPosts(_req: Request, res: Response): Promise<void> {
+// POST·DELETE /api/posts/:postId/like: 회원만 (라우트에서 requireAuth·requireActive). 같은 요청은 같은 결과를 준다
+export async function likePost(req: Request, res: Response): Promise<void> {
+  res.json(await postService.like(req.params.postId, actorOf(req)));
+}
+
+export async function unlikePost(req: Request, res: Response): Promise<void> {
+  res.json(await postService.unlike(req.params.postId, actorOf(req)));
+}
+
+// GET /api/posts?page=&limit=&authorId=&sort=&q= : 삭제되지 않은 글만, 전체 건수는 X-Total-Count 헤더
+export async function getPosts(req: Request, res: Response): Promise<void> {
   const page = res.locals.pagination as Pagination;
   const authorId = res.locals.authorId as number | undefined;
-  const { items, total } = await postService.list(page, { authorId });
+  const sort = (res.locals.sort as PostSort | undefined) ?? "latest";
+  const q = res.locals.q as string | undefined;
+  const { items, total } = await postService.list(page, { authorId, sort, q }, optionalActorOf(req));
   res.set("X-Total-Count", String(total));
   res.json(items);
 }
 
 export async function getPostById(req: Request, res: Response): Promise<void> {
-  res.json(await postService.getById(req.params.postId));
+  res.json(await postService.getById(req.params.postId, optionalActorOf(req)));
 }
 
 // 비회원 글은 본문의 password로, 회원 글은 로그인 세션으로 판정한다

@@ -1,6 +1,8 @@
-import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { escapeLike } from "../utils/likeEscape";
 import { db } from "../db/client";
-import { posts } from "../db/schema";
+import { posts, postLikes } from "../db/schema";
+import type { Exec } from "./User";
 import type { Pagination } from "../schemas/pagination";
 
 // DB 행 (deletedAt 포함). 응답으로는 toResponse를 거친다.
@@ -53,11 +55,35 @@ export function toResponse(row: PostRow): Post {
 }
 
 // 삭제되지 않은 글만 최신순으로 한 페이지 조회. authorId가 있으면 그 회원이 쓴 글만 (프로필의 최근 글, docs/10 4-4절)
-export async function findPage({ limit, offset }: Pagination, authorId?: number): Promise<PostRow[]> {
+// 정렬: latest(기본, 최신순) 또는 popular(좋아요 수 내림차순, 같으면 최신순)
+export type PostSort = "latest" | "popular";
+
+// 목록 조건: 작성자(선택), 검색어(선택, 제목 또는 본문), 정렬(선택)
+export type PostFilter = { authorId?: number; q?: string; sort?: PostSort };
+
+export async function findPage({ limit, offset }: Pagination, filter: PostFilter = {}): Promise<PostRow[]> {
+  const sort = filter.sort ?? "latest";
+  if (sort === "popular") {
+    // 글마다 좋아요 수를 한 번에 집계한 뒤 붙인다 (좋아요가 없는 글은 0으로 본다)
+    const likeCounts = db
+      .select({ postId: postLikes.postId, n: count().as("n") })
+      .from(postLikes)
+      .groupBy(postLikes.postId)
+      .as("like_counts");
+    const popular = await db
+      .select(columns)
+      .from(posts)
+      .leftJoin(likeCounts, eq(likeCounts.postId, posts.id))
+      .where(activeCondition(filter))
+      .orderBy(desc(sql`coalesce(${likeCounts.n}, 0)`), desc(posts.id))
+      .limit(limit)
+      .offset(offset);
+    return popular.map(toPostRow);
+  }
   const rows = await db
     .select(columns)
     .from(posts)
-    .where(activeCondition(authorId))
+    .where(activeCondition(filter))
     .orderBy(desc(posts.id))
     .limit(limit)
     .offset(offset);
@@ -65,15 +91,38 @@ export async function findPage({ limit, offset }: Pagination, authorId?: number)
 }
 
 // 삭제되지 않은 글의 전체 건수 (X-Total-Count)
-export async function countActive(authorId?: number): Promise<number> {
-  const [row] = await db.select({ n: count() }).from(posts).where(activeCondition(authorId));
+export async function countActive(filter: PostFilter = {}): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(posts).where(activeCondition(filter));
   return Number(row.n);
 }
 
-function activeCondition(authorId?: number) {
-  return authorId === undefined
-    ? isNull(posts.deletedAt)
-    : and(isNull(posts.deletedAt), eq(posts.userId, authorId));
+// 삭제되지 않은 글 + (작성자) + (검색어). 검색어는 제목 또는 본문에 포함되는 글을 찾는다 (LIKE, % _ \ 는 이스케이프)
+function activeCondition(filter: PostFilter) {
+  const base =
+    filter.authorId === undefined
+      ? isNull(posts.deletedAt)
+      : and(isNull(posts.deletedAt), eq(posts.userId, filter.authorId));
+  return filter.q === undefined ? base : and(base, searchCondition(filter.q));
+}
+
+// ESCAPE를 명시한다. 패턴 값은 바인딩으로 넘기므로 SQL 문자열을 이어 붙이지 않는다
+function searchCondition(term: string) {
+  const pattern = `%${escapeLike(term)}%`;
+  return or(
+    sql`${posts.title} LIKE ${pattern} ESCAPE '\\\\'`,
+    sql`${posts.content} LIKE ${pattern} ESCAPE '\\\\'`,
+  );
+}
+
+// 좋아요처럼 글 상태와 맞춰야 하는 쓰기용 잠금 조회 (FOR UPDATE). 같은 트랜잭션 안에서 쓴다
+export async function lockRow(exec: Exec, id: number | string): Promise<{ id: number; deletedAt: string | null } | null> {
+  const rows = await exec
+    .select({ id: posts.id, deletedAt: posts.deletedAt })
+    .from(posts)
+    .where(eq(posts.id, id as number))
+    .for("update")
+    .limit(1);
+  return rows[0] ?? null;
 }
 
 // 삭제 여부와 관계없이 한 건 조회 (없으면 null)

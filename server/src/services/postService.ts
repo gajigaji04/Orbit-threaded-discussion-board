@@ -6,6 +6,11 @@ import { AppError } from "../utils/AppError";
 import { Actor, assertCanModify } from "./ownership";
 import { withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
 import * as User from "../models/User";
+import * as PostLike from "../models/PostLike";
+import { db } from "../db/client";
+
+// 목록·상세 응답에 붙는 좋아요 필드 (docs/10 좋아요 정책). likedByMe는 로그인 회원에게만 있다
+type LikeFields = { likeCount: number; likedByMe?: boolean };
 
 type PostWithAuthor = Post.Post & AuthorFields;
 
@@ -15,23 +20,58 @@ const guestOf: GuestOf<Post.PostRow> = (row) => (row.isGuest ? { nickname: row.g
 // authorId가 있으면 그 회원의 글만 본다. 탈퇴 회원은 공개 프로필이 없으므로 빈 목록 (프로필 404와 맞춘다)
 export async function list(
   page: Pagination,
-  filter: { authorId?: number } = {},
-): Promise<{ items: PostWithAuthor[]; total: number }> {
+  filter: { authorId?: number; sort?: Post.PostSort; q?: string } = {},
+  viewer: Actor | null = null,
+): Promise<{ items: (PostWithAuthor & LikeFields)[]; total: number }> {
   if (filter.authorId !== undefined) {
     const author = await User.findPublicById(filter.authorId);
     if (!author) return { items: [], total: 0 };
   }
   const [rows, total] = await Promise.all([
-    Post.findPage(page, filter.authorId),
-    Post.countActive(filter.authorId),
+    Post.findPage(page, { authorId: filter.authorId, sort: filter.sort, q: filter.q }),
+    Post.countActive({ authorId: filter.authorId, q: filter.q }),
   ]);
-  return { items: await withAuthors(rows, Post.toResponse, guestOf), total };
+  return { items: await withLikes(await withAuthors(rows, Post.toResponse, guestOf), viewer), total };
 }
 
-export async function getById(id: number | string): Promise<PostWithAuthor> {
+export async function getById(id: number | string, viewer: Actor | null = null): Promise<PostWithAuthor & LikeFields> {
   const row = await Post.findRow(id);
   if (!row) throw new AppError(404, "Post not found");
-  return withAuthor(row, Post.toResponse, guestOf);
+  const [item] = await withLikes([await withAuthor(row, Post.toResponse, guestOf)], viewer);
+  return item;
+}
+
+// 목록·상세 응답에 좋아요 수를 붙인다. 로그인 회원에게만 likedByMe를 붙인다 (비회원은 수만 본다)
+async function withLikes<T extends { id: number }>(items: T[], viewer: Actor | null): Promise<(T & LikeFields)[]> {
+  const ids = items.map((item) => item.id);
+  const counts = await PostLike.countsByPostIds(ids);
+  const liked = viewer ? await PostLike.likedPostIds(ids, viewer.userId) : null;
+  return items.map((item) => ({
+    ...item,
+    likeCount: counts.get(item.id) ?? 0,
+    ...(liked ? { likedByMe: liked.has(item.id) } : {}),
+  }));
+}
+
+// 좋아요 추가·취소 (회원만. 정지·탈퇴 회원은 라우트의 requireActive가 막는다). 글 행을 잠가 글 삭제와 순서를 맞춘다.
+// 같은 요청을 여러 번 보내도 결과가 같다 (기본키 중복 무시, 없는 좋아요 삭제는 무시).
+async function changeLike(postId: number | string, actor: Actor, liked: boolean): Promise<{ liked: boolean; likeCount: number }> {
+  return db.transaction(async (tx) => {
+    const post = await Post.lockRow(tx, postId);
+    if (!post) throw new AppError(404, "Post not found");
+    if (post.deletedAt !== null) throw new AppError(409, "Post is deleted", "POST_DELETED");
+    if (liked) await PostLike.add(post.id, actor.userId, tx);
+    else await PostLike.remove(post.id, actor.userId, tx);
+    return { liked, likeCount: await PostLike.countOf(post.id, tx) };
+  });
+}
+
+export function like(postId: number | string, actor: Actor): Promise<{ liked: boolean; likeCount: number }> {
+  return changeLike(postId, actor, true);
+}
+
+export function unlike(postId: number | string, actor: Actor): Promise<{ liked: boolean; likeCount: number }> {
+  return changeLike(postId, actor, false);
 }
 
 // 회원 글 작성 (로그인 상태)

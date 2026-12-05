@@ -1,9 +1,15 @@
 import express from "express";
 import * as postController from "../controllers/postController";
 import asyncHandler from "../utils/asyncHandler";
-import { requireActiveIfSignedIn } from "../middleware/auth";
+import { requireActive, requireActiveIfSignedIn, requireAuth } from "../middleware/auth";
 import { guestWriteRateLimit } from "../middleware/guestWriteLimit";
-import { validateAuthorFilter, validateBody, validatePagination } from "../middleware/validate";
+import {
+  validateAuthorFilter,
+  validateBody,
+  validatePagination,
+  validatePostSearch,
+  validatePostSort,
+} from "../middleware/validate";
 import {
   createGuestPostBody,
   createGuestPostPresence,
@@ -40,10 +46,21 @@ router.post(
 );
 
 // GET /api/posts
-router.get("/posts", validatePagination, validateAuthorFilter, asyncHandler(postController.getPosts));
+router.get(
+  "/posts",
+  validatePagination,
+  validateAuthorFilter,
+  validatePostSort,
+  validatePostSearch,
+  asyncHandler(postController.getPosts),
+);
 
 // GET /api/posts/:postId
 router.get("/posts/:postId", asyncHandler(postController.getPostById));
+
+// POST·DELETE /api/posts/:postId/like: 회원만. 정지·탈퇴 회원은 추가와 취소 모두 막는다 (docs/10 3-5절)
+router.post("/posts/:postId/like", requireAuth, requireActive, asyncHandler(postController.likePost));
+router.delete("/posts/:postId/like", requireAuth, requireActive, asyncHandler(postController.unlikePost));
 
 // PUT /api/posts/:postId (비회원 글은 password, 회원 글은 작성자 로그인)
 router.put(

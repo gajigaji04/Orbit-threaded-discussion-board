@@ -28,6 +28,43 @@ export function validateBody(...stages: ZodType[]) {
 }
 
 // GET /api/posts?authorId= : 작성자 필터. 있으면 양의 정수여야 한다 (잘못된 값은 400 INVALID_AUTHOR_ID)
+// 목록 정렬 (좋아요 정책): latest(기본) 또는 popular. 다른 값은 400 INVALID_SORT
+export function validatePostSort(req: Request, res: Response, next: NextFunction): void {
+  const value = req.query.sort;
+  if (value === undefined) {
+    res.locals.sort = "latest";
+    next();
+    return;
+  }
+  if (value !== "latest" && value !== "popular") {
+    next(new AppError(400, "sort must be latest or popular", "INVALID_SORT"));
+    return;
+  }
+  res.locals.sort = value;
+  next();
+}
+
+// 검색어 q (제목·본문 검색). 없으면 검색하지 않는다. 있으면 앞뒤 공백을 뺀 뒤 2자 이상 100자 이하 (400 INVALID_QUERY)
+export function validatePostSearch(req: Request, res: Response, next: NextFunction): void {
+  const value = req.query.q;
+  if (value === undefined) {
+    next();
+    return;
+  }
+  if (typeof value !== "string") {
+    next(new AppError(400, "q must be a single string", "INVALID_QUERY"));
+    return;
+  }
+  const term = value.trim();
+  const length = [...term].length; // 글자 수 기준 (한글은 한 글자)
+  if (length < 2 || length > 100) {
+    next(new AppError(400, "q must be 2 to 100 characters", "INVALID_QUERY"));
+    return;
+  }
+  res.locals.q = term;
+  next();
+}
+
 export function validateAuthorFilter(req: Request, res: Response, next: NextFunction): void {
   const value = req.query.authorId;
   if (value === undefined) {

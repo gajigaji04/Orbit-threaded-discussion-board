@@ -444,7 +444,10 @@ test("PHASE2 일반 게시글 상세 응답에는 isDeleted 키가 없음 (계�
   const created = await call("POST", "/posts", { title: "normal", content: "c" });
   const r = await call("GET", `/posts/${created.body.id}`);
   assert.equal(r.status, 200);
-  assert.deepEqual(Object.keys(r.body).sort(), ["author", "authorStatus", "content", "createdAt", "id", "title", "updatedAt"]);
+  // 좋아요 추가 필드 likeCount (2026-12-05 승인, 추가 필드). likedByMe는 로그인 회원 요청에만 붙으므로 키 비교에서 뺀다
+  // (비회원에게 likedByMe가 없는 것은 likes.test.js가 검사한다)
+  const keys = Object.keys(r.body).filter((k) => k !== "likedByMe").sort();
+  assert.deepEqual(keys, ["author", "authorStatus", "content", "createdAt", "id", "likeCount", "title", "updatedAt"]);
 });
 
 test("PHASE2 삭제된 게시글: 목록에서 제외, 상세 200 isDeleted, 수정 409 POST_DELETED", async () => {

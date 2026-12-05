@@ -117,6 +117,22 @@ export const sessions = mysqlTable(
   ],
 );
 
+// 게시판 (2026-12-05 승인). 기본 게시판 free는 id 1로 시드된다 (마이그레이션 0010). 게시판 생성·수정 API는 없다
+export const boards = mysqlTable(
+  "boards",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    slug: varchar("slug", { length: 30 }).notNull(),
+    name: varchar("name", { length: 50 }).notNull(),
+    description: varchar("description", { length: 200 }),
+    sortOrder: int("sort_order").notNull().default(0),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [uniqueIndex("uq_boards_slug").on(t.slug)],
+);
+
 // 소프트 삭제: deleted_at이 NULL이면 정상, 값이 있으면 삭제됨 (docs/13 2-1절)
 // user_id: 작성자. NULL이면 작성자 정보가 없는 기존 글 (4A 이전 데이터). FK는 두지 않는다 (탈퇴 회원 글 유지, docs/10 3-6절)
 export const posts = mysqlTable(
@@ -126,6 +142,8 @@ export const posts = mysqlTable(
     title: varchar("title", { length: 200 }).notNull(),
     content: text("content").notNull(),
     userId: int("user_id"),
+    // 게시판 (마이그레이션 0010). 기존 글과 게시판 미지정 글은 자유 게시판(id 1)이다
+    boardId: int("board_id").notNull().default(1),
     // 비회원 글쓰기 (docs/10 3-10절). 회원 글에는 모두 NULL이다
     guestNickname: varchar("guest_nickname", { length: 50 }),
     guestPasswordHash: varchar("guest_password_hash", { length: 255 }),
@@ -145,8 +163,42 @@ export const posts = mysqlTable(
   (t) => [
     index("idx_posts_deleted_at_id").on(t.deletedAt, t.id),
     index("idx_posts_user_id").on(t.userId),
+    // 게시판별 목록 (board_id, deleted_at IS NULL, id 정렬)
+    index("idx_posts_board_deleted_id").on(t.boardId, t.deletedAt, t.id),
+    foreignKey({
+      name: "fk_posts_board",
+      columns: [t.boardId],
+      foreignColumns: [boards.id],
+    }).onDelete("restrict"),
     // 회원 글과 비밀번호 해시는 함께 있을 수 없다
     check("chk_posts_author", sql`(user_id IS NULL OR guest_password_hash IS NULL)`),
+  ],
+);
+
+// 좋아요 (2026-12-05 승인, 마이그레이션 0011). 회원만 누른다. 기본키가 같은 회원의 중복 좋아요를 막는다.
+// 본인 글에도 누를 수 있다. 글이나 회원이 물리적으로 지워지면 함께 지운다 (글 소프트 삭제는 좋아요를 남긴다).
+export const postLikes = mysqlTable(
+  "post_likes",
+  {
+    postId: int("post_id").notNull(),
+    userId: int("user_id").notNull(),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    primaryKey({ name: "pk_post_likes", columns: [t.postId, t.userId] }),
+    index("idx_post_likes_user").on(t.userId),
+    foreignKey({
+      name: "fk_post_likes_post",
+      columns: [t.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "fk_post_likes_user",
+      columns: [t.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
   ],
 );
 

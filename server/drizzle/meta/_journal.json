@@ -71,6 +71,20 @@
       "when": 1796467955708,
       "tag": "0009_guest_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1796470667069,
+      "tag": "0010_boards",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1796471076433,
+      "tag": "0011_post_likes",
+      "breakpoints": true
     }
   ]
 }

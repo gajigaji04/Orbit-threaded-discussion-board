@@ -477,3 +477,36 @@
 ### 정의되지 않은 /api 경로
 
 - `404 { "error": "Not Found" }`
+
+## 좋아요, 정렬, 검색 (2026-12-05 승인)
+
+### POST /api/posts/:postId/like, DELETE /api/posts/:postId/like — 좋아요 추가·취소 (활성 회원만)
+
+- 응답 200: `{ "liked": true | false, "likeCount": 3 }`. 같은 요청을 다시 보내도 같은 결과다 (중복 방지, 없는 좋아요 취소는 무시).
+- 본인 글에도 누를 수 있다.
+- 오류: 비로그인 401 `AUTH_REQUIRED`, 정지·탈퇴 403 (`ACCOUNT_SUSPENDED`, `ACCOUNT_WITHDRAWN`, 추가와 취소 모두), 없는 글 404, 삭제된 글 409 `POST_DELETED`.
+- 마이그레이션 0011 (`post_likes`). 기본키 (글, 회원)으로 중복을 막는다.
+
+### GET /api/posts, GET /api/posts/:postId — 좋아요 필드 (추가)
+
+- 모든 요청자에게 `likeCount`가 있다.
+- 로그인 회원 요청에만 `likedByMe`가 있다. 비회원 응답에는 키가 없다.
+- 생성·수정 응답에는 아직 `likeCount`가 없다.
+
+### GET /api/posts?sort= — 정렬
+
+- `latest` (기본, 최신순) 또는 `popular` (좋아요 수 내림차순, 같으면 최신순).
+- 다른 값이나 같은 파라미터 중복은 400 `INVALID_SORT`.
+
+### GET /api/posts?q= — 검색
+
+- 제목 또는 본문에 검색어가 들어간 글 (삭제된 글 제외). 닉네임은 검색하지 않는다.
+- 앞뒤 공백을 뺀 뒤 2자 이상 100자 이하. 아니면 400 `INVALID_QUERY`.
+- `%`, `_`, 백슬래시는 글자로 찾는다. 검색어는 바인딩 인자로만 넘긴다.
+- `X-Total-Count`와 페이지네이션은 검색 결과 기준이다. `sort`, `authorId`와 함께 쓸 수 있다.
+- 구현: LIKE 전체 검색. 규모가 커지면 한글 n-gram FULLTEXT를 검토한다.
+
+### 게시판 (마이그레이션 0010 · API 미구현)
+
+- `boards` 테이블과 `posts.board_id` (기본값 1 = 자유 게시판). 기존 글은 모두 자유 게시판이다.
+- 게시판 목록 API와 작성 시 게시판 지정은 아직 없다.
