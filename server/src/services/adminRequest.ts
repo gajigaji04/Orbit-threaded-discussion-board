@@ -15,7 +15,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../db/client";
 import * as AdminRequest from "../models/AdminRequest";
-import type { RequestRow } from "../models/AdminRequest";
+import type { RequestListItem, RequestRow } from "../models/AdminRequest";
 import * as Log from "../models/AdminActionLog";
 import * as User from "../models/User";
 import type { Tx } from "../models/User";
@@ -336,7 +336,7 @@ export async function listRequests(filter: {
   status?: RequestRow["status"];
   type?: RequestRow["type"];
   limit: number;
-}): Promise<RequestRow[]> {
+}): Promise<RequestListItem[]> {
   await settleExpired();
   return AdminRequest.list(filter);
 }
