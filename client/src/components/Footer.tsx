@@ -1,4 +1,5 @@
 import { FaGithub } from "react-icons/fa";
+import { Link } from "react-router-dom";
 
 // 문서 바닥에 붙는 간결한 콜로폰
 const footerCls =
@@ -10,6 +11,9 @@ function Footer() {
   return (
     <footer className={footerCls}>
       <p className="m-0">&copy; 2023&ndash;2026 Orbit</p>
+      <Link to="/contact" className="text-ink-soft no-underline hover:text-link">
+        문의
+      </Link>
       <a
         href="https://github.com/gajigaji04/Bit-Universe"
         target="_blank"

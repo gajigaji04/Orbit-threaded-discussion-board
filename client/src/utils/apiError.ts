@@ -9,6 +9,9 @@ const CODE_MESSAGES: Record<string, string> = {
   ACCOUNT_WITHDRAWN: "탈퇴한 계정입니다.",
   ACCOUNT_SUSPENDED: "정지된 계정입니다. 글과 댓글을 쓰거나 바꿀 수 없습니다.",
   AUTH_REQUIRED: "로그인이 필요합니다. 다시 로그인해 주세요.",
+  // 회원가입 (공백만 입력한 값은 서버에서 거부된다)
+  USERNAME_BLANK: "아이디를 입력하세요.",
+  EMAIL_BLANK: "이메일을 입력하세요.",
   CSRF_INVALID: "요청 확인 값이 만료되었습니다. 새로고침 후 다시 시도하세요.",
   FORBIDDEN_ROLE: "관리자만 이용할 수 있습니다.",
   NOT_AUTHOR: "작성자 본인만 수정하거나 삭제할 수 있습니다.",

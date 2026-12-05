@@ -29,7 +29,7 @@ function Home() {
   return (
     <div>
       <section className={intro} aria-labelledby="intro-title">
-        <h2 id="intro-title" className="mb-2 font-head text-[1.5rem] font-bold text-olive">
+        <h2 id="intro-title" className="mb-2 font-head text-[1.5rem] font-bold text-brand">
           커뮤니티 입구
         </h2>
         <p className="m-0 text-ink-soft">
