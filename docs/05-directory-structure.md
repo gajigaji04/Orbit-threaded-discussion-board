@@ -65,7 +65,7 @@ orbit/
 | `server/src/schemas/` | Zod 입력 스키마 |
 | `server/src/db/` | Drizzle 스키마 (기준) |
 | `server/drizzle/` | 실제 DDL 마이그레이션 |
-| `server/test/` | 서버 테스트 (8개 파일, `npm run test:server`) |
+| `server/test/` | 서버 테스트 (12개 파일, `npm run test:server`) |
 | `docs/` | 프로젝트 문서 |
 
 > 클라이언트 테스트는 `client/src`의 `*.test.ts(x)` 파일로 두고 `npm test`로 실행한다.

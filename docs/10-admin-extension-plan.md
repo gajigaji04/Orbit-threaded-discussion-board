@@ -463,7 +463,7 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 ### 3-6. 본인 탈퇴 🔶
 
 - `DELETE /api/users/:userId` (기존 경로 유지, 2026-12-05 확정) → `status = 'WITHDRAWN'`, `withdrawn_at` 기록, `token_version` 증가, 세션 삭제, 이메일·아이디 NULL 처리, 비밀번호 해시 NULL, 재가입 차단 기록 생성 (3-8절).
-- 현재 구현은 아직 물리 삭제다. 4C-1에서 위 방식으로 바꾼다 (3-9절).
+- 4C-1에서 위 방식(WITHDRAWN 전환, 차단 기록)으로 바꾸었다 (2026-12-05 구현).
 - 작성한 글과 댓글은 유지 ✅.
 - 작성자 표시는 "탈퇴한 회원" ✅.
 - 본인 탈퇴 후 로그인 불가.
@@ -559,6 +559,14 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 | 별도 | — | 프로필 이미지 컬럼은 이미지 작업에서 추가 |
 
 각 마이그레이션은 `orbit_test`에서 먼저 검증하고, `orbit` 적용은 별도 승인을 받는다.
+
+**구현 결과 (2026-12-05, 4C-1~4C-3, 미푸시)**
+
+- 마이그레이션 0004·0005·0006 작성. `orbit_test`에서 검증했다. `orbit`에는 아직 적용하지 않았다 (별도 승인 필요).
+- 테스트: 서버 222건 (withdrawal 18, profile 16, reply 8 추가), 클라이언트 87건, typecheck·lint 통과.
+- 계약 변경 (특성 테스트에 반영): 본인 응답과 가입 응답에 `nickname`, `bio` 추가. 공개 프로필은 `id`, `username`, `nickname`, `bio`만 (`createdAt` 제거). 글·댓글 응답에 `author`, `authorStatus` 추가. 댓글 응답에 `parentId` 추가. 탈퇴 응답 메시지는 유지.
+- 구현 기본값 (확정 전, 확인 필요): 닉네임 50자, 자기소개 300자, 오류 코드 `INVALID_PARENT_ID`, `PARENT_POST_MISMATCH`, `REPLY_DEPTH_EXCEEDED`, `PARENT_DELETED`, `INVALID_AUTHOR_ID`. 차단 응답은 일반 409 `Duplicate entry`.
+- 미해결: 악센트 차이 우회 (NFKC로는 `é`와 `e`를 구분하지 않는다), 기존 저장값의 앞뒤 공백 처리, 탈퇴 감사 로그, 만료 차단 정리 배치, HMAC 키 교체 절차, 키 누락 시 서버 기동 실패의 운영 영향.
 
 **API 변경 목록 (4C)**
 
