@@ -11,7 +11,7 @@ import {
   useRequestRenewal,
 } from "../../queries/admin";
 import type { AdminRequest } from "../../types";
-import { REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
+import { memberLabel, REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
 import {
   button,
@@ -118,7 +118,7 @@ export default function TermPage() {
                 <li key={req.id} className="border-b border-dotted border-rule py-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span>
-                      {REQUEST_STATUS_LABEL[req.status]} · 요청자 {mine ? "나" : `#${req.requestedBy}`} · 사유 {req.reason}
+                      {REQUEST_STATUS_LABEL[req.status]} · 요청자 {mine ? "나" : memberLabel(req.requestedByUser)} · 사유 {req.reason}
                     </span>
                     <span className={rowSub}>기한 {shortDateTime(req.expiresAt)}</span>
                   </div>

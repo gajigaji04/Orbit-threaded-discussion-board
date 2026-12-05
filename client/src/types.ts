@@ -143,6 +143,18 @@ export interface AdminRequest {
   expired: boolean;
 }
 
+// 회원 참조. 탈퇴 회원은 username이 null이다 (아이디를 쓰지 않는다)
+export interface AdminRequestUser {
+  id: number;
+  username: string | null;
+}
+
+// 목록 응답 항목 (GET /api/admin/admin-requests). 단건 응답에는 이 필드가 없다
+export interface AdminRequestItem extends AdminRequest {
+  targetUser: AdminRequestUser;
+  requestedByUser: AdminRequestUser;
+}
+
 export interface ActionLog {
   id: number;
   actorType: "USER" | "CLI" | "SYSTEM";
