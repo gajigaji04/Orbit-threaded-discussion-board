@@ -12,6 +12,8 @@ const PORT = 5056;
 const BASE = `http://localhost:${PORT}/api`;
 
 process.env.DB_NAME = "orbit_test";
+// 테스트 전용 HMAC 키 (실제 키가 아님). 서버 기동과 env 검증에 필요하다
+process.env.IDENTIFIER_HMAC_KEY ||= "test-only-identifier-hmac-key-0000000000";
 require("dotenv").config({ path: path.join(ROOT, ".env") });
 const { pool, DB_NAME } = require("../src/config/db");
 
@@ -114,6 +116,7 @@ before(async () => {
   await pool.query("TRUNCATE TABLE sessions");
   await pool.query("TRUNCATE TABLE comments");
   await pool.query("TRUNCATE TABLE posts");
+  await pool.query("TRUNCATE TABLE identifier_blocks");
   await pool.query("TRUNCATE TABLE users");
   await pool.query("SET FOREIGN_KEY_CHECKS = 1");
   owner = await makeUser("auth_owner");
@@ -334,15 +337,17 @@ test("4A 기간제 정지: 기간이 남으면 차단, 기간이 지나면 요�
   assert.equal(write.status, 201);
 });
 
-test("4A 탈퇴 계정(WITHDRAWN): 로그인과 쓰기 모두 403 ACCOUNT_WITHDRAWN", async () => {
+// 4C-1 계약 변경 (docs/10 3-9절): 탈퇴는 WITHDRAWN 전환과 이메일·아이디 익명화다.
+// 익명화 후에는 옛 이메일로 로그인할 수 없으므로 ACCOUNT_WITHDRAWN은 API로 도달하지 않는다 (INVALID_CREDENTIALS).
+test("4C 탈퇴 계정: 옛 세션은 401, 옛 이메일 로그인은 401 INVALID_CREDENTIALS", async () => {
   const u = await makeUser("auth_withdrawn");
-  await pool.query("UPDATE users SET status = 'WITHDRAWN' WHERE id = ?", [u.id]);
-  const login = await loginAs(u.email, PASSWORD);
-  assert.equal(login.status, 403);
-  assert.equal(login.body.code, "ACCOUNT_WITHDRAWN");
+  const del = await call("DELETE", `/users/${u.id}`, undefined, u.session);
+  assert.equal(del.status, 200);
   const write = await call("POST", "/posts", { title: "탈퇴 후", content: "c" }, u.session);
-  assert.equal(write.status, 403);
-  assert.equal(write.body.code, "ACCOUNT_WITHDRAWN");
+  assert.equal(write.status, 401);
+  const login = await loginAs(u.email, PASSWORD);
+  assert.equal(login.status, 401);
+  assert.equal(login.body.code, "INVALID_CREDENTIALS");
 });
 
 test("4A token_version 증가: 기존 세션은 즉시 401", async () => {
@@ -409,7 +414,7 @@ test("4A 공개 회원 목록은 제공하지 않는다: GET /api/users는 404",
 test("4A 공개 회원 상세에는 이메일이 없다", async () => {
   const one = await call("GET", `/users/${owner.id}`, undefined, null);
   assert.equal(one.status, 200);
-  assert.deepEqual(Object.keys(one.body).sort(), ["createdAt", "id", "username"]);
+  assert.deepEqual(Object.keys(one.body).sort(), ["bio", "id", "nickname", "username"]);
 });
 
 test("4A 관리자 비밀번호 12자 미만은 400 ADMIN_PASSWORD_TOO_SHORT, 12자 이상이면 변경 후 기존 세션 무효", async () => {
@@ -439,14 +444,15 @@ test("4A 비밀번호가 문자열이 아니면 400 password must be a string", 
   assert.deepEqual(r.body, { error: "password must be a string" });
 });
 
-test("4A 본인 탈퇴: 작성한 글은 남고 작성자 정보가 비워져 관리자만 처리할 수 있다", async () => {
+// [의도된 변경, 4C-1] 탈퇴는 WITHDRAWN 전환이다. 글의 user_id는 유지되고 (작성자 연결 보존), 세션만 끊긴다 (docs/10 3-8절).
+test("4A 본인 탈퇴: 작성한 글은 남고 작성자 연결이 유지되며, 세션은 끊긴다", async () => {
   const u = await makeUser("auth_leaver");
   const post = await call("POST", "/posts", { title: "탈퇴 예정 글", content: "c" }, u.session);
   assert.equal(post.status, 201);
   const del = await call("DELETE", `/users/${u.id}`, undefined, u.session);
   assert.equal(del.status, 200);
   const row = await dbOne("SELECT user_id FROM posts WHERE id = ?", [post.body.id]);
-  assert.equal(row.user_id, null);
+  assert.equal(row.user_id, u.id);
   const left = await dbOne("SELECT COUNT(*) n FROM sessions WHERE user_id = ?", [u.id]);
   assert.equal(Number(left.n), 0);
   const after = await call("GET", "/auth/me", undefined, u.session);
@@ -492,6 +498,8 @@ test("4A 관리자 CLI: 사유 누락·짧은 비밀번호는 거부, 0명 상�
   const before = await dbOne("SELECT role FROM users WHERE email = ?", [target.email]);
   assert.equal(before.role, "USER");
 
+  // 로그는 지우지 않으므로 이번 실행 전 마지막 id를 기준으로 새 행만 센다 (TRUNCATE로 회원 id가 재사용될 수 있음)
+  const logBase = await dbOne("SELECT COALESCE(MAX(id), 0) AS m FROM admin_action_logs");
   const ok = runCli(["--email", target.email, "--reason", "테스트 복구", "--set-password"], "cli-admin-password-12");
   assert.equal(ok.status, 0, ok.stderr + ok.stdout);
   const promoted = await dbOne("SELECT role, admin_expires_at FROM users WHERE email = ?", [target.email]);
@@ -503,8 +511,8 @@ test("4A 관리자 CLI: 사유 누락·짧은 비밀번호는 거부, 0명 상�
   assert.equal(relogin.status, 200);
   assert.equal(relogin.body.user.role, "ADMIN");
   const logs = await dbOne(
-    "SELECT COUNT(*) n FROM admin_action_logs WHERE action = 'ADMIN_CLI_GRANT' AND target_id = ? AND actor_type = 'CLI'",
-    [target.id],
+    "SELECT COUNT(*) n FROM admin_action_logs WHERE action = 'ADMIN_CLI_GRANT' AND target_id = ? AND actor_type = 'CLI' AND id > ?",
+    [target.id, logBase.m],
   );
   assert.equal(Number(logs.n), 1);
   await demoteAllAdmins();

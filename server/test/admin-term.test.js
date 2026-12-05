@@ -12,6 +12,8 @@ const PORT = 5057;
 const BASE = `http://localhost:${PORT}/api`;
 
 process.env.DB_NAME = "orbit_test";
+// 테스트 전용 HMAC 키 (실제 키가 아님). 서버 기동과 env 검증에 필요하다
+process.env.IDENTIFIER_HMAC_KEY ||= "test-only-identifier-hmac-key-0000000000";
 require("dotenv").config({ path: path.join(ROOT, ".env") });
 const { pool, DB_NAME } = require("../src/config/db");
 
