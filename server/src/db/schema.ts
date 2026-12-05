@@ -15,6 +15,7 @@ import {
   json,
   mysqlEnum,
   mysqlTable,
+  primaryKey,
   text,
   uniqueIndex,
   varchar,
@@ -36,11 +37,17 @@ export const users = mysqlTable(
   "users",
   {
     id: int("id").autoincrement().primaryKey(),
-    username: varchar("username", { length: 50 }).notNull(),
-    email: varchar("email", { length: 100 }).notNull(),
-    passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+    // 탈퇴(WITHDRAWN) 시 NULL로 비운다 (docs/10 3-8절). 활성 회원은 세 값이 모두 있어야 한다 (chk_users_state)
+    username: varchar("username", { length: 50 }),
+    email: varchar("email", { length: 100 }),
+    passwordHash: varchar("password_hash", { length: 255 }),
     role: mysqlEnum("role", USER_ROLES).notNull().default("USER"),
     status: mysqlEnum("status", USER_STATUSES).notNull().default("ACTIVE"),
+    // 탈퇴 시각 (WITHDRAWN일 때만 값이 있다)
+    withdrawnAt: datetime("withdrawn_at", { mode: "string" }),
+    // 프로필 (docs/10 4절). 닉네임은 가입 시 아이디를 복사해 채우고, 중복을 허용한다. 자기소개는 300자 이하
+    nickname: varchar("nickname", { length: 50 }),
+    bio: varchar("bio", { length: 300 }),
     tokenVersion: int("token_version").notNull().default(0),
     suspendedAt: datetime("suspended_at", { mode: "string" }),
     // NULL이면 무기한 정지 (docs/10 3-2절)
@@ -56,6 +63,33 @@ export const users = mysqlTable(
   (t) => [
     uniqueIndex("username").on(t.username),
     uniqueIndex("email").on(t.email),
+    // 상태별 필수값: 탈퇴 회원은 개인정보와 해시가 없고, 그 밖의 회원은 모두 있어야 한다 (docs/10 3-8절)
+    check(
+      "chk_users_state",
+      sql`(status = 'WITHDRAWN' AND withdrawn_at IS NOT NULL AND username IS NULL AND email IS NULL AND password_hash IS NULL)
+        OR (status <> 'WITHDRAWN' AND withdrawn_at IS NULL AND username IS NOT NULL AND email IS NOT NULL AND password_hash IS NOT NULL)`,
+    ),
+  ],
+);
+
+// 재가입 차단 기록 (docs/10 3-8절, 3-9절). 원본 이메일·아이디는 저장하지 않고 HMAC 값만 둔다.
+// kind별로 같은 HMAC 값이 한 번만 존재한다. 같은 값을 다시 탈퇴시키면 expires_at을 갱신한다.
+export const IDENTIFIER_BLOCK_KINDS = ["EMAIL", "USERNAME"] as const;
+
+export const identifierBlocks = mysqlTable(
+  "identifier_blocks",
+  {
+    kind: mysqlEnum("kind", IDENTIFIER_BLOCK_KINDS).notNull(),
+    valueHmac: char("value_hmac", { length: 64 }).notNull(),
+    expiresAt: datetime("expires_at", { mode: "string" }).notNull(),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    primaryKey({ name: "pk_identifier_blocks", columns: [t.kind, t.valueHmac] }),
+    // 만료 기록 정리 배치용 (docs/10 3-8절)
+    index("idx_identifier_blocks_expires").on(t.expiresAt),
   ],
 );
 
@@ -197,6 +231,8 @@ export const comments = mysqlTable(
     postId: int("post_id").notNull(),
     content: text("content").notNull(),
     userId: int("user_id"),
+    // 대댓글의 부모 댓글 (4C-3). NULL이면 최상위 댓글. 깊이는 2단계로 제한하며 서비스에서 검사한다 (docs/10 3-9절)
+    parentId: int("parent_id"),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -210,5 +246,10 @@ export const comments = mysqlTable(
       foreignColumns: [posts.id],
     }).onDelete("cascade"),
     index("idx_comments_user_id").on(t.userId),
+    foreignKey({
+      name: "fk_comments_parent",
+      columns: [t.parentId],
+      foreignColumns: [t.id],
+    }).onDelete("cascade"),
   ],
 );

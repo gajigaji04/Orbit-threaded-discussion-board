@@ -29,6 +29,27 @@
       "when": 1796370846485,
       "tag": "0003_admin_term_and_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796399860496,
+      "tag": "0004_withdrawal_identifier_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1796400690361,
+      "tag": "0005_profile_nickname_bio",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796401265379,
+      "tag": "0006_comment_parent",
+      "breakpoints": true
     }
   ]
 }
