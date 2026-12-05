@@ -4,6 +4,7 @@ import type {
   AdminComment,
   AdminPost,
   AdminRequest,
+  AdminRequestItem,
   AuthSession,
   Comment,
   DashboardData,
@@ -157,8 +158,8 @@ export const deleteAdminComment = (id: number, reason: string) =>
 
 // ───────── 관리자: 지명·갱신 요청 (docs/10 2-9절) ─────────
 
-export const getAdminRequests = (query: { type?: string; status?: string }): Promise<{ items: AdminRequest[] }> =>
-  api.get<{ items: AdminRequest[] }>("/admin/admin-requests", { params: query }).then((res) => res.data);
+export const getAdminRequests = (query: { type?: string; status?: string }): Promise<{ items: AdminRequestItem[] }> =>
+  api.get<{ items: AdminRequestItem[] }>("/admin/admin-requests", { params: query }).then((res) => res.data);
 
 export const createNomination = (userId: number, reason: string): Promise<AdminRequest> =>
   api.post<AdminRequest>("/admin/admin-nominations", { userId, reason }).then((res) => res.data);

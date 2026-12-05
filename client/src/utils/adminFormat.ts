@@ -1,5 +1,5 @@
 // 관리자 화면의 표시 문구와 시각 형식. 서버 코드 값을 한국어로 바꾸는 곳은 여기 한 곳이다.
-import type { AccountStatus, RequestStatus, RequestType, Role } from "../types";
+import type { AccountStatus, AdminRequestUser, RequestStatus, RequestType, Role } from "../types";
 
 export const ROLE_LABEL: Record<Role, string> = { USER: "일반", ADMIN: "관리자" };
 export const STATUS_LABEL: Record<AccountStatus, string> = { ACTIVE: "정상", SUSPENDED: "정지", WITHDRAWN: "탈퇴" };
@@ -33,6 +33,11 @@ export const ACTION_LABEL: Record<string, string> = {
   POST_DELETE: "게시글 삭제",
   COMMENT_DELETE: "댓글 삭제",
 };
+
+// 요청 목록의 회원 표시. 아이디가 있으면 아이디, 탈퇴 회원(아이디 NULL)이면 "탈퇴한 회원 (#번호)"
+export function memberLabel(member: AdminRequestUser): string {
+  return member.username ?? `탈퇴한 회원 (#${member.id})`;
+}
 
 export const ACTOR_LABEL: Record<"USER" | "CLI" | "SYSTEM", string> = { USER: "관리자", CLI: "CLI", SYSTEM: "시스템" };
 

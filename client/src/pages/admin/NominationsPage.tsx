@@ -8,7 +8,7 @@ import {
   useCreateNomination,
   useNominationCandidates,
 } from "../../queries/admin";
-import { REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
+import { memberLabel, REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
 import {
   button,
@@ -142,7 +142,7 @@ export default function NominationsPage() {
                 <li key={r.id} className="border-b border-dotted border-rule py-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span>
-                      대상 회원 #{r.targetUserId} · 지명자 {mine ? "나" : `#${r.requestedBy}`} · {REQUEST_STATUS_LABEL[r.status]}
+                      대상 회원 {memberLabel(r.targetUser)} · 지명자 {mine ? "나" : memberLabel(r.requestedByUser)} · {REQUEST_STATUS_LABEL[r.status]}
                     </span>
                     <span className={rowSub}>
                       {r.status === "PENDING" ? `응답 기한 ${shortDateTime(r.expiresAt)}` : `처리 ${shortDateTime(r.decidedAt ?? r.createdAt)}`}
