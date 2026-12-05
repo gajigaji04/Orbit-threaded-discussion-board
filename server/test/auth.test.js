@@ -143,8 +143,10 @@ test("4A 비로그인 쓰기: 회원 글 수정·삭제와 댓글 작성은 401 
   assert.equal(put.status, 401);
   const del = await call("DELETE", `/posts/${member.body.id}`, undefined, null);
   assert.equal(del.status, 401);
+  // 계약 변경 (docs/10 3-11절): 비로그인 댓글은 비회원 댓글이므로 닉네임 필수 검사를 먼저 받는다
   const comment = await call("POST", "/comments", { postId: member.body.id, content: "x" }, null);
-  assert.equal(comment.status, 401);
+  assert.equal(comment.status, 400);
+  assert.equal(comment.body.code, "NICKNAME_REQUIRED");
 });
 
 test("4A 로그인 실패: 잘못된 비밀번호와 없는 이메일은 같은 401 응답", async () => {
@@ -754,15 +756,17 @@ test("4A보완 회원 PUT·DELETE: CSRF 헤더가 없거나 틀리면 403 CSRF_I
   assert.equal(row.username, "guard_csrf_user");
 });
 
-test("4A보완 모든 쓰기 라우트는 비로그인 요청을 401 AUTH_REQUIRED로 막는다 (비회원 글쓰기 POST /posts는 제외)", async () => {
+test("4A보완 모든 쓰기 라우트는 비로그인 요청을 401 AUTH_REQUIRED로 막는다 (비회원 글·댓글 작성 POST는 제외)", async () => {
   const member = await call("POST", "/posts", { title: "보호할 회원 글", content: "c" });
   assert.equal(member.status, 201);
+  const author = await makeUser("guard_comment_author");
+  const memberComment = await call("POST", "/comments", { postId: member.body.id, content: "회원 댓글" }, author.session);
+  assert.equal(memberComment.status, 201);
   const writes = [
     ["PUT", `/posts/${member.body.id}`, { title: "x" }],
     ["DELETE", `/posts/${member.body.id}`, undefined],
-    ["POST", "/comments", { postId: 1, content: "x" }],
-    ["PUT", "/comments/1", { content: "x" }],
-    ["DELETE", "/comments/1", undefined],
+    ["PUT", `/comments/${memberComment.body.id}`, { content: "x" }],
+    ["DELETE", `/comments/${memberComment.body.id}`, undefined],
     ["PUT", "/users/1", { username: "x" }],
     ["DELETE", "/users/1", undefined],
     ["POST", "/auth/logout", undefined],

@@ -26,7 +26,7 @@
 | 탈퇴 회원의 글과 댓글 | 유지. 작성자는 "탈퇴한 회원"으로 표시 | ✅ |
 | 탈퇴 후 개인정보 노출 | 기존 콘텐츠 응답에 이메일 등 개인정보를 포함하지 않음 | ✅ |
 | 탈퇴 회원 개인정보 익명화, 실제 삭제 | 별도 검토 | ❓ |
-| IP 주소 수집 | 기본 수집하지 않음. 예외: 비회원 글쓰기의 HMAC 값과 관리자 표시용 부분 IP (3-10절, 2026-12-05) | ✅ |
+| IP 주소 수집 | 기본 수집하지 않음. 예외: 비회원 글쓰기의 HMAC 값과 관리자 표시용 부분 IP (3-10절, 2026-12-05; 댓글은 3-11절) | ✅ |
 | 관리자 로그 기록 항목 | 관리자 ID, 작업 종류, 대상 ID, 사유, 작업 시각 | ✅ |
 | 보안 감사용 IP 수집 | 요구 발생 시 별도 검토 | ❓ |
 | 회원 API | **A 선택** | ✅ |
@@ -77,7 +77,7 @@ Orbit을 게시글·댓글 플랫폼에서 **회원과 콘텐츠를 운영할 �
 | 공개 게시글 목록·상세 | ✅ 조회 | ✅ | ✅ | ✅ |
 | 삭제된 게시글 상세 (사용자) | 본문 없이 "삭제된 게시글입니다." | 동일 | 동일 | — |
 | 삭제된 게시글 상세 (관리자) | — | — | — | 본문 포함 |
-| 게시글·댓글 수정, 삭제 | ❌ | 본인 것만 | ❌ | 관리자 삭제 API로만 |
+| 게시글·댓글 수정, 삭제 | ❌ (비회원 글·댓글은 작성 때 비밀번호로 수정·삭제, 3-10·3-11절) | 본인 것만 | ❌ | 관리자 삭제 API로만 |
 | 공개 프로필 조회 | ✅ | ✅ | ✅ | ✅ |
 | 본인 개인정보 조회·수정 | ❌ | ✅ | ❌ | ❌ (타인 것 조회 불가) |
 | `/api/admin/*` | 401 | 403 | 403 | ✅ |
@@ -632,7 +632,7 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 
 ### 3-10. 비회원 글쓰기 (확정 2026-12-05)
 
-- **적용 범위**: 게시글만. 댓글과 대댓글의 비회원 작성은 이번 범위에 없다.
+- **적용 범위**: 게시글만. 댓글과 대댓글의 비회원 작성은 3-11절에서 따로 정한다 (확정, 구현 완료).
 - **작성**: 로그인하지 않은 요청도 `POST /api/posts`로 글을 쓸 수 있다.
   - 필수: `title`, `content`, `password` (4자 이상, UTF-8 72바이트 이하)
   - 선택: `nickname` (50자 이하, 공백만 있으면 없는 것으로 본다)
@@ -665,6 +665,79 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 - **스키마**: 마이그레이션 0007. `posts`에 `guest_nickname varchar(50)`, `guest_password_hash varchar(255)`, `guest_ip_hmac char(64)` 추가. CHECK `chk_posts_author`: `user_id`와 `guest_password_hash`가 동시에 값을 가질 수 없다.
 - **새 오류 코드**: `PASSWORD_REQUIRED`(400), `PASSWORD_INVALID`(400), `NICKNAME_INVALID`(400), `NICKNAME_TOO_LONG`(400), `INVALID_PASSWORD`(403), `GUEST_WRITE_RATE_LIMITED`(429).
 - **화면 (client)**: 로그인하지 않은 방문자에게 글쓰기 폼(닉네임 선택, 비밀번호 필수)을 보인다. 비회원 글 상세에는 비밀번호 입력란과 수정·삭제 버튼을 보인다. 작성자 표시는 "닉네임 (비회원)" 또는 "비회원".
+
+### 3-11. 댓글 비회원 작성 (확정 2026-12-05, 구현 완료)
+
+이 절은 2026-12-05에 확정된 정책이며, 같은 날 구현했다 (브랜치 `feat/guest-comments`, 미커밋). 3-10절(게시글)과 같은 원칙을 따르며, 아래에 다른 점만 적는다.
+
+- **적용 범위**: 최상위 댓글과 대댓글 모두. 대댓글의 깊이 2단계 규칙과 삭제된 부모 거부(Q13)는 그대로 둔다.
+- **작성**: 로그인하지 않은 요청도 `POST /api/comments`로 댓글을 쓸 수 있다.
+  - 필수: `postId`, `content`, `nickname`, `password`
+  - `nickname`: 필수. 1자 이상 50자 이하 (앞뒤 공백 제거 후 판정). 빈 값·공백만 있으면 400 `NICKNAME_REQUIRED` (새 코드, 게시글 닉네임은 선택이므로 댓글에서만 필수).
+  - `password`: 4자 이상, UTF-8 72바이트 이하. 게시글과 같은 `PASSWORD_REQUIRED` / `PASSWORD_INVALID` 규칙.
+  - 로그인 상태에서 같은 요청을 하면 회원 댓글로 저장한다. 비회원 경로를 타지 않는다. 정지·탈퇴 회원은 기존대로 차단한다.
+- **수정·삭제**: 비회원 댓글은 작성 때의 `password`로만 판정한다 (로그인 여부와 관계없음). 누락 400 `PASSWORD_REQUIRED`, 불일치 403 `INVALID_PASSWORD`. 회원 댓글은 기존 규칙(로그인, 작성자 본인, 관리자 제외)을 그대로 쓴다.
+- **삭제 후**: 소프트 삭제 시 `guest_password_hash`, `guest_ip_hmac`, `guest_ip_masked`를 NULL로 지운다. 닉네임은 남긴다 (3-10절과 같음).
+- **작성자 표시**: 응답은 `author: null`, `authorStatus: "GUEST"`, `guestNickname`. 화면은 "닉네임 (비회원)"으로 표시한다. 닉네임은 필수이므로 "비회원"만 쓰는 경우는 없다.
+- **IP 저장과 공개 범위**: 3-10절의 규칙을 그대로 쓴다.
+  - 원본 IP는 저장하지 않는다. HMAC 값(`guest_ip_hmac`)과 부분 IP(`guest_ip_masked`)만 둔다.
+  - 공개 응답(글·댓글 목록, 단건, 작성 응답)에는 IP 값, 부분 IP, 해시를 넣지 않는다. 전체 IP 공개는 금지한다.
+  - 부분 IP는 관리자 댓글 목록(`GET /api/admin/comments`)에서만 읽는다. 일반 회원과 비회원에게는 보이지 않는다.
+  - 관리자 API의 접근 제어(`requireRole(ADMIN)`, 활성 상태 확인)는 바꾸지 않는다.
+- **도배 방지**: 게시글과 같은 1분 3회 (제안값, `GUEST_WRITE_LIMIT_MAX`를 댓글에도 쓴다). 키는 IP의 HMAC 값이다.
+  - 재사용: `guestIpHmac`, `maskIp`, 비밀번호 해시(bcrypt cost 10), 오류 처리(`AppError`, `Retry-After`).
+  - 분리: 댓글은 별도 카운터(별도 `FixedWindowLimiter` 인스턴스)를 쓴다. 게시글 한도를 댓글이 소진하지 않게 하기 위해서다. 같은 카운터를 쓸지는 결정 사항 D-2로 남긴다.
+  - 구현 방식: `guestWriteLimit.ts`의 제한기를 팩토리 함수로 바꿔 두 인스턴스를 만든다.
+- **새 오류 코드**: `NICKNAME_REQUIRED`(400). 나머지는 기존 코드(`PASSWORD_REQUIRED`, `PASSWORD_INVALID`, `NICKNAME_INVALID`, `NICKNAME_TOO_LONG`, `INVALID_PASSWORD`, `GUEST_WRITE_RATE_LIMITED`)를 재사용한다.
+- **스키마 (DB 변경 필요)**: 마이그레이션 0009 (생성, `orbit_test`에 적용 완료. `orbit` 적용은 별도 승인 대기).
+  - `comments`에 `guest_nickname varchar(50)`, `guest_password_hash varchar(255)`, `guest_ip_hmac char(64)`, `guest_ip_masked varchar(45)` 추가 (모두 NULL 허용).
+  - CHECK `chk_comments_author`: `user_id`와 `guest_password_hash`가 동시에 값을 가질 수 없다 (`chk_posts_author`와 같은 방식).
+  - 기존 댓글은 모두 `user_id`가 있거나 NULL이고 해시가 없으므로 영향이 없다. 적용 순서는 `orbit_test` → `orbit`(별도 승인).
+- **관리자 화면**: 관리자 댓글 목록에 `isGuest`, `guestNickname`, `guestIpMasked`를 추가한다 (관리자 응답 전용, 게시글과 같은 필드명).
+
+#### 결정 사항 (2026-12-05 승인, 확정)
+
+- D-1 대댓글도 비회원이 달 수 있는지: 확정, 허용 (최상위와 같은 규칙).
+- D-2 도배 카운터를 게시글과 분리할지: 확정, 분리 (별도 인스턴스, 같은 한도 1분 3회).
+- D-3 비회원 댓글이 달린 글을 비회원이 삭제할 때 댓글 처리: 확정, 댓글은 유지한다 (6-4절).
+- D-4 회원 댓글의 "비회원 댓글 쓰기 허용" 여부: 확정, 정지 회원은 기존대로 차단한다 (로그인 상태이면 비회원 경로를 타지 않음).
+
+#### 영향 범위 (API)
+
+| 엔드포인트 | 변경 |
+| --- | --- |
+| POST `/api/comments` | 비로그인 허용. `nickname`, `password` 추가. 로그인 시 기존 동작 유지 |
+| PUT `/api/comments/:id` | 비회원 댓글은 `password`로 판정. 회원 댓글은 기존 규칙 |
+| DELETE `/api/comments/:id` | 같은 방식. 본문에 `password` 가능 |
+| GET `/api/comments`, GET `/api/comments/:id` | 응답에 `authorStatus: "GUEST"`, `guestNickname` 추가. IP 관련 값은 없음 |
+| GET `/api/admin/comments` | 관리자 전용으로 `isGuest`, `guestNickname`, `guestIpMasked` 추가 |
+
+#### 테스트 계획
+
+구현 결과 (2026-12-05): 서버 테스트 15개 파일 257건, 클라이언트 테스트 12개 파일 105건 통과 (서버는 `orbit_test`만 사용). 새 테스트는 `server/test/guest-comments.test.js` 14건과 클라이언트 `PostDetail.test.tsx`의 비회원 댓글 5건이다. 브라우저 수동 확인은 아직 하지 않았다.
+
+기존 테스트 (14개 파일, 회귀 대상): `characterization`, `auth`, `admin-schema`, `admin-term`, `admin-concurrency`, `admin-member`, `admin-member-concurrency`, `admin-suspend-term`, `withdrawal`, `profile`, `reply`, `reply-concurrency`, `ip-mask`, `guest-posts`. 클라이언트 12개 파일 100건.
+
+- 계약 변경으로 수정될 기존 테스트: `auth.test.js` 146행 (비로그인 댓글 작성 → 401 기대). 새 계약에서는 `NICKNAME_REQUIRED` 또는 `PASSWORD_REQUIRED`를 기대하도록 바꾼다. 나머지 회원 댓글 권한 테스트(268~306행)는 그대로 둔다.
+- 새로 추가할 테스트 `server/test/guest-comments.test.js` (게시글 테스트 구조와 같이, 포트·접두어 분리):
+  - 비회원 댓글 201, 응답에 비밀번호·해시·IP 값 없음, DB에 HMAC과 부분 IP만 저장 (원본 IP 형태 없음)
+  - 닉네임 누락·공백·51자 오류, 비밀번호 누락·짧음·72바이트 초과
+  - 비회원 대댓글 허용, 깊이 3 거부, 삭제된 부모 거부(409) 유지
+  - 비회원 수정·삭제: 비밀번호 누락 400, 불일치 403, 일치 200. 삭제 시 해시·IP 값 지움
+  - 회원 댓글: 비밀번호 없이 기존 규칙으로 동작, 비밀번호를 보내도 비회원 댓글이 되지 않음
+  - 정지 회원의 로그인 상태 댓글 작성은 403 (비회원 경로로 빠지지 않음)
+  - 공개 응답(목록, 단건, 글 상세)에 부분 IP 값이 없음
+  - 관리자 댓글 목록에만 `guestIpMasked`가 있음, 일반 회원 세션으로는 관리자 API가 403
+  - 도배: 비회원 댓글 1분 3회 후 429, 게시글 카운터와 분리되어 있음 (게시글 3회 후에도 댓글 작성 가능)
+  - DB CHECK: 회원 댓글과 비밀번호 해시가 함께 있는 행 거부
+- 클라이언트 테스트 (새로 추가): 로그인하지 않은 방문자 댓글 폼 (닉네임·비밀번호 필드), 비회원 댓글 수정·삭제 비밀번호 입력, 작성자 표시 "닉네임 (비회원)", 관리자 댓글 목록의 부분 IP 표시.
+- 수동 확인: 브라우저에서 게시글 비회원 글쓰기와 댓글 쓰기를 번갈아 해도 서로 영향이 없는지, 공개 화면에서 IP 값이 어디에도 보이지 않는지.
+
+#### 문서 변경 범위
+
+- `docs/10`: 3-10 적용 범위 문구, 3-11 (이 절), 2절 권한 표 비로그인 칸, 9절 IP 예외 (댓글 포함), IP 표 (댓글 포함)
+- `docs/04`: 댓글 API 절 (구현 때 변경)
+- `TODO.md`: 승인 대기 항목으로 추가
 
 ## 4. 공개 프로필과 본인 개인정보 API ✅ (A 선택)
 
@@ -851,7 +924,7 @@ CREATE TABLE admin_action_logs (
 ## 9. 관리자 로그 IP ✅
 
 - **기본적으로 IP 주소를 수집하지 않음.** `admin_action_logs`에 `ip_address` 컬럼을 두지 않음.
-- 예외: 비회원 글쓰기의 IP는 원본이 아닌 HMAC 값(`posts.guest_ip_hmac`)과 부분 IP(`posts.guest_ip_masked`)만 둔다 (3-10절). 관리자 로그에는 적용되지 않는다.
+- 예외: 비회원 글쓰기와 댓글의 IP는 원본이 아닌 HMAC 값과 부분 IP만 둔다 (3-10절, 댓글은 3-11절 승인 대기). 관리자 로그에는 적용되지 않는다.
 - 보안 감사 요구가 생기면 별도 검토 ❓. 그때 수집 목적, 보존 기간, 개인정보 처리 방침을 함께 정함.
 - 액세스 로그(웹 서버 로그)의 IP 보관은 이 문서 범위 밖. 배포 단계(Phase 5)에서 별도 확인.
 

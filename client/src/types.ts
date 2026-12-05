@@ -33,6 +33,14 @@ export interface Comment {
   isDeleted?: true;
   author?: PostAuthor | null;
   authorStatus?: AuthorStatus;
+  // 비회원 댓글의 닉네임 (docs/10 3-11절). 회원 댓글에는 없다
+  guestNickname?: string | null;
+}
+
+// 비회원 댓글 작성 입력 (닉네임과 비밀번호는 필수, docs/10 3-11절)
+export interface GuestCommentInput {
+  nickname: string;
+  password: string;
 }
 
 export interface PostInput {
@@ -141,6 +149,10 @@ export interface AdminComment {
   deletedAt: string | null;
   authorId: number | null;
   authorUsername: string | null;
+  // 비회원 댓글 (docs/10 3-11절). 부분 IP는 관리자 응답에만 있다
+  isGuest?: boolean;
+  guestNickname?: string | null;
+  guestIpMasked?: string | null;
 }
 
 export type RequestType = "NOMINATION" | "RENEWAL";

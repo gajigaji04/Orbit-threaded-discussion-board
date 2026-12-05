@@ -9,6 +9,7 @@ import {
   useDeleteComment,
   useDeletePost,
   usePost,
+  useUpdateComment,
   useUpdatePost,
 } from "../queries/posts";
 import type { Comment, Post } from "../types";
@@ -56,12 +57,81 @@ interface CommentRowProps {
   isOrphan?: boolean;
   canReply: boolean;
   canDelete: boolean;
+  // 비회원 댓글만 수정 버튼을 보인다 (회원 댓글 수정 UI는 아직 없다)
+  canEdit?: boolean;
   onReply: () => void;
   onDelete: () => void;
+  onEdit?: () => void;
 }
 
-// 댓글 한 줄: 작성자·날짜, 본문, 답글·삭제 버튼. 삭제된 댓글은 본문 자리에 안내만 둔다
-function CommentRow({ comment, isReply = false, isOrphan = false, canReply, canDelete, onReply, onDelete }: CommentRowProps) {
+// 비회원 댓글 수정·삭제 입력 폼 (비밀번호 필수, 수정은 내용도 받는다)
+interface GuestActionFormProps {
+  mode: "edit" | "delete";
+  content: string;
+  password: string;
+  pending: boolean;
+  onContentChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+  onCancel: () => void;
+}
+
+function GuestActionForm({
+  mode,
+  content,
+  password,
+  pending,
+  onContentChange,
+  onPasswordChange,
+  onSubmit,
+  onCancel,
+}: GuestActionFormProps) {
+  return (
+    <form className={replyForm} onSubmit={onSubmit}>
+      {mode === "edit" && (
+        <input
+          className={inlineInput}
+          aria-label="댓글 수정 내용"
+          value={content}
+          onChange={(e) => onContentChange(e.target.value)}
+        />
+      )}
+      <input
+        className={inlineInput}
+        type="password"
+        aria-label="댓글 비밀번호"
+        placeholder="비밀번호"
+        value={password}
+        onChange={(e) => onPasswordChange(e.target.value)}
+      />
+      <div className={buttonRow}>
+        <button
+          type="submit"
+          disabled={pending}
+          className={mode === "delete" ? button({ tone: "danger", small: true }) : button({ small: true })}
+        >
+          {mode === "edit" ? "저장" : "삭제 확인"}
+        </button>
+        <button type="button" className={button({ small: true })} onClick={onCancel} disabled={pending}>
+          취소
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// 댓글 한 줄: 작성자·날짜, 본문, 답글·수정·삭제 버튼. 삭제된 댓글은 본문 자리에 안내만 둔다
+function CommentRow({
+  comment,
+  isReply = false,
+  isOrphan = false,
+  canReply,
+  canDelete,
+  canEdit = false,
+  onReply,
+  onDelete,
+  onEdit,
+}: CommentRowProps) {
   const rowCls = isReply ? replyItem : commentRoot;
   if (comment.isDeleted) {
     return (
@@ -82,11 +152,16 @@ function CommentRow({ comment, isReply = false, isOrphan = false, canReply, canD
         </p>
         <span className={commentText}>{comment.content}</span>
       </div>
-      {(canReply || canDelete) && (
+      {(canReply || canDelete || canEdit) && (
         <div className="flex shrink-0 gap-1.5">
           {canReply && (
             <button type="button" className={button({ small: true })} onClick={onReply}>
               답글
+            </button>
+          )}
+          {canEdit && (
+            <button type="button" className={button({ small: true })} onClick={onEdit}>
+              수정
             </button>
           )}
           {canDelete && (
@@ -129,6 +204,7 @@ function PostDetail() {
   const deleteMutation = useDeletePost(postId);
   const createCommentMutation = useCreateComment(postId);
   const deleteCommentMutation = useDeleteComment(postId);
+  const updateCommentMutation = useUpdateComment(postId);
 
   const [actionError, setActionError] = useState("");
   const [newComment, setNewComment] = useState("");
@@ -140,6 +216,13 @@ function PostDetail() {
   const [editContent, setEditContent] = useState("");
   // 비회원 글의 수정·삭제 비밀번호 (입력한 값은 저장 뒤에 지운다)
   const [guestPassword, setGuestPassword] = useState("");
+  // 비회원 댓글 작성 입력 (로그아웃 상태에서만 쓴다). 닉네임은 공백을 뺀 뒤 1자 이상이어야 한다
+  const [guestNick, setGuestNick] = useState("");
+  const [guestPw, setGuestPw] = useState("");
+  // 비회원 댓글 수정·삭제 패널: 대상 댓글 id와 종류, 입력 중인 비밀번호와 수정 내용
+  const [guestAction, setGuestAction] = useState<{ id: number; mode: "edit" | "delete" } | null>(null);
+  const [guestActionPw, setGuestActionPw] = useState("");
+  const [guestActionText, setGuestActionText] = useState("");
 
   // 다른 글로 이동하면 편집과 오류 상태를 초기화한다 (댓글 페이지는 글 번호와 함께 저장되어 따로 초기화하지 않는다)
   useEffect(() => {
@@ -154,6 +237,18 @@ function PostDetail() {
   // 실제 총수는 전체 목록의 길이다 (삭제된 댓글 포함). 목록을 받지 못했으면 숫자를 감춘다
   const commentTotal: number | null = allComments ? allComments.length : null;
   const commentsLoading = commentsQuery.isPending;
+  // 댓글 작성·답글은 활성 회원 또는 로그아웃 상태(비회원)에서 연다. 정지 회원은 둘 다 막힌다 (서버 requireActiveIfSignedIn)
+  const canComment = canWrite || isLoggedOut;
+  // 비회원 댓글의 수정·삭제 버튼은 로그아웃 상태이거나 활성 회원일 때만 보인다
+  const canGuestAct = isLoggedOut || canWrite;
+  const isGuestComment = (c: Comment) => c.authorStatus === "GUEST";
+  // 비회원 입력값 검사 (서버 규칙과 같다: 닉네임 공백 제외 1자 이상, 비밀번호 4자 이상)
+  const guestInputError = (): string => {
+    if (!isLoggedOut) return "";
+    if (!guestNick.trim()) return "닉네임을 입력하세요.";
+    if (guestPw.length < 4) return "비밀번호는 4자 이상 입력하세요.";
+    return "";
+  };
 
   // 훅은 모든 조기 반환보다 먼저 호출해야 한다
   useDocumentTitle(post ? (post.isDeleted ? "삭제된 게시글" : (post.title ?? "게시글")) : "게시글");
@@ -206,10 +301,18 @@ function PostDetail() {
   const handleAddComment = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newComment.trim()) return;
+    const guestError = guestInputError();
+    if (guestError) {
+      setActionError(guestError);
+      return;
+    }
     try {
       // 작성 후 목록 재조회가 끝난 뒤 mutateAsync가 돌아온다
-      const created = await createCommentMutation.mutateAsync({ content: newComment });
+      const created = await createCommentMutation.mutateAsync(
+        isLoggedOut ? { content: newComment, nickname: guestNick, password: guestPw } : { content: newComment },
+      );
       setNewComment("");
+      setGuestPw("");
       setActionError("");
       // 새 원댓글은 목록 맨 끝에 붙으므로 마지막 페이지로 옮긴다 (페이지 수는 원댓글 기준). 대댓글은 현재 페이지를 유지한다
       if (!created.parentId) {
@@ -224,9 +327,19 @@ function PostDetail() {
   const handleAddReply = async (e: FormEvent<HTMLFormElement>, parentId: number) => {
     e.preventDefault();
     if (!replyText.trim()) return;
+    const guestError = guestInputError();
+    if (guestError) {
+      setActionError(guestError);
+      return;
+    }
     try {
-      await createCommentMutation.mutateAsync({ content: replyText, parentId });
+      await createCommentMutation.mutateAsync(
+        isLoggedOut
+          ? { content: replyText, parentId, nickname: guestNick, password: guestPw }
+          : { content: replyText, parentId },
+      );
       setReplyText("");
+      setGuestPw("");
       setReplyTo(null);
       setActionError("");
     } catch (err) {
@@ -236,12 +349,72 @@ function PostDetail() {
 
   const handleDeleteComment = async (commentId: number) => {
     try {
-      await deleteCommentMutation.mutateAsync(commentId);
+      await deleteCommentMutation.mutateAsync({ commentId });
       setActionError("");
     } catch (err) {
       setActionError(getErrorMessage(err, "댓글 삭제에 실패했습니다."));
     }
   };
+
+  // 비회원 댓글 수정·삭제 패널 열기 (한 번에 하나만 연다)
+  const openGuestAction = (commentId: number, mode: "edit" | "delete", content: string | null) => {
+    setGuestAction({ id: commentId, mode });
+    setGuestActionPw("");
+    setGuestActionText(content ?? "");
+    setActionError("");
+  };
+
+  const closeGuestAction = () => {
+    setGuestAction(null);
+    setGuestActionPw("");
+    setGuestActionText("");
+  };
+
+  // 비회원 댓글 수정·삭제 제출: 비밀번호는 요청 본문으로 보내고, 성공하면 패널을 닫는다
+  const handleGuestActionSubmit = async (e: FormEvent<HTMLFormElement>, commentId: number) => {
+    e.preventDefault();
+    if (!guestActionPw) {
+      setActionError("비밀번호를 입력하세요.");
+      return;
+    }
+    const mode = guestAction?.mode;
+    try {
+      if (mode === "edit") {
+        if (!guestActionText.trim()) {
+          setActionError("내용을 입력하세요.");
+          return;
+        }
+        await updateCommentMutation.mutateAsync({
+          commentId,
+          content: guestActionText,
+          password: guestActionPw,
+        });
+      } else {
+        await deleteCommentMutation.mutateAsync({ commentId, password: guestActionPw });
+      }
+      closeGuestAction();
+      setActionError("");
+    } catch (err) {
+      setActionError(
+        getErrorMessage(err, mode === "edit" ? "댓글 수정에 실패했습니다." : "댓글 삭제에 실패했습니다."),
+      );
+    }
+  };
+
+  // 해당 댓글 아래에 수정·삭제 패널을 펼친다
+  const renderGuestAction = (commentId: number) =>
+    guestAction && guestAction.id === commentId ? (
+      <GuestActionForm
+        mode={guestAction.mode}
+        content={guestActionText}
+        password={guestActionPw}
+        pending={updateCommentMutation.isPending || deleteCommentMutation.isPending}
+        onContentChange={setGuestActionText}
+        onPasswordChange={setGuestActionPw}
+        onSubmit={(e) => handleGuestActionSubmit(e, commentId)}
+        onCancel={closeGuestAction}
+      />
+    ) : null;
 
   // 글을 불러오지 못한 경우: 없는 글(404)과 그 밖의 오류를 구분한다. 댓글 오류는 아래 댓글 영역에서 따로 보여 준다
   if (postQuery.isError) {
@@ -409,14 +582,19 @@ function PostDetail() {
                 comment={comment}
                 isOrphan={orphan}
                 // orphan은 실제로 대댓글이므로 답글을 달면 깊이 3이 된다 (서버가 거부하므로 버튼을 숨긴다)
-                canReply={canWrite && !isDeleted && !comment.isDeleted && !orphan}
-                canDelete={canWrite}
+                canReply={canComment && !isDeleted && !comment.isDeleted && !orphan}
+                canDelete={isGuestComment(comment) ? canGuestAct : canWrite}
+                canEdit={isGuestComment(comment) && canGuestAct}
+                onEdit={() => openGuestAction(comment.id, "edit", comment.content)}
                 onReply={() => {
                   setReplyTo(replyTo === comment.id ? null : comment.id);
                   setReplyText("");
                 }}
-                onDelete={() => handleDeleteComment(comment.id)}
+                onDelete={() =>
+                  isGuestComment(comment) ? openGuestAction(comment.id, "delete", null) : handleDeleteComment(comment.id)
+                }
               />
+              {renderGuestAction(comment.id)}
               {replies.length > 0 && (
                 <ul className={replyList}>
                   {replies.map((reply) => (
@@ -425,16 +603,41 @@ function PostDetail() {
                         comment={reply}
                         isReply
                         canReply={false}
-                        canDelete={canWrite}
+                        canDelete={isGuestComment(reply) ? canGuestAct : canWrite}
+                        canEdit={isGuestComment(reply) && canGuestAct}
+                        onEdit={() => openGuestAction(reply.id, "edit", reply.content)}
                         onReply={() => undefined}
-                        onDelete={() => handleDeleteComment(reply.id)}
+                        onDelete={() =>
+                          isGuestComment(reply) ? openGuestAction(reply.id, "delete", null) : handleDeleteComment(reply.id)
+                        }
                       />
+                      {renderGuestAction(reply.id)}
                     </li>
                   ))}
                 </ul>
               )}
-              {replyTo === comment.id && canWrite && !isDeleted && (
+              {replyTo === comment.id && canComment && !isDeleted && (
                 <form className={replyForm} onSubmit={(e) => handleAddReply(e, comment.id)}>
+                  {isLoggedOut && (
+                    <>
+                      <input
+                        className={inlineInput}
+                        aria-label="답글 닉네임"
+                        placeholder="닉네임"
+                        maxLength={50}
+                        value={guestNick}
+                        onChange={(e) => setGuestNick(e.target.value)}
+                      />
+                      <input
+                        className={inlineInput}
+                        type="password"
+                        aria-label="답글 비밀번호"
+                        placeholder="비밀번호 (4자 이상)"
+                        value={guestPw}
+                        onChange={(e) => setGuestPw(e.target.value)}
+                      />
+                    </>
+                  )}
                   <input
                     className={inlineInput}
                     aria-label="답글 내용"
@@ -481,27 +684,45 @@ function PostDetail() {
 
         {isDeleted ? (
           <p className={notice}>삭제된 게시글에는 댓글을 달 수 없습니다.</p>
-        ) : canWrite ? (
-          <form className={formRow} onSubmit={handleAddComment}>
-            <input
-              className={inlineInput}
-              aria-label="댓글 내용"
-              placeholder="댓글을 입력하세요"
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-            />
-            <button
-              type="submit"
-              disabled={createCommentMutation.isPending}
-              className={`${button()} ${submitStretch}`}
-            >
-              등록
-            </button>
+        ) : canComment ? (
+          <form className={formColumn} onSubmit={handleAddComment}>
+            {isLoggedOut && (
+              <div className={formRow}>
+                <input
+                  className={inlineInput}
+                  aria-label="닉네임"
+                  placeholder="닉네임"
+                  maxLength={50}
+                  value={guestNick}
+                  onChange={(e) => setGuestNick(e.target.value)}
+                />
+                <input
+                  className={inlineInput}
+                  type="password"
+                  aria-label="댓글 비밀번호"
+                  placeholder="비밀번호 (4자 이상, 수정·삭제에 씁니다)"
+                  value={guestPw}
+                  onChange={(e) => setGuestPw(e.target.value)}
+                />
+              </div>
+            )}
+            <div className={formRow}>
+              <input
+                className={inlineInput}
+                aria-label="댓글 내용"
+                placeholder="댓글을 입력하세요"
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+              />
+              <button
+                type="submit"
+                disabled={createCommentMutation.isPending}
+                className={`${button()} ${submitStretch}`}
+              >
+                등록
+              </button>
+            </div>
           </form>
-        ) : isLoggedOut ? (
-          <p role="status" className={notice}>
-            댓글과 답글은 로그인 후 이용할 수 있습니다. <Link to="/login">로그인</Link>
-          </p>
         ) : null}
       </section>
     </div>

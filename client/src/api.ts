@@ -88,11 +88,24 @@ export const getComments = (
     total: Number(res.headers["x-total-count"] ?? 0),
   }));
 
-export const createComment = (comment: { postId: string | number; content: string; parentId?: number }): Promise<Comment> =>
-  api.post<Comment>("/comments", comment).then((res) => res.data);
+// 로그인하지 않은 상태면 nickname과 password가 필요하다 (비회원 댓글, docs/10 3-11절)
+export const createComment = (comment: {
+  postId: string | number;
+  content: string;
+  parentId?: number;
+  nickname?: string;
+  password?: string;
+}): Promise<Comment> => api.post<Comment>("/comments", comment).then((res) => res.data);
 
-export const deleteComment = (commentId: number): Promise<void> =>
-  api.delete(`/comments/${commentId}`).then(() => undefined);
+// 비회원 댓글 수정은 password로, 회원 댓글은 로그인 세션으로 판정한다 (서버 기준)
+export const updateComment = (commentId: number, body: { content: string; password?: string }): Promise<Comment> =>
+  api.put<Comment>(`/comments/${commentId}`, body).then((res) => res.data);
+
+// 비회원 댓글 삭제는 본문의 password로 판정한다. 회원 댓글은 password 없이 보낸다
+export const deleteComment = (commentId: number, password?: string): Promise<void> =>
+  api
+    .delete(`/comments/${commentId}`, { data: password === undefined ? undefined : { password } })
+    .then(() => undefined);
 
 // ───────── 인증 ─────────
 

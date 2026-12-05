@@ -55,7 +55,7 @@ export async function findComments(
     f.postId ? eq(comments.postId, f.postId) : undefined,
     deletedCond(f.status, comments.deletedAt),
   ];
-  return db
+  const rows = await db
     .select({
       id: comments.id,
       postId: comments.postId,
@@ -64,6 +64,10 @@ export async function findComments(
       deletedAt: comments.deletedAt,
       authorUsername: users.username,
       authorId: comments.userId,
+      guestNickname: comments.guestNickname,
+      guestIpMasked: comments.guestIpMasked,
+      // 해시 값은 읽지 않고 여부만 본다 (docs/10 3-11절)
+      isGuest: sql<number>`(${comments.guestPasswordHash} IS NOT NULL)`,
     })
     .from(comments)
     .leftJoin(users, eq(comments.userId, users.id))
@@ -71,6 +75,7 @@ export async function findComments(
     .orderBy(asc(comments.id))
     .limit(limit)
     .offset(offset);
+  return rows.map((r) => ({ ...r, isGuest: Number(r.isGuest) > 0 }));
 }
 
 export async function countComments(f: { postId?: number; status: DeleteFilter }): Promise<number> {

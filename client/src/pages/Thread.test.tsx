@@ -103,17 +103,18 @@ test("답글을 등록하면 부모 댓글 id가 parentId로 전달된다", asyn
   );
 });
 
-test("비로그인 상태에서는 댓글 입력창, 답글·삭제 버튼을 숨기고 로그인 안내를 보여 준다", async () => {
+// 비회원 댓글 허용 (docs/10 3-11절): 비로그인도 닉네임·비밀번호로 댓글과 답글을 쓸 수 있다. 회원 댓글의 삭제와 글 수정·삭제는 숨긴다
+test("비로그인 상태에서는 닉네임·비밀번호 입력란과 답글 버튼을 보이고, 회원 댓글의 삭제·글 수정·삭제 버튼은 숨긴다", async () => {
   mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
   render(<App />);
   await screen.findByText("원댓글");
-  expect(screen.queryByRole("textbox", { name: "댓글 내용" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "답글" })).toBeNull();
-  // 댓글 삭제 버튼과 함께 글 수정·삭제 버튼도 숨겨진다
+  expect(screen.getByRole("textbox", { name: "닉네임" })).toBeInTheDocument();
+  expect(screen.getByLabelText("댓글 비밀번호")).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "댓글 내용" })).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "답글" }).length).toBeGreaterThan(0);
+  // 회원 댓글의 삭제 버튼과 글 수정·삭제 버튼은 숨겨진다
   expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
   expect(screen.queryByRole("button", { name: "수정" })).toBeNull();
-  expect(screen.getByText(/댓글과 답글은 로그인 후 이용할 수 있습니다/)).toBeInTheDocument();
-  expect(within(screen.getByRole("main")).getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
   // 댓글 내용 자체는 그대로 보인다
   expect(screen.getByText("대댓글")).toBeInTheDocument();
 });

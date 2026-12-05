@@ -9,9 +9,10 @@ import {
   getComments,
   getPost,
   getPostsPage,
+  updateComment,
   updatePost,
 } from "../api";
-import type { Comment, GuestPostInput, PostInput, PostPasswordInput } from "../types";
+import type { Comment, GuestCommentInput, GuestPostInput, PostInput, PostPasswordInput } from "../types";
 import { COMMENT_FETCH_LIMIT, PAGE_SIZE } from "../utils/pagination";
 
 // 캐시 키. 목록은 postKeys.lists()로 한 번에 무효화한다
@@ -100,20 +101,38 @@ export function useDeletePost(postId: string) {
 }
 
 // parentId를 주면 그 댓글의 대댓글로 등록한다 (서버가 깊이와 부모 상태를 검사한다)
+// nickname과 password를 주면 비회원 댓글로 작성한다 (docs/10 3-11절)
 export function useCreateComment(postId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ content, parentId }: { content: string; parentId?: number }) =>
-      createComment({ postId, content, parentId }),
+    mutationFn: ({
+      content,
+      parentId,
+      nickname,
+      password,
+    }: { content: string; parentId?: number } & Partial<GuestCommentInput>) =>
+      createComment({ postId, content, parentId, nickname, password }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.commentsOf(postId) }),
+  });
+}
+
+// 비회원 댓글 수정 (password 필요). 회원 댓글은 password 없이 보낸다
+export function useUpdateComment(postId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ commentId, content, password }: { commentId: number; content: string; password?: string }) =>
+      updateComment(commentId, { content, password }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.commentsOf(postId) }),
   });
 }
 
 // 댓글은 서버에서 소프트 삭제되므로 목록을 다시 받아 "삭제된 댓글"로 표시한다
+// 비회원 댓글은 password를 함께 보낸다. 회원 댓글은 commentId만 보낸다
 export function useDeleteComment(postId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (commentId: number) => deleteComment(commentId),
+    mutationFn: ({ commentId, password }: { commentId: number; password?: string }) =>
+      password === undefined ? deleteComment(commentId) : deleteComment(commentId, password),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.commentsOf(postId) }),
   });
 }

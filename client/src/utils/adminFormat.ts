@@ -44,7 +44,14 @@ export const ACTOR_LABEL: Record<"USER" | "CLI" | "SYSTEM", string> = { USER: "�
 // 서버 DB 시각(YYYY-MM-DD HH:MM:SS)을 분 단위로 줄여 보인다. 시간대 변환은 하지 않는다 (서버 기준 시각 그대로).
 // 관리자 글 목록의 작성자 표시. 비회원 글은 닉네임(없으면 "비회원")과 부분 IP를 붙인다. IP가 없으면(삭제된 글 등) 붙이지 않는다.
 // 작성자 연결이 없는 글: 비회원이 아니면 기존 글이므로 "탈퇴한 회원"으로 둔다 (알려진 한계는 TODO 참고).
-export function postAuthorLabel(post: Pick<AdminPost, "authorUsername" | "isGuest" | "guestNickname" | "guestIpMasked">): string {
+// 글과 댓글 모두 같은 규칙을 쓴다 (댓글은 isGuest 등이 옵션이다).
+export function postAuthorLabel(
+  post: Pick<AdminPost, "authorUsername"> & {
+    isGuest?: boolean;
+    guestNickname?: string | null;
+    guestIpMasked?: string | null;
+  },
+): string {
   if (post.isGuest) {
     const name = post.guestNickname ? `${post.guestNickname} (비회원)` : "비회원";
     return post.guestIpMasked ? `${name} · ${post.guestIpMasked}` : name;

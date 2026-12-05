@@ -242,6 +242,13 @@ export const comments = mysqlTable(
     userId: int("user_id"),
     // 대댓글의 부모 댓글 (4C-3). NULL이면 최상위 댓글. 깊이는 2단계로 제한하며 서비스에서 검사한다 (docs/10 3-9절)
     parentId: int("parent_id"),
+    // 비회원 댓글 (docs/10 3-11절). 회원 댓글에는 모두 NULL이다
+    guestNickname: varchar("guest_nickname", { length: 50 }),
+    guestPasswordHash: varchar("guest_password_hash", { length: 255 }),
+    // 원본 IP가 아닌 HMAC 값 (판정·도배 방지용, 응답에 노출하지 않음)
+    guestIpHmac: char("guest_ip_hmac", { length: 64 }),
+    // 부분 IP (관리자 댓글 화면에서만 읽는다, docs/10 3-11절)
+    guestIpMasked: varchar("guest_ip_masked", { length: 45 }),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -249,6 +256,8 @@ export const comments = mysqlTable(
   },
   // FK가 같은 이름의 인덱스를 자동 생성하므로 별도 index를 두지 않는다 (기존 DB와 동일).
   (t) => [
+    // 회원 댓글과 비밀번호 해시는 함께 있을 수 없다
+    check("chk_comments_author", sql`(user_id IS NULL OR guest_password_hash IS NULL)`),
     foreignKey({
       name: "fk_comments_post",
       columns: [t.postId],

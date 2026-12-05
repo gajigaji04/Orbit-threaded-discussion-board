@@ -1,12 +1,17 @@
 // 댓글 업무 규칙. 삭제된 게시글에는 새 댓글을 달 수 없고, 삭제된 댓글은 수정·재삭제할 수 없다.
+// 비회원 댓글 (docs/10 3-11절): 닉네임과 비밀번호로 작성하고, 수정·삭제는 작성 때의 비밀번호로 판정한다.
+import bcrypt from "bcryptjs";
 import * as Comment from "../models/Comment";
 import { db } from "../db/client";
 import type { Pagination } from "../schemas/pagination";
 import { AppError } from "../utils/AppError";
 import { Actor, assertCanModify } from "./ownership";
-import { withAuthor, withAuthors, type AuthorFields } from "./authorView";
+import { withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
 
 type CommentWithAuthor = Comment.Comment & AuthorFields;
+
+// 비회원 댓글에만 닉네임을 붙인다 (회원 댓글은 작성자 정보에서 표시한다)
+const guestOf: GuestOf<Comment.CommentRow> = (row) => (row.isGuest ? { nickname: row.guestNickname } : null);
 
 export async function list(
   { postId, ...page }: Pagination & { postId?: unknown },
@@ -15,13 +20,13 @@ export async function list(
     Comment.findPage({ postId, ...page }),
     Comment.countAll(postId),
   ]);
-  return { items: await withAuthors(rows, Comment.toResponse), total };
+  return { items: await withAuthors(rows, Comment.toResponse, guestOf), total };
 }
 
 export async function getById(id: number | string): Promise<CommentWithAuthor> {
   const row = await Comment.findRow(id);
   if (!row) throw new AppError(404, "Comment not found");
-  return withAuthor(row, Comment.toResponse);
+  return withAuthor(row, Comment.toResponse, guestOf);
 }
 
 // 대댓글 규칙 (docs/10 3-9절, docs/04 댓글 섹션). 순서:
@@ -29,11 +34,12 @@ export async function getById(id: number | string): Promise<CommentWithAuthor> {
 // → 부모가 대댓글(깊이 2) 400 REPLY_DEPTH_EXCEEDED → 삭제된 부모 409 PARENT_DELETED
 // 오류 코드명은 docs/10 14번 미결 항목의 구현 기본값이다.
 // 동시성 (docs/10 2-9-8절): 글 행을 먼저 잠그고, 대댓글이면 부모 댓글 행을 잠근 뒤 검증과 INSERT를 한 트랜잭션에서 한다.
-// 삭제 요청(글·댓글 소프트 삭제)은 같은 행을 UPDATE로 잠그므로, 검증 시점과 INSERT 사이에 삭제가 끼어들 수 없다.
 // 잠금 순서는 항상 글 → 댓글이므로 역순 교착이 생기지 않는다.
-export async function create(
-  input: { postId: number | string; content: string; parentId?: number | string | null },
-  actor: Actor,
+type NewComment = { postId: number | string; content: string; parentId?: number | string | null };
+
+async function writeComment(
+  input: NewComment,
+  author: { userId: number | null; guest: Comment.GuestCommentValues | null },
 ): Promise<CommentWithAuthor> {
   const row = await db.transaction(async (tx) => {
     const post = await Comment.lockPostRow(tx, input.postId);
@@ -51,29 +57,69 @@ export async function create(
       }
       if (parent.deletedAt !== null) throw new AppError(409, "Parent comment is deleted", "PARENT_DELETED");
     }
-    return Comment.create({ postId: post.id, content: input.content, userId: actor.userId, parentId }, tx);
+    return Comment.create({ postId: post.id, content: input.content, parentId, ...author }, tx);
   });
   if (!row) throw new AppError(500, "Comment creation failed");
-  return withAuthor(row, Comment.toResponse);
+  return withAuthor(row, Comment.toResponse, guestOf);
 }
 
-// 순서: 없음 404 → 작성자 아님 403 → 삭제된 댓글 409 COMMENT_DELETED
-export async function update(id: number | string, input: { content: string }, actor: Actor): Promise<CommentWithAuthor> {
+// 회원 댓글 작성 (로그인 상태)
+export function create(input: NewComment, actor: Actor): Promise<CommentWithAuthor> {
+  return writeComment(input, { userId: actor.userId, guest: null });
+}
+
+// 비회원 댓글 작성. 비밀번호는 bcrypt 해시로만 저장하고, IP는 호출자가 계산한 HMAC과 부분 IP만 받는다.
+export async function createGuest(
+  input: NewComment & { nickname: string; password: string },
+  ip: { hmac: string; masked: string | null },
+): Promise<CommentWithAuthor> {
+  const passwordHash = await bcrypt.hash(input.password, 10);
+  return writeComment(input, {
+    userId: null,
+    guest: { nickname: input.nickname.trim(), passwordHash, ipHmac: ip.hmac, ipMasked: ip.masked },
+  });
+}
+
+// 수정·삭제 권한 (docs/10 3-11절)
+// - 비회원 댓글: 작성 때의 비밀번호가 맞아야 한다. 로그인 여부와 관계없이 비밀번호로 판정한다.
+// - 회원 댓글: 기존 규칙 (로그인 필요, 작성자 본인)
+async function assertChangeAllowed(row: Comment.CommentRow, actor: Actor | null, password: string | undefined): Promise<void> {
+  if (row.isGuest) {
+    if (password === undefined || password === "") {
+      throw new AppError(400, "password is required", "PASSWORD_REQUIRED");
+    }
+    const hash = await Comment.findGuestPasswordHash(row.id);
+    if (!hash || !(await bcrypt.compare(password, hash))) {
+      throw new AppError(403, "Invalid password", "INVALID_PASSWORD");
+    }
+    return;
+  }
+  if (!actor) throw new AppError(401, "Authentication required", "AUTH_REQUIRED");
+  assertCanModify(row.userId, actor);
+}
+
+// 순서: 없음 404 → 권한 (비밀번호 또는 작성자) → 삭제된 댓글 409 COMMENT_DELETED
+export async function update(
+  id: number | string,
+  input: { content: string },
+  actor: Actor | null,
+  password?: string,
+): Promise<CommentWithAuthor> {
   const row = await Comment.findRow(id);
   if (!row) throw new AppError(404, "Comment not found");
-  assertCanModify(row.userId, actor);
+  await assertChangeAllowed(row, actor, password);
   if (row.deletedAt !== null) throw new AppError(409, "Comment is deleted", "COMMENT_DELETED");
   await Comment.update(id, input);
   const updated = await Comment.findRow(id);
   if (!updated) throw new AppError(404, "Comment not found");
-  return withAuthor(updated, Comment.toResponse);
+  return withAuthor(updated, Comment.toResponse, guestOf);
 }
 
-// 소프트 삭제. 이미 삭제된 댓글은 404 COMMENT_DELETED (docs/13 D8)
-export async function remove(id: number | string, actor: Actor): Promise<void> {
+// 소프트 삭제. 이미 삭제된 댓글은 404 COMMENT_DELETED (docs/13 D8). 비회원 댓글은 해시와 IP 값도 지운다 (Comment.softRemove)
+export async function remove(id: number | string, actor: Actor | null, password?: string): Promise<void> {
   const row = await Comment.findRow(id);
   if (!row) throw new AppError(404, "Comment not found");
-  assertCanModify(row.userId, actor);
+  await assertChangeAllowed(row, actor, password);
   if (row.deletedAt !== null) throw new AppError(404, "Comment already deleted", "COMMENT_DELETED");
   await Comment.softRemove(id);
 }

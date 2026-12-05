@@ -13,6 +13,7 @@ vi.mock("../api", () => ({
   deleteComment: vi.fn(),
   deletePost: vi.fn(),
   updatePost: vi.fn(),
+  updateComment: vi.fn(),
 }));
 
 const mocked = vi.mocked(api);
@@ -488,4 +489,107 @@ test("활성 관리자에게는 글 수정·삭제 버튼을 보여 준다", asy
 
   expect(await screen.findByRole("button", { name: "수정" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();
+});
+
+// ───────── 비회원 댓글 (docs/10 3-11절) ─────────
+
+const guestComment: Comment = {
+  id: 11,
+  postId: 1,
+  content: "손님 댓글",
+  createdAt: "2026-12-01T11:05:00",
+  author: null,
+  authorStatus: "GUEST",
+  guestNickname: "손님",
+};
+
+// 비로그인 상태 (fetchMe가 401이면 auth.data가 null이 된다)
+function asLoggedOut() {
+  mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
+}
+
+test("비로그인 상태에서 닉네임과 비밀번호를 적어 댓글을 쓰면 비회원 댓글로 보낸다", async () => {
+  asLoggedOut();
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+  mocked.createComment.mockResolvedValue({ id: 20, postId: 1, content: "안녕하세요", createdAt: "2026-12-05T10:00:00" });
+
+  renderPage();
+  await screen.findByRole("heading", { name: "댓글 0" });
+  fireEvent.change(screen.getByRole("textbox", { name: "닉네임" }), { target: { value: "손님" } });
+  fireEvent.change(screen.getByLabelText("댓글 비밀번호"), { target: { value: "1234" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "댓글 내용" }), { target: { value: "안녕하세요" } });
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+
+  await waitFor(() =>
+    expect(mocked.createComment).toHaveBeenCalledWith(
+      expect.objectContaining({ postId: "1", content: "안녕하세요", nickname: "손님", password: "1234" }),
+    ),
+  );
+});
+
+test("비회원 댓글은 비밀번호가 4자 미만이면 요청을 보내지 않고 안내한다", async () => {
+  asLoggedOut();
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+
+  renderPage();
+  await screen.findByRole("heading", { name: "댓글 0" });
+  fireEvent.change(screen.getByRole("textbox", { name: "닉네임" }), { target: { value: "손님" } });
+  fireEvent.change(screen.getByLabelText("댓글 비밀번호"), { target: { value: "123" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "댓글 내용" }), { target: { value: "내용" } });
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("비밀번호는 4자 이상 입력하세요.");
+  expect(mocked.createComment).not.toHaveBeenCalled();
+});
+
+test("비회원 댓글은 쓴 비밀번호로 수정한다 (본문에 password를 담아 보낸다)", async () => {
+  asLoggedOut();
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [guestComment], total: 1 });
+  mocked.updateComment.mockResolvedValue({ ...guestComment, content: "고친 내용" });
+
+  renderPage();
+  await screen.findByText("손님 댓글");
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  const editInput = screen.getByLabelText("댓글 수정 내용");
+  fireEvent.change(editInput, { target: { value: "고친 내용" } });
+  const form = editInput.closest("form") as HTMLFormElement;
+  fireEvent.change(form.querySelector('input[type="password"]') as HTMLInputElement, { target: { value: "1234" } });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  await waitFor(() => expect(api.updateComment).toHaveBeenCalledWith(11, { content: "고친 내용", password: "1234" }));
+});
+
+test("비회원 댓글은 비밀번호를 입력해 삭제한다 (password를 함께 보낸다)", async () => {
+  asLoggedOut();
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [guestComment], total: 1 });
+  mocked.deleteComment.mockResolvedValue(undefined);
+
+  renderPage();
+  await screen.findByText("손님 댓글");
+  fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+  const form = screen.getByRole("button", { name: "삭제 확인" }).closest("form") as HTMLFormElement;
+  fireEvent.change(form.querySelector('input[type="password"]') as HTMLInputElement, { target: { value: "1234" } });
+  fireEvent.click(screen.getByRole("button", { name: "삭제 확인" }));
+
+  await waitFor(() => expect(mocked.deleteComment).toHaveBeenCalledWith(11, "1234"));
+});
+
+test("정지된 로그인 회원에게는 댓글 입력란과 비회원 댓글의 수정·삭제 버튼을 보여 주지 않는다", async () => {
+  mocked.fetchMe.mockResolvedValue({
+    user: { id: 1, username: "tester", email: "a@example.com", role: "USER", status: "SUSPENDED" },
+    csrfToken: "csrf",
+    adminTerm: { adminExpiresAt: null, remainingDays: null, pendingNomination: null },
+  });
+  mocked.getPost.mockResolvedValue(basePost);
+  mocked.getComments.mockResolvedValue({ items: [guestComment], total: 1 });
+
+  renderPage();
+  await screen.findByText("손님 댓글");
+  expect(screen.queryByRole("textbox", { name: "댓글 내용" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "수정" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
 });

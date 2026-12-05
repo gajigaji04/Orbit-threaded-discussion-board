@@ -179,7 +179,7 @@ export default function ContentPage() {
             deletedAt: c.deletedAt,
             heading: `댓글 #${c.id} (게시글 #${c.postId})`,
             body: c.content,
-            meta: `${c.authorUsername ?? "탈퇴한 회원"} · ${shortDateTime(c.createdAt)}`,
+            meta: `${postAuthorLabel(c)} · ${shortDateTime(c.createdAt)}`,
           }))}
           isTarget={(id) => target?.kind === "comments" && target.id === id}
           onStart={(id) => {

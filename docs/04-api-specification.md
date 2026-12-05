@@ -241,26 +241,36 @@
 
 ## 댓글 (Comments)
 
-### POST /api/comments — 댓글 작성 (로그인 필요)
+### POST /api/comments — 댓글 작성 (로그인 회원 또는 비회원)
 
-요청:
+로그인한 요청은 회원 댓글로 저장한다. 로그인하지 않은 요청은 비회원 댓글이며 `nickname`과 `password`가 필요하다 (docs/10 3-11절, 2026-12-05).
+
+요청 (회원):
 ```json
-{ "postId": 1, "content": "댓글 내용" }
+{ "postId": 1, "content": "댓글 내용", "parentId": null }
+```
+
+요청 (비회원):
+```json
+{ "postId": 1, "content": "댓글 내용", "nickname": "손님", "password": "1234", "parentId": null }
 ```
 
 | 결과 | 조건 |
 | --- | --- |
-| 201 | 생성된 Comment 반환 |
-| 400 | `postId` 또는 `content` 누락, `content`가 문자열이 아님 |
-| 401 / 403 | 로그인 필요 / 정지 계정 / CSRF 실패 |
+| 201 | 생성된 Comment 반환 (비밀번호와 IP 값은 응답에 없음) |
+| 400 | `postId` 또는 `content` 누락, `content`가 문자열이 아님. 비회원: `nickname` 누락·공백만 (`NICKNAME_REQUIRED`), 비밀번호 누락 (`PASSWORD_REQUIRED`), 4자 미만 또는 72바이트 초과 (`PASSWORD_INVALID`) |
+| 401 | 비회원 요청이 아님. 로그인 상태가 아니면 비회원 경로를 탄다 (401 없음) |
+| 403 | 정지 계정 (로그인 상태에서는 비회원 경로를 타지 않음). CSRF 실패 |
 | 404 | `Post not found` (해당 게시글 없음) |
 | 409 | 삭제된 게시글 (`POST_DELETED`) |
+| 429 | 비회원 도배 제한 (1분 3회, 댓글 전용 카운터, `GUEST_WRITE_RATE_LIMITED`, `Retry-After`) |
 
 ### GET /api/comments?postId=1 — 댓글 목록 (공개)
 
 - `postId`를 주면 해당 게시글의 댓글만 조회
 - `postId`가 없으면 전체 댓글 조회
 - 삭제된 댓글도 포함된다 (`content: null`, `isDeleted: true`)
+- 비회원 댓글은 `author: null`, `authorStatus: "GUEST"`, `guestNickname`으로 표시한다. 비밀번호, 해시, IP 값은 포함하지 않는다
 - 정렬: `id` 오름차순 (작성순)
 - 페이지네이션: `page`, `limit`. 전체 건수는 `X-Total-Count` 헤더
 
@@ -271,27 +281,37 @@
 | 200 | Comment 반환. 삭제된 댓글이면 `content: null`, `isDeleted: true` |
 | 404 | `Comment not found` |
 
-### PUT /api/comments/:commentId — 댓글 수정 (작성자 본인)
+### PUT /api/comments/:commentId — 댓글 수정 (회원 댓글: 작성자 본인 / 비회원 댓글: 작성 때 비밀번호)
 
-요청:
+요청 (회원 댓글):
 ```json
 { "content": "수정된 댓글" }
+```
+
+요청 (비회원 댓글, docs/10 3-11절):
+```json
+{ "content": "수정된 댓글", "password": "1234" }
 ```
 
 | 결과 | 조건 |
 | --- | --- |
 | 200 | 수정된 Comment 반환 |
-| 400 | `content` 누락 또는 타입 오류 |
-| 401 / 403 | 로그인 필요 / 작성자가 아님 (`NOT_AUTHOR`) / 정지 계정 |
+| 400 | `content` 누락 또는 타입 오류. 비회원 댓글에 `password` 누락 (`PASSWORD_REQUIRED`) |
+| 401 / 403 | 회원 댓글을 로그인 없이 수정 (401) / 작성자가 아님 (`NOT_AUTHOR`) / 비회원 댓글의 비밀번호 불일치 (403 `INVALID_PASSWORD`) / 정지 계정 |
 | 404 | `Comment not found` |
 | 409 | 삭제된 댓글 (`COMMENT_DELETED`) |
 
-### DELETE /api/comments/:commentId — 댓글 삭제 (작성자 본인, 소프트 삭제)
+> 비회원 댓글은 로그인 여부와 관계없이 `password`로만 판정한다. 회원 댓글에 `password`를 보내도 비회원 댓글이 되지 않는다.
+
+### DELETE /api/comments/:commentId — 댓글 삭제 (회원 댓글: 작성자 본인 / 비회원 댓글: 비밀번호, 소프트 삭제)
+
+비회원 댓글은 본문에 `{ "password": "1234" }`를 보낸다.
 
 | 결과 | 응답 |
 | --- | --- |
-| 200 | `{ "message": "Comment deleted successfully" }` |
-| 401 / 403 | 로그인 필요 / 작성자가 아님 / 정지 계정 |
+| 200 | `{ "message": "Comment deleted successfully" }`. 비회원 댓글이면 해시와 IP 값은 지우고 닉네임은 남긴다 |
+| 400 | 비회원 댓글에 `password` 누락 (`PASSWORD_REQUIRED`) |
+| 401 / 403 | 회원 댓글을 로그인 없이 삭제 (401) / 작성자가 아님 / 비회원 댓글 비밀번호 불일치 (`INVALID_PASSWORD`) / 정지 계정 |
 | 404 | `{ "error": "Comment not found" }` |
 | 404 | `{ "error": "Comment already deleted", "code": "COMMENT_DELETED" }` (이미 삭제됨) |
 
@@ -398,7 +418,7 @@
 | --- | --- | --- |
 | GET `/api/admin/posts` | 쿼리 `status`(`ALL`·`ACTIVE`·`DELETED`), `q`, `page`, `limit` | `{ items, total }`. 삭제된 글도 본문을 보여 준다. 비회원 글 항목은 `isGuest: true`, `guestNickname`, `guestIpMasked`(부분 IP, 예: `203.0.*.*`)를 추가로 준다. 이 값은 관리자 응답에만 있다 (docs/10 3-10절) |
 | POST `/api/admin/posts/:id/delete` | `{ reason }` | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`) |
-| GET `/api/admin/comments` | 쿼리 `status`, `postId`, `page`, `limit` | `{ items, total }` |
+| GET `/api/admin/comments` | 쿼리 `status`, `postId`, `page`, `limit` | `{ items, total }`. 항목에 `isGuest`, `guestNickname`, `guestIpMasked`(부분 IP, 관리자 전용)를 포함한다 |
 | POST `/api/admin/comments/:id/delete` | `{ reason }` | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`) |
 
 - 관리자 화면에서는 소프트 삭제만 한다. 물리 삭제 경로는 없다.
