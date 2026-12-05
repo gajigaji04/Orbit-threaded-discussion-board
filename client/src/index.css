@@ -3,25 +3,27 @@
 @import url("https://cdn.jsdelivr.net/npm/galmuri@2/dist/galmuri.css");
 @import "tailwindcss";
 
-/* 디자인 토큰 (Retro Web). 따뜻한 아이보리 바탕, 네이비·블루·퍼플 포인트, 얇은 구분선과 점선.
+/* 디자인 토큰 (Retro Web, 2026-12-05 팔레트 교체). 종이색 바탕, 잉크색 글자, 블루 링크, 얇은 구분선과 점선.
    색은 여기 토큰만 쓴다. 화면별로 색 값을 새로 만들지 않는다. */
 @theme static {
   /* 종이 · 잉크 */
-  --color-paper: #faf6ee;
-  --color-paper-deep: #f1e8d7;
-  --color-paper-light: #fffdf8;
-  --color-ink: #3b2c22;
-  --color-ink-soft: #5c4a3d;
-  --color-ink-faint: #75645a;
-  --color-rule: #dcc9a8;
-  --color-rule-soft: #ecdfc8;
+  --color-paper: #f3ebdd;
+  --color-paper-deep: #e9dfcb;
+  --color-paper-light: #faf6ee;
+  --color-ink: #302d28;
+  --color-ink-soft: #5a4d42;
+  --color-ink-faint: #6b5f55;
+  --color-rule: #e5dccb;
+  --color-rule-soft: #ede5d6;
+  --color-field-border: #8a7a66;
 
-  /* 포인트: 올리브(메뉴·주 버튼·활성 밑줄), 청록(하이퍼링크), 방문한 링크는 짙은 청록 */
-  --color-brand: #7a5230;
-  --color-brand-deep: #5c3c22;
-  --color-link: #6b4a2f;
-  --color-link-visited: #4f3620;
-  --color-mark: #f3e9d6;
+  /* 포인트: 잉크색(주 버튼·활성 밑줄·제목 강조), 블루 링크(본문 링크 #3E6E9C, 대비 4.5:1 이상), 방문한 링크는 짙은 블루 */
+  --color-brand: #302d28;
+  --color-brand-deep: #1f1c19;
+  --color-link: #3e6e9c;
+  --color-link-visited: #355f89;
+  --color-link-blue: #527da8;
+  --color-mark: #e6dcc9;
 
   /* 위험 동작 전용 (삭제). 포인트 색과 섞이지 않도록 붉은 계열을 따로 둔다 */
   --color-accent: #9b2d2d;
