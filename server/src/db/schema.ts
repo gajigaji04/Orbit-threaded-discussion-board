@@ -126,6 +126,13 @@ export const posts = mysqlTable(
     title: varchar("title", { length: 200 }).notNull(),
     content: text("content").notNull(),
     userId: int("user_id"),
+    // 비회원 글쓰기 (docs/10 3-10절). 회원 글에는 모두 NULL이다
+    guestNickname: varchar("guest_nickname", { length: 50 }),
+    guestPasswordHash: varchar("guest_password_hash", { length: 255 }),
+    // 원본 IP가 아닌 HMAC 값 (악용 글 식별용, 응답에 노출하지 않음)
+    guestIpHmac: char("guest_ip_hmac", { length: 64 }),
+    // 부분 IP (예: 203.0.*.*). 관리자 콘텐츠 화면에서만 읽는다. 원본 IP는 저장하지 않는다 (docs/10 3-10절)
+    guestIpMasked: varchar("guest_ip_masked", { length: 45 }),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -138,6 +145,8 @@ export const posts = mysqlTable(
   (t) => [
     index("idx_posts_deleted_at_id").on(t.deletedAt, t.id),
     index("idx_posts_user_id").on(t.userId),
+    // 회원 글과 비밀번호 해시는 함께 있을 수 없다
+    check("chk_posts_author", sql`(user_id IS NULL OR guest_password_hash IS NULL)`),
   ],
 );
 
