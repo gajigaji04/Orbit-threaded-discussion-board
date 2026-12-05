@@ -20,3 +20,9 @@ export function identifierHmac(kind: IdentifierKind, value: string): string {
     .update(PREFIX[kind] + normalizeIdentifier(value))
     .digest("hex");
 }
+
+// 비회원 글쓰기용 IP 식별값 (docs/10 3-10절, 2026-12-05). 원본 IP는 저장하거나 기록하지 않고 이 값만 쓴다.
+// 같은 키를 쓰되 접두사를 달리해, 이메일·아이디 해시와 값이 섞이지 않게 한다.
+export function guestIpHmac(ip: string): string {
+  return crypto.createHmac("sha256", env.IDENTIFIER_HMAC_KEY).update("guest_ip:" + ip.trim()).digest("hex");
+}

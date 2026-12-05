@@ -188,8 +188,10 @@ test("4C 탈퇴: WITHDRAWN 전환, 이메일·아이디·해시 NULL, 세션 무
 test("4C 탈퇴 후 옛 세션은 401, 옛 이메일 로그인은 401 INVALID_CREDENTIALS", async () => {
   const u = await makeUser("wd_session");
   assert.equal((await call("DELETE", `/users/${u.id}`, undefined, u.session)).status, 200);
+  // 계약 변경 (guest 글쓰기): 옛 세션은 비로그인으로 보므로 비회원 작성 규칙을 따른다 (password 누락 → 400). auth.test.js와 같다
   const write = await call("POST", "/posts", { title: "x", content: "c" }, u.session);
-  assert.equal(write.status, 401);
+  assert.equal(write.status, 400);
+  assert.equal(write.body.code, "PASSWORD_REQUIRED");
   const login = await loginAs(u.email, PASSWORD);
   assert.equal(login.status, 401);
   assert.equal(login.body.code, "INVALID_CREDENTIALS");

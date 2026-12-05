@@ -35,3 +35,69 @@ export const updatePostBody = z.object({
   title: titleSchema.optional(),
   content: contentSchema.optional(),
 });
+
+// ---------- 비회원 글쓰기 (docs/10 3-10절) ----------
+
+const PASSWORD_MIN_CHARS = 4;
+// bcrypt는 72바이트까지만 쓰므로 그보다 긴 비밀번호는 받지 않는다 (잘린 채 비교되는 것을 막는다)
+const PASSWORD_MAX_BYTES = 72;
+const NICKNAME_MAX_CHARS = 50;
+
+const passwordIssue = (message: string, code: string) => ({ message, params: { code } });
+
+// 누락 또는 빈 값: 400 PASSWORD_REQUIRED
+const passwordPresence = z
+  .unknown()
+  .refine((v) => v !== undefined && v !== null && v !== "", passwordIssue("password is required", "PASSWORD_REQUIRED"));
+
+// 타입 → 길이 (문자 4자 이상, UTF-8 72바이트 이하). 실패는 400 PASSWORD_INVALID
+const passwordSchema = z
+  .unknown()
+  .refine((v) => typeof v === "string", passwordIssue("password must be a string", "PASSWORD_INVALID"))
+  .refine(
+    (v) => typeof v === "string" && charCount(v) >= PASSWORD_MIN_CHARS,
+    passwordIssue(`password must be ${PASSWORD_MIN_CHARS} characters or more`, "PASSWORD_INVALID"),
+  )
+  .refine(
+    (v) => typeof v === "string" && Buffer.byteLength(v, "utf8") <= PASSWORD_MAX_BYTES,
+    passwordIssue(`password must be ${PASSWORD_MAX_BYTES} bytes or fewer`, "PASSWORD_INVALID"),
+  );
+
+// 닉네임은 선택 입력. 공백만 있으면 없는 것으로 본다 (컨트롤러가 null로 저장)
+const nicknameSchema = z
+  .unknown()
+  .refine(
+    (v) => v === undefined || v === null || typeof v === "string",
+    passwordIssue("nickname must be a string", "NICKNAME_INVALID"),
+  )
+  .refine(
+    (v) => typeof v !== "string" || charCount(v.trim()) <= NICKNAME_MAX_CHARS,
+    passwordIssue(`nickname must be ${NICKNAME_MAX_CHARS} characters or fewer`, "NICKNAME_TOO_LONG"),
+  );
+
+// 비회원 작성 1단계: 필수값 (제목, 본문, 비밀번호)
+export const createGuestPostPresence = z.object({
+  title: presentOrMissing(REQUIRED),
+  content: presentOrMissing(REQUIRED),
+  password: passwordPresence,
+});
+
+// 비회원 작성 2단계: 타입과 길이
+export const createGuestPostBody = z.object({
+  title: titleSchema,
+  content: contentSchema,
+  password: passwordSchema,
+  nickname: nicknameSchema.optional(),
+});
+
+// 수정·삭제의 비밀번호: 값이 있으면 문자열이어야 한다 (일치 여부는 서비스에서 판정)
+const passwordField = z
+  .unknown()
+  .refine(
+    (v) => v === undefined || v === null || typeof v === "string",
+    passwordIssue("password must be a string", "PASSWORD_INVALID"),
+  );
+
+// 수정: 제공한 필드만 검사하고, 비회원 글이면 password가 필요하다 (서비스에서 판정)
+export const updatePostPasswordBody = z.object({ password: passwordField.optional() });
+export const deletePostBody = z.object({ password: passwordField.optional() });

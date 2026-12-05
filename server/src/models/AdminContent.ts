@@ -1,5 +1,6 @@
 // 관리자용 게시글·댓글 조회와 소프트 삭제 (docs/10 2-10절 4번, 8절). 삭제 여부 필터를 지원한다.
 // 작성자는 아이디만 가져온다 (이메일 없음). 탈퇴 회원의 글은 작성자가 null이다.
+// 비회원 글은 닉네임과 부분 IP(guestIpMasked, docs/10 3-10절)를 함께 준다. 이 모듈은 관리자 라우트에서만 쓴다.
 import { and, asc, count, desc, eq, isNotNull, isNull, like, sql, SQL } from "drizzle-orm";
 import { AnyMySqlColumn } from "drizzle-orm/mysql-core";
 import { db } from "../db/client";
@@ -17,7 +18,7 @@ export async function findPosts(
   { limit, offset }: { limit: number; offset: number },
 ) {
   const conds: (SQL | undefined)[] = [deletedCond(f.status, posts.deletedAt), f.q ? like(posts.title, `%${escapeLike(f.q)}%`) : undefined];
-  return db
+  const rows = await db
     .select({
       id: posts.id,
       title: posts.title,
@@ -26,6 +27,10 @@ export async function findPosts(
       deletedAt: posts.deletedAt,
       authorUsername: users.username,
       authorId: posts.userId,
+      guestNickname: posts.guestNickname,
+      guestIpMasked: posts.guestIpMasked,
+      // 해시 값은 읽지 않고 여부만 본다. 삭제된 비회원 글은 해시가 지워지므로 여기서는 false가 된다 (알려진 한계)
+      isGuest: sql<number>`(${posts.guestPasswordHash} IS NOT NULL)`,
     })
     .from(posts)
     .leftJoin(users, eq(posts.userId, users.id))
@@ -33,6 +38,7 @@ export async function findPosts(
     .orderBy(desc(posts.id))
     .limit(limit)
     .offset(offset);
+  return rows.map((r) => ({ ...r, isGuest: Number(r.isGuest) > 0 }));
 }
 
 export async function countPosts(f: { status: DeleteFilter; q?: string }): Promise<number> {
