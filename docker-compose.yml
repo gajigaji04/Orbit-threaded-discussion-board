@@ -1,0 +1,27 @@
+# 개발용 MySQL. 서버는 로컬에서 `npm run dev`로 실행하고 DB만 컨테이너로 띄운다.
+#   docker compose up -d
+# 3306이 이미 사용 중이면 DB_PORT_HOST=3307로 띄우고, .env의 DB_PORT도 3307로 맞춘다.
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: orbit-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-orbit_dev_root}
+      MYSQL_DATABASE: orbit
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "${DB_PORT_HOST:-3306}:3306"
+    volumes:
+      - orbit-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-orbit_dev_root}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  orbit-mysql-data:

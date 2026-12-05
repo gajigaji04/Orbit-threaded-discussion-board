@@ -1,0 +1,55 @@
+import { NextFunction, Request, Response } from "express";
+import { ZodType } from "zod";
+import { AppError } from "../utils/AppError";
+import { paginationQuery, toPagination } from "../schemas/pagination";
+
+// Zod issue에 실어 둔 오류 코드 (refine의 params.code). 없으면 undefined.
+function issueCode(issue: unknown): string | undefined {
+  return (issue as { params?: { code?: string } }).params?.code;
+}
+
+// 검증 단계를 순서대로 적용한다. 첫 번째 실패의 메시지를 400으로 반환한다.
+// 새로 추가한 오류는 issue.params.code를 함께 반환한다 (기존 오류 응답은 { error }만 유지).
+// req.body는 바꾸지 않는다 (Zod의 출력은 필드를 제거할 수 있으므로, 컨트롤러는 원본 값을 쓴다).
+export function validateBody(...stages: ZodType[]) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const body = req.body ?? {};
+    for (const stage of stages) {
+      const result = stage.safeParse(body);
+      if (!result.success) {
+        const issue = result.error.issues[0];
+        const code = issueCode(issue);
+        res.status(400).json(code ? { error: issue.message, code } : { error: issue.message });
+        return;
+      }
+    }
+    next();
+  };
+}
+
+// GET /api/posts?authorId= : 작성자 필터. 있으면 양의 정수여야 한다 (잘못된 값은 400 INVALID_AUTHOR_ID)
+export function validateAuthorFilter(req: Request, res: Response, next: NextFunction): void {
+  const value = req.query.authorId;
+  if (value === undefined) {
+    next();
+    return;
+  }
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
+    next(new AppError(400, "authorId must be a positive integer", "INVALID_AUTHOR_ID"));
+    return;
+  }
+  res.locals.authorId = Number(value);
+  next();
+}
+
+// 목록 쿼리(page, limit)를 검증하고 res.locals.pagination에 계산 결과를 넣는다
+export function validatePagination(req: Request, res: Response, next: NextFunction): void {
+  const result = paginationQuery.safeParse(req.query);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    next(new AppError(400, issue.message, issueCode(issue)));
+    return;
+  }
+  res.locals.pagination = toPagination(req.query);
+  next();
+}

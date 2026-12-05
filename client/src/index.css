@@ -1,116 +1,142 @@
-/* src/index.css — 전역 토큰 · 타이포그래피 · 기본 요소 */
+/* 전역 진입점: 외부 서체 → Tailwind → 디자인 토큰 → 요소 기본 스타일 */
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap");
 @import url("https://cdn.jsdelivr.net/npm/galmuri@2/dist/galmuri.css");
+@import "tailwindcss";
 
-:root {
+/* 디자인 토큰 (Retro Web). 따뜻한 아이보리 바탕, 네이비·블루·퍼플 포인트, 얇은 구분선과 점선.
+   색은 여기 토큰만 쓴다. 화면별로 색 값을 새로 만들지 않는다. */
+@theme static {
   /* 종이 · 잉크 */
-  --paper: #f7f2e4;
-  --paper-deep: #efe7d2;
-  --paper-light: #fffcf3;
-  --ink: #221f1a;
-  --ink-soft: #5c5548;
-  --ink-faint: #8b8372;
-  --rule: #cdc2a7;
-  --rule-soft: #e2d9c2;
+  --color-paper: #faf6ee;
+  --color-paper-deep: #f1e8d7;
+  --color-paper-light: #fffdf8;
+  --color-ink: #3b2c22;
+  --color-ink-soft: #5c4a3d;
+  --color-ink-faint: #75645a;
+  --color-rule: #dcc9a8;
+  --color-rule-soft: #ecdfc8;
 
-  /* 옛 하이퍼링크 색 */
-  --link: #2337a0;
-  --link-visited: #6a2c80;
-  --accent: #b2432a;
-  --mark: #fbefb0;
+  /* 포인트: 올리브(메뉴·주 버튼·활성 밑줄), 청록(하이퍼링크), 방문한 링크는 짙은 청록 */
+  --color-brand: #7a5230;
+  --color-brand-deep: #5c3c22;
+  --color-link: #6b4a2f;
+  --color-link-visited: #4f3620;
+  --color-mark: #f3e9d6;
+
+  /* 위험 동작 전용 (삭제). 포인트 색과 섞이지 않도록 붉은 계열을 따로 둔다 */
+  --color-accent: #9b2d2d;
 
   /* 서체 */
-  --font-body: "IBM Plex Sans KR", -apple-system, BlinkMacSystemFont,
-    "Segoe UI", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
   --font-head: "Noto Serif KR", "Batang", Georgia, serif;
   --font-pixel: "Galmuri11", "DungGeunMo", "Courier New", monospace;
   --font-mono: "GalmuriMono11", Consolas, "Courier New", monospace;
 
-  /* 치수 · 움직임 */
-  --header-h: 56px;
-  --sidebar-w: 200px;
-  --measure: 760px;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --fast: 140ms;
-  --slow: 240ms;
+  /* 움직임 */
+  --ease-std: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-fast: 140ms;
+  --duration-slow: 240ms;
+
+  --animate-page-in: page-in var(--duration-slow) var(--ease-std);
+  --animate-header-cursor: header-cursor 1s steps(1) 3 forwards;
+  --animate-loading-dots: loading-dots 1.2s steps(1) infinite;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  /* 헤더 픽셀 커서: 몇 번 깜빡인 뒤 멈춤 */
+  @keyframes header-cursor {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* 불러오는 중: 픽셀 점 세 개가 차례로 깜빡임 */
+  @keyframes loading-dots {
+    33% {
+      box-shadow: 8px 0 0 transparent, 16px 0 0 transparent;
+    }
+    66% {
+      box-shadow: 8px 0 0 currentColor, 16px 0 0 transparent;
+    }
+  }
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* 요소 기본 스타일. 유틸리티 클래스가 이 규칙을 덮어쓴다 */
+@layer base {
+  html {
+    font-size: 16px;
+  }
 
-html {
-  font-size: 16px;
-  -webkit-text-size-adjust: 100%;
-}
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.7;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  /* 헤더 · 본문 · 푸터를 세로로 쌓아 푸터를 바닥에 붙임 */
+  #root {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
 
-/* 헤더 · 본문 · 푸터를 세로로 쌓아 푸터를 바닥에 붙임 */
-#root {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-head);
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.6em;
+  }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-head);
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  margin: 0 0 0.6em;
-}
+  p {
+    margin: 0 0 1em;
+  }
 
-p {
-  margin: 0 0 1em;
-}
+  a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: background-color var(--duration-fast) var(--ease-std), color var(--duration-fast) var(--ease-std);
+  }
 
-a {
-  color: var(--link);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition: background-color var(--fast) var(--ease),
-    color var(--fast) var(--ease);
-}
+  a:visited {
+    color: var(--color-link-visited);
+  }
 
-a:visited {
-  color: var(--link-visited);
-}
+  a:hover {
+    background-color: var(--color-mark);
+    color: var(--color-ink);
+  }
 
-a:hover {
-  background-color: var(--mark);
-  color: var(--ink);
-}
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: 2px;
-}
+  ::selection {
+    background: var(--color-brand);
+    color: var(--color-paper-light);
+  }
 
-::selection {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-code {
-  font-family: var(--font-mono);
+  code {
+    font-family: var(--font-mono);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

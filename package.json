@@ -1,14 +1,26 @@
 {
-  "name": "bit-universe",
+  "name": "orbit",
   "version": "1.0.0",
   "description": "React + Express + MySQL 커뮤니티 게시판",
-  "main": "server/server.js",
+  "main": "server/dist/server.js",
   "scripts": {
-    "start": "node server/server.js",
-    "dev": "node --watch server/server.js",
+    "prestart": "npm run build:server",
+    "start": "node server/dist/server.js",
+    "dev": "tsx watch server/src/server.ts",
+    "build:server": "tsc -p server/tsconfig.json",
+    "typecheck": "tsc -p server/tsconfig.json --noEmit",
+    "db:baseline": "tsx server/src/scripts/db-baseline.ts",
     "client": "npm --prefix client start",
     "build": "npm --prefix client run build",
-    "install:all": "npm install && npm --prefix client install"
+    "install:all": "npm install && npm --prefix client install",
+    "test": "npm --prefix client test",
+    "test:server": "node --import tsx --test server/test/characterization.test.js && node --import tsx --test server/test/auth.test.js && node --import tsx --test server/test/admin-schema.test.js && node --import tsx --test server/test/admin-term.test.js && node --import tsx --test server/test/admin-concurrency.test.js && node --import tsx --test server/test/admin-member.test.js && node --import tsx --test server/test/admin-member-concurrency.test.js && node --import tsx --test server/test/admin-suspend-term.test.js && node --import tsx --test server/test/withdrawal.test.js && node --import tsx --test server/test/profile.test.js && node --import tsx --test server/test/reply.test.js && node --import tsx --test server/test/reply-concurrency.test.js && node --import tsx --test server/test/ip-mask.test.js && node --import tsx --test server/test/guest-posts.test.js",
+    "lint": "eslint .",
+    "lint:client": "npm --prefix client run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "tsx server/src/scripts/migrate.ts",
+    "admin:create": "tsx server/src/scripts/admin-create.ts"
   },
   "author": "",
   "license": "ISC",
@@ -16,8 +28,27 @@
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
+    "drizzle-orm": "^0.45.4",
     "express": "^4.18.2",
     "helmet": "^7.1.0",
-    "mysql2": "^3.24.5"
+    "mysql2": "^3.24.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/node": "^24.19.4",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
