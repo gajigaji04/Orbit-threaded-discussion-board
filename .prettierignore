@@ -2,7 +2,7 @@ node_modules
 build
 dist
 coverage
-client/build
+frontend/build
 package-lock.json
-client/package-lock.json
-server/db/schema.sql
+frontend/package-lock.json
+backend/db/schema.sql

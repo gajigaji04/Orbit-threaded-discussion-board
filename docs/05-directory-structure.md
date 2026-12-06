@@ -2,9 +2,9 @@
 
 ```text
 orbit/
-├── client/                      # React SPA (Vite + TypeScript)
+├── frontend/                      # React SPA (Vite + TypeScript)
 │   ├── index.html
-│   ├── vite.config.ts           # /api 프록시 (:3000 → :5000), 빌드 출력 client/build
+│   ├── vite.config.ts           # /api 프록시 (FRONTEND_PORT·BACKEND_PORT, 기본 :3000 → :5000), 빌드 출력 frontend/build. 포트는 frontend/.env.example 참고
 │   └── src/
 │       ├── main.tsx             # 진입점
 │       ├── App.tsx              # QueryClientProvider, 라우트 정의
@@ -21,10 +21,12 @@ orbit/
 │       ├── ui/                  # Tailwind 클래스 묶음 (classes.ts)
 │       ├── utils/               # 날짜·페이지네이션·오류 메시지·관리자 표시 형식
 │       └── index.css
-├── server/                      # Express + TypeScript (strict)
+├── backend/                      # Express + TypeScript (strict), 자체 package.json
+│   ├── package.json             # 백엔드 의존성과 스크립트 (npm run dev는 이 폴더에서)
+│   ├── eslint.config.js, drizzle.config.ts
 │   ├── tsconfig.json
 │   ├── src/
-│   │   ├── server.ts            # 앱 설정, 라우터 마운트, 에러 핸들러, 정적 파일 서빙
+│   │   ├── server.ts            # 앱 설정, 라우터 마운트, 에러 핸들러 (API만 제공, 프론트엔드 빌드는 서빙하지 않음)
 │   │   ├── config/              # env.ts (환경 변수 검증), db.ts (MySQL 풀, DB 이름)
 │   │   ├── db/                  # schema.ts (Drizzle 스키마), client.ts (Drizzle 인스턴스)
 │   │   ├── routes/              # 경로 정의와 미들웨어 연결
@@ -54,18 +56,18 @@ orbit/
 
 | 경로 | 역할 |
 | --- | --- |
-| `client/src/pages/` | 페이지별 화면 (관리자 화면은 `pages/admin/`) |
-| `client/src/queries/` | 서버 상태 훅. 컴포넌트에서 axios를 직접 부르지 않는다 |
-| `client/src/api.ts` | 모든 API 호출 함수가 모이는 곳 |
-| `server/src/routes/` | 경로와 미들웨어 연결 |
-| `server/src/middleware/` | 세션·CSRF·권한·입력 검증 |
-| `server/src/controllers/` | HTTP 입출력만 처리 |
-| `server/src/services/` | 업무 규칙과 트랜잭션 |
-| `server/src/models/` | DB 쿼리 |
-| `server/src/schemas/` | Zod 입력 스키마 |
-| `server/src/db/` | Drizzle 스키마 (기준) |
-| `server/drizzle/` | 실제 DDL 마이그레이션 |
-| `server/test/` | 서버 테스트 (12개 파일, `npm run test:server`) |
+| `frontend/src/pages/` | 페이지별 화면 (관리자 화면은 `pages/admin/`) |
+| `frontend/src/queries/` | 서버 상태 훅. 컴포넌트에서 axios를 직접 부르지 않는다 |
+| `frontend/src/api.ts` | 모든 API 호출 함수가 모이는 곳 |
+| `backend/src/routes/` | 경로와 미들웨어 연결 |
+| `backend/src/middleware/` | 세션·CSRF·권한·입력 검증 |
+| `backend/src/controllers/` | HTTP 입출력만 처리 |
+| `backend/src/services/` | 업무 규칙과 트랜잭션 |
+| `backend/src/models/` | DB 쿼리 |
+| `backend/src/schemas/` | Zod 입력 스키마 |
+| `backend/src/db/` | Drizzle 스키마 (기준) |
+| `backend/drizzle/` | 실제 DDL 마이그레이션 |
+| `backend/test/` | 서버 테스트 (17개 파일, `npm run test:server`) |
 | `docs/` | 프로젝트 문서 |
 
-> 클라이언트 테스트는 `client/src`의 `*.test.ts(x)` 파일로 두고 `npm test`로 실행한다.
+> 클라이언트 테스트는 `frontend/src`의 `*.test.ts(x)` 파일로 두고 `npm test`로 실행한다.

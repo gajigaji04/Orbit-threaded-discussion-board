@@ -37,31 +37,31 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
-            client/package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
 
-      - name: 설치 (루트, 클라이언트)
+      - name: 설치 (백엔드, 프론트엔드)
         run: |
-          npm ci
-          npm --prefix client ci
+          npm --prefix backend ci
+          npm --prefix frontend ci
 
-      - name: 서버 린트
-        run: npm run lint
+      - name: 백엔드 린트
+        run: npm --prefix backend run lint
 
-      - name: 클라이언트 린트
-        run: npm run lint:client
+      - name: 프론트엔드 린트
+        run: npm --prefix frontend run lint
 
-      - name: 서버 타입 검사
-        run: npm run typecheck
+      - name: 백엔드 타입 검사
+        run: npm --prefix backend run typecheck
 
-      - name: 서버 빌드
-        run: npm run build:server
+      - name: 백엔드 빌드
+        run: npm --prefix backend run build
 
-      - name: 클라이언트 빌드
-        run: npm run build
+      - name: 프론트엔드 빌드
+        run: npm --prefix frontend run build
 
-      - name: 클라이언트 테스트
-        run: CI=true npm test
+      - name: 프론트엔드 테스트
+        run: CI=true npm --prefix frontend test
 
-      - name: 서버 특성 테스트 (orbit_test, 마이그레이션 기반)
-        run: npm run test:server
+      - name: 백엔드 특성 테스트 (orbit_test, 마이그레이션 기반)
+        run: npm --prefix backend run test:server

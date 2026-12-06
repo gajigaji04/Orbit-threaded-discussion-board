@@ -42,25 +42,26 @@ cp .env.example .env
 ## 4. 의존성 설치
 
 ```bash
-npm run install:all
+cd backend && npm install
+cd ../frontend && npm install
 ```
 
-루트와 `client/`의 `npm install`을 한 번에 실행한다.
+백엔드와 프론트엔드는 각자 폴더의 `package.json`으로 설치한다. 루트의 `npm run install:all`은 두 폴더와 루트(Prettier)를 한 번에 설치한다.
 
 ## 5. DB 준비와 마이그레이션
 
-스키마는 서버가 만들지 않는다. Drizzle 마이그레이션(`server/drizzle/`)으로 만든다.
+스키마는 서버가 만들지 않는다. Drizzle 마이그레이션(`backend/drizzle/`)으로 만든다.
 
 ```bash
 # (선택) Docker로 MySQL 실행. 3306이 이미 쓰이면 DB_PORT_HOST=3307을 지정하고 .env의 DB_PORT도 맞춘다
 docker compose up -d
 
-# 빈 DB에 스키마 생성 (DB 자체가 있어야 한다)
-npm run db:migrate
+# 빈 DB에 스키마 생성 (DB 자체가 있어야 한다, backend/ 폴더에서 실행)
+cd backend && npm run db:migrate
 ```
 
 - `db:migrate`는 아직 적용되지 않은 마이그레이션만 실행한다. 이미 적용된 DB에서 다시 실행해도 기존 테이블과 데이터는 바뀌지 않는다.
-- 마이그레이션 목록은 `0000_init` → `0001_phase2_soft_delete_index` → `0002_auth_roles` → `0003_admin_term_and_logs` 순서다 (`server/drizzle/meta/_journal.json`).
+- 마이그레이션 목록은 `0000_init` → `0001_phase2_soft_delete_index` → `0002_auth_roles` → `0003_admin_term_and_logs` 순서다 (`backend/drizzle/meta/_journal.json`).
 - 인증·관리자 기능(로그인, 관리자 화면)은 0002·0003이 적용되어야 동작한다. 적용 전에 로그인하면 DB 오류가 난다.
 - 기존 로컬 DB에 테이블만 있고 마이그레이션 기록이 없다면, 기록만 남기는 baseline 스크립트를 쓴다 (`DB_NAME=orbit`에서만 실행됨): `npm run db:baseline`
 - 서버 시작 시 테이블이 없으면 `테이블 없음` 메시지와 함께 종료된다.
@@ -70,13 +71,15 @@ npm run db:migrate
 터미널 두 개를 사용한다.
 
 ```bash
-# 터미널 1 — 백엔드 (http://localhost:5000)
-npm run dev
+# 터미널 1 — 백엔드 (backend/, http://localhost:5000)
+cd backend && npm run dev
 
-# 터미널 2 — 프론트엔드 (http://localhost:3000)
-npm run client
+# 터미널 2 — 프론트엔드 (frontend/, http://localhost:3000)
+cd frontend && npm run dev
 ```
 
+- 포트 변경: 백엔드는 루트 `.env`의 `PORT`(기본 5000)를 쓴다. 프론트엔드는 `frontend/.env.example`을 `frontend/.env`로 복사해 `FRONTEND_PORT`(기본 3000)와 `BACKEND_PORT`(기본 5000)를 정한다. `BACKEND_PORT`는 백엔드 `PORT`와 같아야 한다. Vite 설정은 시작할 때만 읽으므로 값을 바꾸면 프론트엔드를 다시 띄운다.
+- 백엔드 상태는 `http://localhost:5000/health/api`에서 확인한다 (기본 포트 기준). DB가 응답하면 200, 아니면 503이다.
 - 서버 시작 시 MySQL 연결과 서비스 테이블(`users`, `posts`, `comments`) 존재를 확인한다. 실패하면 프로세스가 종료된다. 세션·관리자 테이블 확인은 하지 않으므로, 0002·0003 미적용은 요청 시점에 오류로 드러난다.
 - 정상 시 콘솔에 `✅ MySQL 연결 성공!`이 출력된다.
 
@@ -102,11 +105,11 @@ npm run admin:create -- --email <이메일> --reason "<사유>"
 ## 8. 프로덕션 빌드 및 실행
 
 ```bash
-npm run build   # client/build 생성
-npm start       # 서버를 server/dist로 빌드한 뒤 실행 (http://localhost:5000)
+cd frontend && npm run build   # frontend/build 생성 (배포 방식은 아직 미정)
+cd backend && npm start         # dist를 빌드한 뒤 API 서버 실행 (http://localhost:5000)
 ```
 
-- 빌드 결과가 있으면 Express가 SPA 정적 파일과 `index.html` fallback을 함께 서빙한다.
+- 백엔드는 프론트엔드 빌드를 서빙하지 않는다. 루트 `/` 요청은 404다.
 
 ## 9. 확인 방법
 
@@ -132,14 +135,17 @@ curl -b cookies.txt -X POST http://localhost:5000/api/posts \
 ## 10. 테스트와 검사
 
 ```bash
-npm test              # 클라이언트 테스트 (Vitest, client/src의 *.test.ts(x))
+# backend/
 npm run test:server   # 서버 테스트 (node:test, orbit_test DB 사용)
 npm run typecheck     # 서버 TypeScript 타입 검사
 npm run lint          # 서버 ESLint
-npm run lint:client   # 클라이언트 ESLint
+
+# frontend/
+npm test              # 클라이언트 테스트 (Vitest, src의 *.test.ts(x))
+npm run lint          # 클라이언트 ESLint
 ```
 
-- `test:server`는 8개 파일을 순서대로 실행한다: `characterization`, `auth`, `admin-schema`, `admin-term`, `admin-concurrency`, `admin-member`, `admin-member-concurrency`, `admin-suspend-term`.
+- `test:server`는 `backend/test/`의 17개 파일을 순서대로 실행한다. 목록은 `backend/package.json`의 `test:server` 스크립트를 본다.
 - 서버 테스트는 `orbit_test` DB만 사용한다. 다른 DB(`orbit`, `bit_universe`)는 테스트에서 건드리지 않는다. DB 이름 확인 가드가 있다.
 - 특성 테스트는 현재 API 응답을 기록한다. 승인된 입력 검증 규칙으로 응답이 바뀌는 케이스는 테스트 이름에 `CHANGE`로 표시되어 있다.
 - 동시성 테스트(`*-concurrency`)는 같은 대상에 동시 요청을 보내 마지막 관리자 보호와 대기 요청 중복 방지를 확인한다.
@@ -150,7 +156,7 @@ npm run lint:client   # 클라이언트 ESLint
 | 증상 | 원인 및 해결 |
 | --- | --- |
 | `❌ MySQL 연결 실패` | `.env`의 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` 확인. MySQL 서비스가 켜져 있는지 확인 |
-| 프론트에서 `게시글을 불러오지 못했습니다` | 백엔드가 5000 포트에서 실행 중인지 확인. 개발 서버의 `/api` 프록시는 `client/vite.config.ts`의 `server.proxy`를 따른다 |
+| 프론트에서 `게시글을 불러오지 못했습니다` | 백엔드가 5000 포트에서 실행 중인지 확인. 개발 서버의 `/api` 프록시는 `frontend/vite.config.ts`의 `server.proxy`를 따른다 |
 | 로그인 후에도 로그인 상태가 안 유지됨 (localhost) | `NODE_ENV=production`이면 `Secure` 쿠키가 HTTP에서 저장되지 않는다. `NODE_ENV=development`로 바꾼다 |
 | 로그인 시 DB 오류 (unknown column, 테이블 없음) | 마이그레이션 0002·0003이 적용되지 않았다. `npm run db:migrate` 실행 |
 | 로그인 400·401 | 이메일 형식, 비밀번호 확인. 정지 계정이면 `ACCOUNT_SUSPENDED` (403) |
@@ -165,8 +171,8 @@ npm run lint:client   # 클라이언트 ESLint
 ## 12. 작업 흐름 권장
 
 1. 변경 범위에 맞는 문서(`docs/`)와 `CLAUDE.md`를 먼저 확인한다.
-2. 서버 기능은 라우트 → 컨트롤러 → 서비스 → 모델 순서로 추가하고, 라우트는 `asyncHandler`로 감싼다. 입력 스키마는 `server/src/schemas/`에 둔다.
-3. 프론트 API 호출은 `client/src/api.ts`에 추가하고, 서버 상태는 `client/src/queries/`의 훅으로 쓴다 (`posts.ts`, `auth.ts`, `admin.ts`). 컴포넌트에서 axios를 직접 부르지 않는다.
-4. 스키마를 바꿀 때는 `server/src/db/schema.ts`와 함께 마이그레이션 파일을 만든다. `drizzle-kit push`는 기존 DB에 쓰지 않는다.
-5. `npm run typecheck`, `npm run lint`, `npm run lint:client`, `npm test`, `npm run test:server`를 확인하고, `npm run build`로 프로덕션 빌드가 깨지지 않는지 본다.
+2. 서버 기능은 라우트 → 컨트롤러 → 서비스 → 모델 순서로 추가하고, 라우트는 `asyncHandler`로 감싼다. 입력 스키마는 `backend/src/schemas/`에 둔다.
+3. 프론트 API 호출은 `frontend/src/api.ts`에 추가하고, 서버 상태는 `frontend/src/queries/`의 훅으로 쓴다 (`posts.ts`, `auth.ts`, `admin.ts`). 컴포넌트에서 axios를 직접 부르지 않는다.
+4. 스키마를 바꿀 때는 `backend/src/db/schema.ts`와 함께 마이그레이션 파일을 만든다. `drizzle-kit push`는 기존 DB에 쓰지 않는다.
+5. `backend/`에서 `npm run typecheck`, `npm run lint`, `npm run test:server`, `frontend/`에서 `npm run lint`, `npm test`, `npm run build`를 확인해 빌드가 깨지지 않는지 본다.
 6. 커밋 메시지는 기존 규칙을 따른다 (예: `feat: ...`, `docs: ...`).

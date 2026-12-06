@@ -152,7 +152,7 @@ erDiagram
 | `0002_auth_roles.sql` | `users`의 역할·상태·토큰 버전·정지 컬럼, `sessions` 테이블, `posts.user_id`, `comments.user_id` |
 | `0003_admin_term_and_logs.sql` | `users.admin_expires_at`, `admin_requests`, `admin_action_logs` |
 
-- 스키마 기준은 `server/src/db/schema.ts`이고, 실제 DDL은 `server/drizzle/` 마이그레이션 파일이다.
+- 스키마 기준은 `backend/src/db/schema.ts`이고, 실제 DDL은 `backend/drizzle/` 마이그레이션 파일이다.
 - 서버는 스키마를 만들지 않는다. `npm run db:migrate`로 명시적으로 적용한다.
 - 0002·0003은 테스트 DB(`orbit_test`)에서 검증했다. 개발 DB(`orbit`)에는 아직 적용하지 않았다 (승인 대기).
 - 사용자 탈퇴가 현재 물리 삭제이므로, 탈퇴 시 `posts.user_id`와 `comments.user_id`는 애플리케이션이 NULL로 바꾼다 (`removeWithContentTx`). 탈퇴 상태(`WITHDRAWN`) 방식은 후속 검토 항목이다.

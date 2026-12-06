@@ -54,11 +54,11 @@
 
 ### 확인 필요 (다른 사람 또는 다른 작업에서 바뀐 것으로 보임)
 
-- `client/src/components/Footer.jsx`
+- `frontend/src/components/Footer.jsx`
   - 저작권이 `© 2023 Orbit`으로 되돌아감. 결정 내용은 `© 2023–2026 Orbit`
   - GitHub 링크가 `Orbit-threaded-discussion-board`로 바뀜. 실제 `origin`은 `Bit-Universe`이고 저장소 이전은 별도 진행 예정
-- `server/config/db.js`: `initDatabase`가 `CREATE DATABASE`와 `schema.sql` 실행을 맡음. Phase 1에서 `schema.sql` 자동 실행을 제거하기로 한 항목과 충돌
-- `client/public/index.html`: 테마 색, 폰트 preconnect, 설명 문구가 추가됨. 의도한 변경인지 확인
+- `backend/config/db.js`: `initDatabase`가 `CREATE DATABASE`와 `schema.sql` 실행을 맡음. Phase 1에서 `schema.sql` 자동 실행을 제거하기로 한 항목과 충돌
+- `frontend/public/index.html`: 테마 색, 폰트 preconnect, 설명 문구가 추가됨. 의도한 변경인지 확인
 - `docs/02-system-architecture.md`, `docs/05-directory-structure.md`: 구조가 새로 작성되었고, `docs/05`의 트리 이름은 `Orbit-threaded-discussion-board/`로 남아 있음
 
 ---
@@ -75,9 +75,9 @@
 보류 (결정 필요, 아래 "Phase 1 시작 전 결정" 참고):
 - [ ] npm workspaces 모노레포 (`apps/web`, `apps/api`, `packages/shared`) — 워크스페이스 전환은 보류 중
 - [x] API를 TypeScript로 이관 (Express 4 유지, Express 5 전환은 보류)
-- [x] Drizzle 도입, 현재 스키마를 초기 마이그레이션으로 생성 (`server/drizzle/0000_init.sql`, `db:baseline`으로 orbit 기록)
+- [x] Drizzle 도입, 현재 스키마를 초기 마이그레이션으로 생성 (`backend/drizzle/0000_init.sql`, `db:baseline`으로 orbit 기록)
 - [x] `schema.sql` 자동 실행 제거 (서버 시작 시 DDL 없음, 테이블 없으면 안내 후 종료)
-- [x] 환경변수 zod 검증 (`server/src/config/env.ts`)
+- [x] 환경변수 zod 검증 (`backend/src/config/env.ts`)
 
 참고:
 - Prettier 전체 검사는 기존 39개 파일이 맞지 않아 CI에서 제외함. 포맷 정리는 별도 커밋으로 진행 예정
@@ -88,7 +88,7 @@
 ### Phase 1 시작 전 결정 필요
 
 - [x] **CLAUDE.md와 충돌**: CLAUDE.md 갱신 완료 (TypeScript strict, Drizzle, Zod를 Phase 1 승인 스택으로 기록). 서버 빌드 결과는 CommonJS 유지
-- [ ] 모노레포 전환 범위: 지금 구조(`client/`, `server/`)를 유지할지, 09번 계획대로 `apps/`로 옮길지
+- [ ] 모노레포 전환 범위: 지금 구조(`frontend/`, `backend/`)를 유지할지, 09번 계획대로 `apps/`로 옮길지
 
 ---
 

@@ -1,6 +1,6 @@
 # 04. API 명세서
 
-- Base URL: `http://localhost:5000/api` (개발 시 프론트에서는 `/api`로 호출)
+- Base URL: `http://localhost:5000/api` (기본 포트 5000, 루트 `.env`의 `PORT`로 바꾼다. 개발 시 프론트에서는 `/api`로 호출)
 - Content-Type: `application/json`
 - 날짜 형식: `YYYY-MM-DD HH:MM:SS` 문자열
 - 인증: 세션 쿠키(`orbit_sid`) 기반. JWT는 쓰지 않는다 (아래 "인증과 세션" 참고)
@@ -135,6 +135,17 @@
 ```
 
 ---
+
+## 상태 확인 (Health)
+
+### GET /health/api — 백엔드 상태 (인증 없음)
+
+DB에 `SELECT 1`을 보내 응답 여부와 응답 시간을 잰다. 테이블과 데이터는 읽지 않는다. `/api` 아래가 아니므로 세션·CSRF 검사를 받지 않는다.
+
+- 200: `{ "status": "ok", "db": "up", "dbLatencyMs": 3, "uptimeSec": 120, "checkedAt": "2026-12-06T00:00:00.000Z" }`
+- 503: `{ "status": "error", "db": "down", "dbLatencyMs": null, "uptimeSec": 120, "checkedAt": "..." }`
+- DB 오류 메시지는 응답에 넣지 않는다 (주소·계정 노출 방지). 원인은 서버 로그에 남는다.
+- 주의: 서버 기동 시 DB 연결과 서비스 테이블 확인에 실패하면 프로세스가 종료되므로, 503은 기동 후 DB가 끊긴 경우에만 나온다.
 
 ## 인증 (Auth)
 

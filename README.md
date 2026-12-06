@@ -40,15 +40,15 @@ React + Express + MySQL 기반의 커뮤니티형 스레드 게시판 웹 애플
 
 ```text
 orbit/
-├── client/          # React 프론트엔드 (Vite + TypeScript)
-│   └── src/         # 화면(pages), 관리자 화면(pages/admin), 서버 상태 훅(queries), 인증 상태(auth)
-├── server/          # Express 백엔드 (TypeScript)
-│   ├── src/         # routes → middleware → controllers → services → models
-│   ├── drizzle/     # 마이그레이션 (0000~0003)
-│   └── test/        # 서버 테스트 (node:test, orbit_test DB)
-├── docs/            # 프로젝트 및 설계 문서
-├── .env.example     # 환경 변수 템플릿
-├── package.json
+├── backend/                 # Express 백엔드 (TypeScript). 자체 package.json
+│   ├── src/                 # routes → middleware → controllers → services → models
+│   ├── drizzle/             # 마이그레이션 (0000~)
+│   └── test/                # 서버 테스트 (node:test, orbit_test DB)
+├── frontend/                # React 프론트엔드 (Vite + TypeScript). 자체 package.json
+│   └── src/                 # 화면(pages), 관리자 화면(pages/admin), 서버 상태 훅(queries), 인증 상태(auth)
+├── docs/                    # 프로젝트 및 설계 문서
+├── .env.example             # 환경 변수 템플릿 (실제 .env는 저장소 루트에 둔다)
+├── package.json             # 루트: Prettier와 전체 설치 스크립트만
 └── README.md
 ```
 
@@ -87,8 +87,11 @@ NODE_ENV=development
 
 ### 3. 의존성 설치
 
+백엔드와 프론트엔드는 각자 폴더에서 설치합니다.
+
 ```bash
-npm run install:all
+cd backend && npm install
+cd ../frontend && npm install
 ```
 
 ### 4. 데이터베이스 스키마 적용
@@ -96,6 +99,7 @@ npm run install:all
 DB(`orbit`)는 미리 만들어져 있어야 합니다. 서버는 스키마를 만들지 않으며, 테이블이 없으면 시작 시 안내 메시지와 함께 종료합니다. Drizzle 마이그레이션으로 테이블을 만듭니다.
 
 ```bash
+cd backend
 npm run db:migrate
 ```
 
@@ -115,41 +119,50 @@ npm run admin:create -- --email <이메일> --reason "<사유>"
 
 ### 6. 개발 서버 실행
 
-터미널 1 — 백엔드:
+백엔드와 프론트엔드는 각자 폴더에서 따로 띄웁니다. 포트는 각각 정해진 값을 씁니다.
+
+터미널 1 — 백엔드 (`backend/`):
 
 ```bash
+cd backend
 npm run dev
 ```
 
-터미널 2 — 프론트엔드:
+터미널 2 — 프론트엔드 (`frontend/`):
 
 ```bash
-npm run client
+cd frontend
+npm run dev
 ```
 
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:5000/api
+- Backend API: http://localhost:5000/api (포트는 루트 `.env`의 `PORT`, 기본 5000)
+- Backend 상태 확인: http://localhost:5000/health/api (DB 응답 시 200, 아니면 503)
+- Frontend: http://localhost:3000 (포트는 `frontend/.env`의 `FRONTEND_PORT`, 기본 3000. `/api` 요청은 `BACKEND_PORT`, 기본 5000으로 넘어간다)
+- 포트를 바꾸려면 `frontend/.env.example`을 복사해 `frontend/.env`를 만든다. `BACKEND_PORT`는 루트 `.env`의 `PORT`와 같아야 한다. Vite 설정은 시작할 때만 읽으므로 바꾼 뒤 프론트엔드를 다시 띄운다.
 
-### 7. 프로덕션 빌드 및 실행
+### 7. 프로덕션 실행
 
 ```bash
-npm run build
+cd backend
 npm start
 ```
 
-`npm start`는 `server/dist`를 먼저 빌드한 뒤 실행합니다. Express가 `client/build`를 함께 서빙합니다.
+`npm start`는 `dist/`를 먼저 빌드한 뒤 API 서버만 실행합니다. 백엔드는 프론트엔드 빌드를 서빙하지 않습니다. 프론트엔드(`frontend/build`) 배포 방식은 아직 정하지 않았습니다.
 
 ### 8. 검사 및 테스트
 
 ```bash
+# backend/
 npm run typecheck
 npm run lint
-npm run lint:client
-npm test            # 클라이언트
-npm run test:server # 서버 테스트 12개 파일 (orbit_test DB 사용, orbit·bit_universe는 쓰지 않음)
+npm run test:server # 서버 테스트 (orbit_test DB 사용, orbit·bit_universe는 쓰지 않음)
+
+# frontend/
+npm run lint
+npm test            # 클라이언트 테스트
 ```
 
-실제 명령어와 포트는 프로젝트의 `package.json` 및 환경 설정을 기준으로 확인합니다.
+실제 명령어와 포트는 각 폴더의 `package.json` 및 환경 설정을 기준으로 확인합니다.
 
 ## 📚 문서
 
