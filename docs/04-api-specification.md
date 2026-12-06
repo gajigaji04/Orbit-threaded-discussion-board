@@ -138,14 +138,29 @@
 
 ## 상태 확인 (Health)
 
-### GET /health/api — 백엔드 상태 (인증 없음)
 
-DB에 `SELECT 1`을 보내 응답 여부와 응답 시간을 잰다. 테이블과 데이터는 읽지 않는다. `/api` 아래가 아니므로 세션·CSRF 검사를 받지 않는다.
+### GET /health — 프로세스 생존 (인증 없음)
 
-- 200: `{ "status": "ok", "db": "up", "dbLatencyMs": 3, "uptimeSec": 120, "checkedAt": "2026-12-06T00:00:00.000Z" }`
-- 503: `{ "status": "error", "db": "down", "dbLatencyMs": null, "uptimeSec": 120, "checkedAt": "..." }`
-- DB 오류 메시지는 응답에 넣지 않는다 (주소·계정 노출 방지). 원인은 서버 로그에 남는다.
-- 주의: 서버 기동 시 DB 연결과 서비스 테이블 확인에 실패하면 프로세스가 종료되므로, 503은 기동 후 DB가 끊긴 경우에만 나온다.
+DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로드밸런서·프로세스 감시용.
+
+- 200: `{ "status": "ok", "uptimeSec": 120, "checkedAt": "2026-12-07T00:00:00.000Z" }`
+
+### GET /ready — DB 연결과 필수 스키마 (인증 없음)
+
+요청마다 DB에 `SELECT 1`을 보내고, 필수 테이블·컬럼(`schema.ts` 기준, 9개 테이블 전부)이 있는지 `information_schema`로 확인한다. 데이터는 읽지 않는다. DB가 끊겼다가 복구되면 다음 요청부터 다시 200이 된다.
+
+- 200: `{ "status": "ok", "checks": { "database": "ok", "schema": "ok" }, "dbLatencyMs": 3, "checkedAt": "..." }`
+- 503: `{ "status": "unavailable", "checks": { "database": "unreachable", "schema": "skipped" }, "dbLatencyMs": null, "checkedAt": "..." }`
+- `checks.database`: `ok` · `unreachable`(연결 실패) · `timeout`(2초 안에 응답 없음)
+- `checks.schema`: `ok` · `missing`(테이블 또는 컬럼 누락) · `error`(스키마 조회 실패) · `skipped`(DB가 안 되어 건너뜀)
+- 응답에는 SQL, 접속 정보, 호스트, 계정, 내부 오류 메시지, 누락된 이름을 넣지 않는다. 원인은 서버 로그(`[ready] 503: ...`)에만 남는다.
+- 서버는 DB가 안 되어도 시작한다. 시작 시 확인 결과는 한 번만 로그에 남기며 재시도하지 않는다.
+
+### GET /health/api — 호환용 (제거 예정)
+
+`GET /health`와 같은 응답(`status`, `uptimeSec`, `checkedAt`)을 준다. 응답에 `Deprecation: true`와 `Link: </health>; rel="successor-version"` 헤더를 붙인다. 사용처는 새 주소로 옮긴 뒤 제거한다.
+
+> 프런트엔드 개발 서버(:3000)는 `/api`만 백엔드로 넘긴다. `/health`, `/ready`는 백엔드 포트(기본 5000)에서 직접 확인한다.
 
 ## 인증 (Auth)
 
@@ -480,10 +495,6 @@ DB에 `SELECT 1`을 보내 응답 여부와 응답 시간을 잰다. 테이블�
 - 지명 요청 목록(`/api/admin/admin-requests`)은 현재 페이지네이션이 없고 최대 100건을 반환한다 (후속 검토 항목).
 
 ## 기타
-
-### GET /api/data
-
-- 연결 확인용 샘플 엔드포인트. 응답: `{ "message": "Hello, world!" }`
 
 ### 정의되지 않은 /api 경로
 

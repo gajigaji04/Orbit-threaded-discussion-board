@@ -9,7 +9,7 @@
 | ORM·DB | Drizzle ORM (mysql2), MySQL 8.x |
 | 인증 | 세션 쿠키 (`orbit_sid`) + CSRF 헤더. bcryptjs로 비밀번호 해싱. JWT는 쓰지 않는다 |
 
-단일 저장소(`frontend/` + `backend/`)다. 두 폴더는 각자 `package.json`을 가지고 따로 실행한다. 개발 시에는 Vite(기본 :3000)가 `/api`를 Express(기본 :5000)로 프록시한다. 포트는 `frontend/.env`(`.env.example` 참고)의 `FRONTEND_PORT`, `BACKEND_PORT`로 바꾸며, `BACKEND_PORT`는 루트 `.env`의 `PORT`와 같아야 한다. 백엔드는 프론트엔드 빌드를 서빙하지 않으며, `GET /health/api`로 자기 상태(DB 연결)를 알려준다. 프론트엔드 운영 배포 방식은 아직 정하지 않았다.
+단일 저장소(`frontend/` + `backend/`)다. 두 폴더는 각자 `package.json`을 가지고 따로 실행한다. 개발 시에는 Vite(기본 :3000)가 `/api`를 Express(기본 :5000)로 프록시한다. 포트는 `frontend/.env`(`.env.example` 참고)의 `FRONTEND_PORT`, `BACKEND_PORT`로 바꾸며, `BACKEND_PORT`는 루트 `.env`의 `PORT`와 같아야 한다. 백엔드는 프론트엔드 빌드를 서빙하지 않는다. 상태는 `GET /health`(프로세스 생존)와 `GET /ready`(DB 연결과 필수 스키마)로 확인한다. DB가 꺼져도 프로세스는 뜨고 `/ready`만 503이 된다. 프론트엔드 운영 배포 방식은 아직 정하지 않았다.
 
 ## 2. 아키텍처
 

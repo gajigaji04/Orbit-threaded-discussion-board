@@ -64,7 +64,7 @@ cd backend && npm run db:migrate
 - 마이그레이션 목록은 `0000_init` → `0001_phase2_soft_delete_index` → `0002_auth_roles` → `0003_admin_term_and_logs` 순서다 (`backend/drizzle/meta/_journal.json`).
 - 인증·관리자 기능(로그인, 관리자 화면)은 0002·0003이 적용되어야 동작한다. 적용 전에 로그인하면 DB 오류가 난다.
 - 기존 로컬 DB에 테이블만 있고 마이그레이션 기록이 없다면, 기록만 남기는 baseline 스크립트를 쓴다 (`DB_NAME=orbit`에서만 실행됨): `npm run db:baseline`
-- 서버 시작 시 테이블이 없으면 `테이블 없음` 메시지와 함께 종료된다.
+- 서버 시작 시 테이블이 없어도 프로세스는 뜬다. `/ready`가 503을 주고 누락된 항목은 서버 로그에 남는다. 마이그레이션을 실행하면 `/ready`가 200으로 돌아온다.
 
 ## 6. 개발 서버 실행
 
@@ -79,8 +79,8 @@ cd frontend && npm run dev
 ```
 
 - 포트 변경: 백엔드는 루트 `.env`의 `PORT`(기본 5000)를 쓴다. 프론트엔드는 `frontend/.env.example`을 `frontend/.env`로 복사해 `FRONTEND_PORT`(기본 3000)와 `BACKEND_PORT`(기본 5000)를 정한다. `BACKEND_PORT`는 백엔드 `PORT`와 같아야 한다. Vite 설정은 시작할 때만 읽으므로 값을 바꾸면 프론트엔드를 다시 띄운다.
-- 백엔드 상태는 `http://localhost:5000/health/api`에서 확인한다 (기본 포트 기준). DB가 응답하면 200, 아니면 503이다.
-- 서버 시작 시 MySQL 연결과 서비스 테이블(`users`, `posts`, `comments`) 존재를 확인한다. 실패하면 프로세스가 종료된다. 세션·관리자 테이블 확인은 하지 않으므로, 0002·0003 미적용은 요청 시점에 오류로 드러난다.
+- 백엔드 상태는 백엔드 포트에서 직접 확인한다 (기본 5000). `GET /health`는 프로세스 생존(항상 200), `GET /ready`는 DB 연결과 필수 스키마를 확인해 정상이면 200, 아니면 503이다.
+- 서버 시작은 DB 연결에 기대지 않는다. 구성 오류(필수 환경변수 누락, 잘못된 값)만 시작을 막는다. DB 연결과 스키마는 `/ready`가 요청마다 확인한다. 세션·관리자 테이블 확인은 하지 않으므로, 0002·0003 미적용은 요청 시점에 오류로 드러난다.
 - 정상 시 콘솔에 `✅ MySQL 연결 성공!`이 출력된다.
 
 ## 7. 관리자 계정 만들기 (운영자 CLI)
@@ -115,7 +115,8 @@ cd backend && npm start         # dist를 빌드한 뒤 API 서버 실행 (http:
 
 ```bash
 # 서버 연결 확인
-curl http://localhost:5000/api/data
+curl http://localhost:5000/health
+curl http://localhost:5000/ready
 
 # 공개 목록 조회
 curl http://localhost:5000/api/posts
@@ -155,7 +156,7 @@ npm run lint          # 클라이언트 ESLint
 
 | 증상 | 원인 및 해결 |
 | --- | --- |
-| `❌ MySQL 연결 실패` | `.env`의 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` 확인. MySQL 서비스가 켜져 있는지 확인 |
+| `/ready`가 503 (`database: unreachable`) | `.env`의 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` 확인. MySQL 서비스가 켜져 있는지 확인. 복구되면 자동으로 200이 된다 |
 | 프론트에서 `게시글을 불러오지 못했습니다` | 백엔드가 5000 포트에서 실행 중인지 확인. 개발 서버의 `/api` 프록시는 `frontend/vite.config.ts`의 `server.proxy`를 따른다 |
 | 로그인 후에도 로그인 상태가 안 유지됨 (localhost) | `NODE_ENV=production`이면 `Secure` 쿠키가 HTTP에서 저장되지 않는다. `NODE_ENV=development`로 바꾼다 |
 | 로그인 시 DB 오류 (unknown column, 테이블 없음) | 마이그레이션 0002·0003이 적용되지 않았다. `npm run db:migrate` 실행 |
@@ -166,7 +167,7 @@ npm run lint          # 클라이언트 ESLint
 | 프로덕션에서 흰 화면 | `npm run build`를 다시 실행했는지 확인. Vite 빌드는 인라인 스크립트를 만들지 않으므로 helmet CSP(`script-src self`)와 충돌하지 않는다 |
 | 회원 가입 시 409 | 같은 아이디 또는 이메일이 이미 있다 |
 | `Invalid JSON body` 400 | 요청 본문이 올바른 JSON 형식인지 확인. `Content-Type: application/json` 헤더 필요 |
-| `테이블 없음` 으로 서버가 시작되지 않음 | `npm run db:migrate`를 실행한다 |
+| `/ready`가 503 (`schema: missing`) | `npm run db:migrate`를 실행한다. 누락 항목은 서버 로그의 `schema missing:` 줄에 있다 |
 
 ## 12. 작업 흐름 권장
 

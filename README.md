@@ -96,7 +96,7 @@ cd ../frontend && npm install
 
 ### 4. 데이터베이스 스키마 적용
 
-DB(`orbit`)는 미리 만들어져 있어야 합니다. 서버는 스키마를 만들지 않으며, 테이블이 없으면 시작 시 안내 메시지와 함께 종료합니다. Drizzle 마이그레이션으로 테이블을 만듭니다.
+DB(`orbit`)는 미리 만들어져 있어야 합니다. 서버는 스키마를 만들지 않으며, 테이블이 없으면 서버는 뜨지만 `/ready`가 503을 줍니다. Drizzle 마이그레이션으로 테이블을 만듭니다.
 
 ```bash
 cd backend
@@ -136,7 +136,8 @@ npm run dev
 ```
 
 - Backend API: http://localhost:5000/api (포트는 루트 `.env`의 `PORT`, 기본 5000)
-- Backend 상태 확인: http://localhost:5000/health/api (DB 응답 시 200, 아니면 503)
+- Backend 프로세스 상태: http://localhost:5000/health (항상 200)
+- Backend DB·스키마 상태: http://localhost:5000/ready (정상 200, 아니면 503)
 - Frontend: http://localhost:3000 (포트는 `frontend/.env`의 `FRONTEND_PORT`, 기본 3000. `/api` 요청은 `BACKEND_PORT`, 기본 5000으로 넘어간다)
 - 포트를 바꾸려면 `frontend/.env.example`을 복사해 `frontend/.env`를 만든다. `BACKEND_PORT`는 루트 `.env`의 `PORT`와 같아야 한다. Vite 설정은 시작할 때만 읽으므로 바꾼 뒤 프론트엔드를 다시 띄운다.
 
