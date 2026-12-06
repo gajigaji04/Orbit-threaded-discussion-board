@@ -29,13 +29,13 @@ export function Pager({
   const pages = totalPages(total, limit);
   return (
     <nav aria-label="페이지" className={pager}>
-      <button className={button({ small: true })} disabled={page <= 1} onClick={() => onPage(page - 1)}>
+      <button className={button({ tone: "secondary", small: true })} disabled={page <= 1} onClick={() => onPage(page - 1)}>
         이전
       </button>
       <span>
         {page} / {pages}
       </span>
-      <button className={button({ small: true })} disabled={page >= pages} onClick={() => onPage(page + 1)}>
+      <button className={button({ tone: "secondary", small: true })} disabled={page >= pages} onClick={() => onPage(page + 1)}>
         다음
       </button>
     </nav>
@@ -77,7 +77,7 @@ export function ReasonForm({
           {submitLabel}
         </button>
         {onCancel && (
-          <button type="button" className={button({ small: true })} onClick={onCancel}>
+          <button type="button" className={button({ tone: "tertiary", small: true })} onClick={onCancel}>
             닫기
           </button>
         )}

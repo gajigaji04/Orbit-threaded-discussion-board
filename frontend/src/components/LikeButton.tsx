@@ -50,7 +50,7 @@ function LikeButton({ postId, likeCount = 0, likedByMe = false }: LikeButtonProp
     <span className="inline-flex flex-wrap items-center gap-2">
       <button
         type="button"
-        className={button({ small: true })}
+        className={button({ tone: "secondary", small: true })}
         aria-pressed={likedByMe}
         disabled={like.isPending}
         onClick={toggle}

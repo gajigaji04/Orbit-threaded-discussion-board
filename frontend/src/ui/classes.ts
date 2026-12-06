@@ -10,9 +10,9 @@ export const siteHeaderInner =
   "mx-auto flex w-full max-w-[880px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 max-[720px]:px-4";
 // 사이트 이름 (픽셀 글꼴). 머리글 안에서는 방문 색과 호버 배경을 쓰지 않는다
 export const siteTitle =
-  "font-pixel text-[1.3rem] font-bold tracking-[0.02em] text-brand no-underline visited:text-brand hover:bg-transparent hover:text-link max-[720px]:text-[1.1rem]";
+  "inline-flex items-center gap-2 font-pixel text-[1.3rem] font-bold tracking-[0.02em] text-brand no-underline visited:text-brand hover:bg-transparent hover:text-link max-[720px]:text-[1.1rem]";
 export const siteNav = "flex flex-wrap items-center gap-x-1 gap-y-1 font-pixel text-[0.95rem]";
-// 메뉴 항목: 현재 페이지는 밝은 면에 네이비 글자로 뒤집힌다
+// 메뉴 항목: 현재 페이지는 밝은 면에 잉크 글자로 뒤집힌다
 export const siteNavLink =
   "border-b-2 border-transparent px-2 py-1 text-brand no-underline visited:text-brand hover:bg-transparent hover:text-link aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-brand";
 
@@ -24,8 +24,11 @@ export const siteMain =
 const pageTitleBase =
   "flex items-baseline gap-3 before:content-[''] before:size-2.5 before:shrink-0 before:-translate-y-[2px] before:bg-brand before:shadow-[3px_3px_0_var(--color-rule)]";
 
-// 페이지 제목: 네이비 괘선 + 픽셀 사각점
+// 페이지 제목: 잉크 괘선 + 픽셀 사각점
 export const pageTitle = `${pageTitleBase} mb-6 border-b-2 border-brand pb-2 text-[1.6rem] max-[720px]:text-[1.35rem]`;
+// 제목 줄 머리글: 제목과 오른쪽 동작을 한 줄에 두고, 괘선은 줄 전체가 가진다
+export const pageHead = "mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-brand pb-2";
+export const pageTitleInline = `${pageTitleBase} text-[1.6rem] max-[720px]:text-[1.35rem]`;
 // 글 상세 제목: 괘선 없이 크게
 export const articleTitle = `${pageTitleBase} mb-1 text-[1.8rem] leading-[1.3] max-[720px]:text-[1.4rem]`;
 
@@ -35,7 +38,7 @@ export const sectionTitle = "mb-3 flex items-center gap-2 font-pixel text-[1.05r
 // ───────── 카드와 폼 ─────────
 // 얇은 실선 상자 (정보 묶음)
 export const card = "my-4 border border-rule bg-paper-light px-5 py-4";
-// 게시글 작성 폼: 네이비 테두리 상자
+// 게시글 작성 폼: 잉크 테두리 상자
 export const formCard =
   "m-0 mb-8 flex flex-col gap-2.5 border border-brand bg-paper-light px-5 pt-[18px] pb-5 shadow-[3px_3px_0_var(--color-rule-soft)]";
 // 세로 폼 (편집 등)
@@ -56,15 +59,32 @@ const BTN_BASE =
   "inline-flex items-center font-body justify-center gap-1.5 border leading-[1.2] font-medium cursor-pointer transition-[transform,box-shadow,background-color,color] duration-(--duration-fast) ease-std hover:-translate-x-px hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-50 disabled:translate-x-0 disabled:translate-y-0";
 const BTN_MD = "min-h-9 px-4 py-1.5 text-[0.9rem]";
 const BTN_SM = "min-h-7 px-2.5 py-0.5 text-[0.78rem]";
-// 주 동작: 네이비 면
+// 주 동작: 잉크 면
 const BTN_PRIMARY =
   "border-brand bg-brand text-paper-light shadow-[2px_2px_0_var(--color-rule)] hover:bg-brand-deep hover:shadow-[3px_3px_0_var(--color-rule)] active:shadow-none";
 // 위험 동작은 채우지 않고 붉은 선으로만 (hover에서만 채움)
 const BTN_DANGER =
   "border-accent bg-transparent text-accent hover:bg-accent hover:text-paper-light hover:shadow-[2px_2px_0_var(--color-rule)] active:shadow-none";
 
-export function button({ tone = "primary", small = false }: { tone?: "primary" | "danger"; small?: boolean } = {}): string {
-  return [BTN_BASE, small ? BTN_SM : BTN_MD, tone === "danger" ? BTN_DANGER : BTN_PRIMARY].join(" ");
+
+// 보조 동작: 종이색 면에 잉크색 외곽선 (기본 버튼은 채움이다)
+const BTN_SECONDARY =
+  "border-ink bg-paper-light text-ink shadow-[2px_2px_0_var(--color-rule)] hover:bg-paper-deep hover:shadow-[3px_3px_0_var(--color-rule)] active:shadow-none";
+// 가벼운 동작: 테두리와 그림자 없이 글자만 (취소, 닫기, 서식 도구)
+const BTN_TERTIARY =
+  "border-transparent bg-transparent px-1.5 text-ink-soft underline underline-offset-4 hover:bg-transparent hover:text-brand hover:translate-x-0 hover:translate-y-0 shadow-none";
+
+export type ButtonTone = "primary" | "secondary" | "tertiary" | "danger";
+const TONE_CLASS: Record<ButtonTone, string> = {
+  primary: BTN_PRIMARY,
+  secondary: BTN_SECONDARY,
+  tertiary: BTN_TERTIARY,
+  danger: BTN_DANGER,
+};
+
+// 기본 톤은 채움(primary). 화면마다 주 동작 하나에만 쓴다
+export function button({ tone = "primary", small = false }: { tone?: ButtonTone; small?: boolean } = {}): string {
+  return [BTN_BASE, small ? BTN_SM : BTN_MD, TONE_CLASS[tone]].join(" ");
 }
 
 // 폼 안의 제출 버튼: 데스크톱은 오른쪽 정렬, 모바일은 가로로 채움
@@ -89,12 +109,12 @@ export const deletedText = "italic text-ink-faint";
 export const success = "my-4 border border-l-4 border-l-brand bg-paper-light px-3.5 py-2.5 text-[0.92rem] text-ink";
 
 // ───────── 스레드 게시판 (표) ─────────
-// 표 바깥 상자: 위쪽 네이비 굵은 선
+// 표 바깥 상자: 위쪽 잉크 굵은 선
 export const boardWrap = "overflow-x-auto border-t-2 border-brand";
 export const boardTable = "w-full border-collapse text-[0.95rem]";
 export const boardHead =
   "border-b border-brand bg-paper-deep px-3 py-2 text-left font-pixel text-[0.85rem] font-normal text-brand";
-const boardCellBase = "border-b border-dotted border-rule px-3 py-2.5 align-middle";
+const boardCellBase = "border-b border-dotted border-rule px-3 py-2 align-middle";
 // 번호 열
 export const boardNum = `${boardCellBase} w-[64px] text-center font-mono text-[0.8rem] tabular-nums text-ink-faint`;
 // 제목 열
@@ -103,6 +123,9 @@ export const boardTitle = `${boardCellBase} min-w-0 break-words`;
 export const boardAuthor = `${boardCellBase} w-[140px] truncate text-ink-soft max-[720px]:hidden`;
 // 날짜 열 (좁은 화면에서는 숨긴다)
 export const boardDate = `${boardCellBase} w-[120px] whitespace-nowrap text-right font-mono text-[0.8rem] tabular-nums text-ink-faint max-[720px]:hidden`;
+// 표 안의 상태 칸 (로딩·오류·빈 목록 공통)
+export const boardStatusCell = "px-4 py-10 text-center";
+export const boardStatusText = "m-0 font-pixel text-[0.85rem] text-ink-faint";
 // 표 안의 빈 상태 칸
 export const boardEmpty = "px-4 py-10 text-center font-pixel text-[0.85rem] text-ink-faint";
 // 행 호버: 옅은 면만 바꾼다
@@ -176,7 +199,7 @@ export const infoValue = "m-0 min-w-0 break-words";
 export const badge = "inline-block border border-brand px-1.5 py-px font-mono text-[0.72rem] text-brand";
 
 // ───────── 홈 입구 ─────────
-// 소개 상자: 네이비 점선 테두리
+// 소개 상자: 잉크 점선 테두리
 export const intro = "mb-8 border border-dashed border-brand bg-paper-light px-5 py-5";
 // 입구의 바로가기 줄
 export const shortcutRow = "mt-3 flex flex-wrap gap-x-5 gap-y-2 font-pixel text-[0.9rem]";
@@ -186,9 +209,6 @@ export const siteHeaderTop =
   "mx-auto flex w-full max-w-[880px] items-center justify-between gap-4 px-5 pt-4 pb-2 max-[720px]:px-4";
 export const siteHeaderNav =
   "mx-auto flex w-full max-w-[880px] gap-1 overflow-x-auto border-t border-rule px-5 [scrollbar-width:none] max-[720px]:px-4 [&::-webkit-scrollbar]:hidden";
-// 궤도 표식: 잉크색 원 테두리에 파란 위성 점
-export const orbitMark =
-  "relative mr-2 inline-block size-3.5 rounded-full border-[1.5px] border-brand align-[-0.1em] after:absolute after:-top-[3px] after:left-1/2 after:size-1.5 after:-translate-x-1/2 after:rounded-full after:bg-link after:content-['']";
 
 // ───────── 홈 피드 ─────────
 // 피드 머리: 정렬 탭과 글쓰기 버튼. 아래 굵은 선이 본문 영역의 시작이다

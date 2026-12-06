@@ -77,7 +77,7 @@ export default function NominationsPage() {
             {candidates.data.items.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-dotted border-rule py-2">
                 <span>{c.username}</span>
-                <button className={button({ small: true })} onClick={() => setPicked({ id: c.id, username: c.username })}>
+                <button className={button({ tone: "secondary", small: true })} onClick={() => setPicked({ id: c.id, username: c.username })}>
                   지명
                 </button>
               </li>

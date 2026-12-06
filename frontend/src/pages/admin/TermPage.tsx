@@ -125,12 +125,12 @@ export default function TermPage() {
                   {req.status === "PENDING" && !active && (
                     <div className={buttonRow}>
                       {mine ? (
-                        <button className={button({ small: true })} onClick={() => setPending({ id: req.id, kind: "cancel" })}>
+                        <button className={button({ tone: "secondary", small: true })} onClick={() => setPending({ id: req.id, kind: "cancel" })}>
                           요청 취소
                         </button>
                       ) : (
                         <>
-                          <button className={button({ small: true })} onClick={() => setPending({ id: req.id, kind: "approve" })}>
+                          <button className={button({ tone: "secondary", small: true })} onClick={() => setPending({ id: req.id, kind: "approve" })}>
                             승인
                           </button>
                           <button

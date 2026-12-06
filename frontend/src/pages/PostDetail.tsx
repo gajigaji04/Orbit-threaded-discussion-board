@@ -109,11 +109,11 @@ function GuestActionForm({
         <button
           type="submit"
           disabled={pending}
-          className={mode === "delete" ? button({ tone: "danger", small: true }) : button({ small: true })}
+          className={mode === "delete" ? button({ tone: "danger", small: true }) : button({ tone: "secondary", small: true })}
         >
           {mode === "edit" ? "저장" : "삭제 확인"}
         </button>
-        <button type="button" className={button({ small: true })} onClick={onCancel} disabled={pending}>
+        <button type="button" className={button({ tone: "tertiary", small: true })} onClick={onCancel} disabled={pending}>
           취소
         </button>
       </div>
@@ -156,12 +156,12 @@ function CommentRow({
       {(canReply || canDelete || canEdit) && (
         <div className="flex shrink-0 gap-1.5">
           {canReply && (
-            <button type="button" className={button({ small: true })} onClick={onReply}>
+            <button type="button" className={button({ tone: "secondary", small: true })} onClick={onReply}>
               답글
             </button>
           )}
           {canEdit && (
-            <button type="button" className={button({ small: true })} onClick={onEdit}>
+            <button type="button" className={button({ tone: "secondary", small: true })} onClick={onEdit}>
               수정
             </button>
           )}
@@ -495,7 +495,7 @@ function PostDetail() {
               </button>
               <button
                 type="button"
-                className={button({ small: true })}
+                className={button({ tone: "tertiary", small: true })}
                 onClick={() => setEditing(false)}
                 disabled={updateMutation.isPending}
               >
@@ -529,7 +529,7 @@ function PostDetail() {
                   value={guestPassword}
                   onChange={(e) => setGuestPassword(e.target.value)}
                 />
-                <button type="button" className={button({ small: true })} onClick={() => startEdit(post)}>
+                <button type="button" className={button({ tone: "secondary", small: true })} onClick={() => startEdit(post)}>
                   수정
                 </button>
                 <button type="button" className={button({ tone: "danger", small: true })} onClick={handleDeletePost}>
@@ -540,7 +540,7 @@ function PostDetail() {
             {/* 회원 글의 수정·삭제는 활성 로그인 회원에게만 보인다. 작성자 본인 확인은 서버가 한다 (관리자 권한도 서버 기준) */}
             {!isGuestPost && canWrite && (
               <div className={`${articleFoot} flex flex-wrap gap-2`}>
-                <button type="button" className={button({ small: true })} onClick={() => startEdit(post)}>
+                <button type="button" className={button({ tone: "secondary", small: true })} onClick={() => startEdit(post)}>
                   수정
                 </button>
                 <button type="button" className={button({ tone: "danger", small: true })} onClick={handleDeletePost}>
@@ -567,7 +567,7 @@ function PostDetail() {
               댓글을 불러오지 못했습니다.
             </p>
             <div className={buttonRow}>
-              <button type="button" className={button({ small: true })} onClick={() => commentsQuery.refetch()}>
+              <button type="button" className={button({ tone: "secondary", small: true })} onClick={() => commentsQuery.refetch()}>
                 다시 시도
               </button>
             </div>
@@ -667,7 +667,7 @@ function PostDetail() {
           <nav className={`${pagerCls} pager`} aria-label="댓글 페이지">
             <button
               type="button"
-              className={button({ small: true })}
+              className={button({ tone: "secondary", small: true })}
               disabled={commentPage <= 1}
               onClick={() => setCommentPage(commentPage - 1)}
             >
@@ -678,7 +678,7 @@ function PostDetail() {
             </span>
             <button
               type="button"
-              className={button({ small: true })}
+              className={button({ tone: "secondary", small: true })}
               disabled={commentPage >= rootPages}
               onClick={() => setCommentPage(commentPage + 1)}
             >

@@ -111,7 +111,7 @@ function NomineeNotice({ session }: { session: AuthSession }) {
         </section>
       )}
       <div className={buttonRow}>
-        <button className={button({ small: true })} disabled={logout.isPending} onClick={() => logout.mutate()}>
+        <button className={button({ tone: "secondary", small: true })} disabled={logout.isPending} onClick={() => logout.mutate()}>
           로그아웃
         </button>
       </div>
@@ -128,7 +128,7 @@ function AdminHeader({ session }: { session: AuthSession }) {
           {session.user.username} · {ROLE_LABEL[session.user.role]}
           {session.adminTerm.adminExpiresAt && <> · 임기 {shortDateTime(session.adminTerm.adminExpiresAt)}까지</>}
         </p>
-        <button className={button({ small: true })} disabled={logout.isPending} onClick={() => logout.mutate()}>
+        <button className={button({ tone: "secondary", small: true })} disabled={logout.isPending} onClick={() => logout.mutate()}>
           로그아웃
         </button>
       </div>

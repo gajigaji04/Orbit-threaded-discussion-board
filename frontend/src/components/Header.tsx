@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
+import { SiStardock } from "react-icons/si";
 import { useAuth, useLogout } from "../queries/auth";
-import { button, orbitMark, siteHeader, siteHeaderNav, siteHeaderTop, siteNavLink, siteTitle } from "../ui/classes";
+import { button, siteHeader, siteHeaderNav, siteHeaderTop, siteNavLink, siteTitle } from "../ui/classes";
 
 // 머리글: 위 줄은 이름·계정·글쓰기, 아래 줄은 메뉴 띠. 현재 페이지는 NavLink가 aria-current="page"를 붙인다
 // 소개와 문의는 머리글에 두지 않는다 (주소는 유지, 문의는 푸터에서 연결)
@@ -40,13 +41,14 @@ function Header() {
     <header className={siteHeader}>
       <div className={siteHeaderTop}>
         <Link to="/" className={siteTitle}>
-          <span className={orbitMark} aria-hidden="true" />
+          {/* 행성 아이콘 (Orbit 로고). 2023년부터 쓰던 심볼을 되돌렸다 */}
+          <SiStardock aria-hidden="true" className="size-[1.1em] shrink-0 text-brand" />
           Orbit
         </Link>
         <div className="flex items-center gap-2">
           <AccountMenu />
-          <Link to="/write" className={button({ small: true })}>
-            새 글
+          <Link to="/write" className={button({ tone: "secondary", small: true })}>
+            글쓰기
           </Link>
         </div>
       </div>

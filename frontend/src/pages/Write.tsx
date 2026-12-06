@@ -122,7 +122,7 @@ function Write() {
           />
           <div role="toolbar" aria-label="본문 서식" className={buttonRow}>
             {MARKDOWN_TOOLS.map((tool) => (
-              <button key={tool.label} type="button" className={button({ small: true })} onClick={() => insertTool(tool)}>
+              <button key={tool.label} type="button" className={button({ tone: "tertiary", small: true })} onClick={() => insertTool(tool)}>
                 {tool.label}
               </button>
             ))}

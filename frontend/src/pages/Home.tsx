@@ -70,7 +70,7 @@ function Home() {
           })}
         </nav>
         <Link to="/write" className={`${button({ small: true })} mb-2`}>
-          새 글 쓰기
+          글쓰기
         </Link>
       </div>
 
@@ -88,7 +88,7 @@ function Home() {
                 최신 글을 불러오지 못했습니다. 서버 상태를 확인한 뒤 다시 시도하세요.
               </p>
               <div className="mt-2 flex gap-2">
-                <button type="button" className={button({ small: true })} onClick={() => feed.refetch()}>
+                <button type="button" className={button({ tone: "secondary", small: true })} onClick={() => feed.refetch()}>
                   다시 시도
                 </button>
               </div>
