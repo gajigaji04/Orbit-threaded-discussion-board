@@ -17,5 +17,7 @@ export const pool = mysql.createPool({
   database: DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
+  // 새 연결이 이 시간(ms) 안에 안 되면 실패로 본다. 무한 대기하지 않도록 제한한다 (/ready 확인용)
+  connectTimeout: 5000,
   dateStrings: true,
 });
