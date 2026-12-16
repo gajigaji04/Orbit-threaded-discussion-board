@@ -61,8 +61,25 @@ cd backend && npm run db:migrate
 ```
 
 - `db:migrate`는 아직 적용되지 않은 마이그레이션만 실행한다. 이미 적용된 DB에서 다시 실행해도 기존 테이블과 데이터는 바뀌지 않는다.
-- 마이그레이션 목록은 `0000_init` → `0001_phase2_soft_delete_index` → `0002_auth_roles` → `0003_admin_term_and_logs` 순서다 (`backend/drizzle/meta/_journal.json`).
-- 인증·관리자 기능(로그인, 관리자 화면)은 0002·0003이 적용되어야 동작한다. 적용 전에 로그인하면 DB 오류가 난다.
+- 마이그레이션 목록 (`backend/drizzle/meta/_journal.json`, 2026-12-07 기준 12개):
+
+  | 번호 | 내용 |
+  | --- | --- |
+  | 0000 | 초기 테이블 (users, posts, comments) |
+  | 0001 | 소프트 삭제(`deleted_at`)와 목록 인덱스 |
+  | 0002·0003 | 인증·세션, 역할, 관리자 요청·임기·감사 로그 |
+  | 0004 | 탈퇴와 재가입 차단(`identifier_blocks`) |
+  | 0005 | 닉네임·자기소개 |
+  | 0006 | 대댓글(`comments.parent_id`) |
+  | 0007·0008 | 비회원 게시글, 부분 IP |
+  | 0009 | 비회원 댓글 (`comments.guest_*`, `chk_comments_author`) |
+  | 0010 | 게시판(`boards`, 기본 행 `free` 1개 INSERT), `posts.board_id` (기존 글은 1로 채워짐) |
+  | 0011 | 좋아요(`post_likes`) |
+
+- 인증·관리자 기능(로그인, 관리자 화면)은 0002·0003, 게시글 목록은 0010·0011이 적용되어야 동작한다. 빠져 있으면 해당 요청이 500을 주고 `/ready`가 `schema: missing`이다.
+- **적용 판정 방식**: Drizzle 마이그레이터는 해시를 비교하지 않는다. `__drizzle_migrations`의 가장 큰 `created_at`보다 journal `when`이 큰 마이그레이션만 순서대로 실행한다. 따라서 중간 번호만 건너뛸 수 없다.
+- **부분 적용 주의**: MySQL의 DDL은 문장마다 바로 커밋된다. 실행 도중 실패하면 앞 문장은 남고 이력 행은 없다. 그러면 다시 실행할 때 중복 컬럼 오류가 난다. 데이터가 있는 DB에는 실행 전에 **스키마와 데이터를 함께** 백업한다 (Workbench Data Export의 "Dump Structure and Data", 또는 `mysqldump`). 구조만 있는 백업으로는 데이터를 복구할 수 없다.
+- 이력의 해시가 파일 해시와 달라도 영향은 없다. Windows에서 `core.autocrlf=true`이면 작업 폴더의 `.sql`이 CRLF가 되어 해시가 바뀐다 (내용은 같음).
 - 기존 로컬 DB에 테이블만 있고 마이그레이션 기록이 없다면, 기록만 남기는 baseline 스크립트를 쓴다 (`DB_NAME=orbit`에서만 실행됨): `npm run db:baseline`
 - 서버 시작 시 테이블이 없어도 프로세스는 뜬다. `/ready`가 503을 주고 누락된 항목은 서버 로그에 남는다. 마이그레이션을 실행하면 `/ready`가 200으로 돌아온다.
 
@@ -80,7 +97,7 @@ cd frontend && npm run dev
 
 - 포트 변경: 백엔드는 루트 `.env`의 `PORT`(기본 5000)를 쓴다. 프론트엔드는 `frontend/.env.example`을 `frontend/.env`로 복사해 `FRONTEND_PORT`(기본 3000)와 `BACKEND_PORT`(기본 5000)를 정한다. `BACKEND_PORT`는 백엔드 `PORT`와 같아야 한다. Vite 설정은 시작할 때만 읽으므로 값을 바꾸면 프론트엔드를 다시 띄운다.
 - 백엔드 상태는 백엔드 포트에서 직접 확인한다 (기본 5000). `GET /health`는 프로세스 생존(항상 200), `GET /ready`는 DB 연결과 필수 스키마를 확인해 정상이면 200, 아니면 503이다.
-- 서버 시작은 DB 연결에 기대지 않는다. 구성 오류(필수 환경변수 누락, 잘못된 값)만 시작을 막는다. DB 연결과 스키마는 `/ready`가 요청마다 확인한다. 세션·관리자 테이블 확인은 하지 않으므로, 0002·0003 미적용은 요청 시점에 오류로 드러난다.
+- 서버 시작은 DB 연결에 기대지 않는다. 구성 오류(필수 환경변수 누락, 잘못된 값)만 시작을 막는다. DB 연결과 스키마는 `/ready`가 요청마다 확인한다. `/ready`는 `backend/src/db/schema.ts`의 모든 테이블과 컬럼을 확인하므로, 마이그레이션이 빠지면 `schema: missing`(503)이 된다. 서버 시작은 막지 않으므로 해당 기능의 요청이 오류로 드러난다.
 - 정상 시 콘솔에 `✅ MySQL 연결 성공!`이 출력된다.
 
 ## 7. 관리자 계정 만들기 (운영자 CLI)
@@ -101,6 +118,8 @@ npm run admin:create -- --email <이메일> --reason "<사유>"
 - 활성 관리자가 0명일 때만 실행된다. 이미 활성 관리자가 있으면 `CLI_NOT_ALLOWED`로 거부하고, 지명 기능을 쓰라고 안내한다.
 - 실행 기록은 `admin_action_logs`에 `actor_type = CLI`로 남는다.
 - 비밀번호 값은 명령 인자로 넘기지 않고 환경 변수로만 받는다. 셸 히스토리에 남지 않도록 주의한다.
+- PowerShell에서는 **작은따옴표**로 설정한다 (`$env:ORBIT_ADMIN_PASSWORD = '...'`). 큰따옴표 안의 `$이름`은 변수로 바뀌고 백틱은 이스케이프로 처리되어, 의도와 다른 비밀번호가 저장된다.
+- 활성 관리자가 있으면 이 CLI가 거부되므로, 활성 관리자 본인의 비밀번호 재설정에는 쓸 수 없다. 현재 이 경우의 재설정 경로는 없다 (필요하면 별도 승인 후 추가).
 
 ## 8. 프로덕션 빌드 및 실행
 
@@ -160,7 +179,8 @@ npm run lint          # 클라이언트 ESLint
 | 프론트에서 `게시글을 불러오지 못했습니다` | 백엔드가 5000 포트에서 실행 중인지 확인. 개발 서버의 `/api` 프록시는 `frontend/vite.config.ts`의 `server.proxy`를 따른다 |
 | 로그인 후에도 로그인 상태가 안 유지됨 (localhost) | `NODE_ENV=production`이면 `Secure` 쿠키가 HTTP에서 저장되지 않는다. `NODE_ENV=development`로 바꾼다 |
 | 로그인 시 DB 오류 (unknown column, 테이블 없음) | 마이그레이션 0002·0003이 적용되지 않았다. `npm run db:migrate` 실행 |
-| 로그인 400·401 | 이메일 형식, 비밀번호 확인. 정지 계정이면 `ACCOUNT_SUSPENDED` (403) |
+| 게시글 목록(`GET /api/posts`) 500, 홈 피드가 비어 있음 | 0010(`posts.board_id`)·0011(`post_likes`) 미적용. `/ready`가 `schema: missing`인지 확인하고, 백업 후 `npm run db:migrate` 실행 |
+| 로그인 400·401 | 이메일 형식, 비밀번호 확인. 정지 계정이면 `ACCOUNT_SUSPENDED` (403). 401 `INVALID_CREDENTIALS`는 이메일 없음과 비밀번호 불일치를 구분하지 않는다. 서버 로그에도 남지 않으므로 입력값(도메인 오타, 한글 입력 모드, Caps Lock)부터 확인한다 |
 | 로그인 429 `LOGIN_RATE_LIMITED` | 잠시 기다린다 (`retryAfterSec`). 제한은 메모리에 있으므로 서버를 재시작하면 초기화된다 |
 | 글 작성·수정 시 403 `CSRF_INVALID` | 요청에 `X-CSRF-Token` 헤더가 없거나 로그인 세션과 다른 값이다. 다시 로그인한다 |
 | 관리자 화면에서 401·403 | 관리자 역할, 임기(`admin_expires_at`), 정지 여부 확인. 운영자 CLI는 9절 참고 |
