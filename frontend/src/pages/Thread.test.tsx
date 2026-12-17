@@ -85,16 +85,32 @@ test("대댓글은 원댓글 아래에 들여쓰기로 묶이고, 작성자 표�
   expect(screen.getByText("· 원댓글을 찾을 수 없는 답글")).toBeInTheDocument();
 });
 
-test("답글 버튼은 원댓글에만 있고, 대댓글과 원댓글이 없는 답글에는 없다", async () => {
+test("답글 버튼은 원댓글과 대댓글에 있고, 원댓글이 없는 답글에는 없다", async () => {
   render(<App />);
   await screen.findByText("원댓글");
-  expect(screen.getAllByRole("button", { name: "답글" })).toHaveLength(1);
+  // 원댓글(1)과 대댓글(2)에만 답글 버튼이 있다. orphan(9)에는 없다
+  expect(screen.getAllByRole("button", { name: "답글" })).toHaveLength(2);
+});
+
+test("대댓글의 답글 버튼을 누르면 원댓글 아래 입력창에 @작성자 이름이 미리 들어가고, 등록 시 부모는 원댓글이다", async () => {
+  render(<App />);
+  await screen.findByText("대댓글");
+  const buttons = screen.getAllByRole("button", { name: "답글" });
+  fireEvent.click(buttons[1]);
+  const form = screen.getByRole("textbox", { name: "답글 내용" }).closest("form") as HTMLFormElement;
+  const input = within(form).getByRole("textbox", { name: "답글 내용" }) as HTMLTextAreaElement;
+  expect(input.value).toBe("@탈퇴한 회원 ");
+  fireEvent.change(input, { target: { value: "@탈퇴한 회원 확인" } });
+  fireEvent.click(within(form).getByRole("button", { name: "답글 등록" }));
+  await waitFor(() =>
+    expect(mocked.createComment).toHaveBeenCalledWith({ postId: "5", content: "@탈퇴한 회원 확인", parentId: 1 }),
+  );
 });
 
 test("답글을 등록하면 부모 댓글 id가 parentId로 전달된다", async () => {
   render(<App />);
   await screen.findByText("원댓글");
-  fireEvent.click(screen.getByRole("button", { name: "답글" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "답글" })[0]);
   const form = screen.getByRole("textbox", { name: "답글 내용" }).closest("form") as HTMLFormElement;
   fireEvent.change(within(form).getByRole("textbox", { name: "답글 내용" }), { target: { value: "새 답글" } });
   fireEvent.click(within(form).getByRole("button", { name: "답글 등록" }));

@@ -41,6 +41,7 @@ import {
   formColumn,
   formRow,
   inlineInput,
+  replyTextarea,
   input,
   loading as loadingCls,
   notice,
@@ -620,11 +621,15 @@ function PostDetail() {
                       <CommentRow
                         comment={reply}
                         isReply
-                        canReply={false}
+                        // 대댓글에는 답글 버튼을 두고, 누르면 원댓글 아래 입력창을 열어 "@닉네임 "을 미리 넣는다 (깊이 2 유지, docs/10 3-9절)
+                        canReply={canComment && !isDeleted && !reply.isDeleted}
                         canDelete={isGuestComment(reply) ? canGuestAct : canWrite}
                         canEdit={isGuestComment(reply) && canGuestAct}
                         onEdit={() => openGuestAction(reply.id, "edit", reply.content)}
-                        onReply={() => undefined}
+                        onReply={() => {
+                          setReplyTo(comment.id);
+                          setReplyText(`@${authorName(reply)} `);
+                        }}
                         onDelete={() =>
                           isGuestComment(reply) ? openGuestAction(reply.id, "delete", null) : handleDeleteComment(reply.id)
                         }
@@ -656,10 +661,11 @@ function PostDetail() {
                       />
                     </>
                   )}
-                  <input
-                    className={inlineInput}
+                  <textarea
+                    className={replyTextarea}
                     aria-label="답글 내용"
                     placeholder="답글을 입력하세요"
+                    rows={3}
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                   />
