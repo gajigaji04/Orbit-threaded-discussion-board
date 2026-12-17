@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { SiStardock } from "react-icons/si";
 import { useAuth, useLogout } from "../queries/auth";
+import NotificationLink from "./NotificationLink";
 import { button, siteHeader, siteHeaderNav, siteHeaderTop, siteNavLink, siteTitle } from "../ui/classes";
 
 // 머리글: 위 줄은 이름·계정·글쓰기, 아래 줄은 메뉴 띠. 현재 페이지는 NavLink가 aria-current="page"를 붙인다
@@ -46,6 +47,7 @@ function Header() {
           Orbit
         </Link>
         <div className="flex items-center gap-2">
+          <NotificationLink />
           <AccountMenu />
           <Link to="/write" className={button({ tone: "secondary", small: true })}>
             글쓰기

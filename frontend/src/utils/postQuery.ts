@@ -22,11 +22,14 @@ export interface ListParams {
   page?: number;
   sort?: PostSort;
   q?: string;
+  // 게시판 slug (2026-12-17). 없으면 전체 게시판
+  board?: string;
 }
 
 // 빈 값(undefined, 빈 문자열)은 주소에서 뺀다. 기본값인 정렬(latest)과 1페이지도 뺀다
 export function listSearchParams(params: ListParams): URLSearchParams {
   const search = new URLSearchParams();
+  if (params.board) search.set("board", params.board);
   if (params.q) search.set("q", params.q);
   if (params.sort === "popular") search.set("sort", "popular");
   if (params.page && params.page > 1) search.set("page", String(params.page));

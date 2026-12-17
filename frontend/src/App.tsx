@@ -23,6 +23,7 @@ import ReportsPage from "./pages/admin/ReportsPage";
 import NominationsPage from "./pages/admin/NominationsPage";
 import TermPage from "./pages/admin/TermPage";
 import LogsPage from "./pages/admin/LogsPage";
+import Notifications from "./pages/Notifications";
 import { siteMain } from "./ui/classes";
 
 // 상단 메뉴 + 가운데 정렬 본문 (사이드바 없음). 본문 너비와 여백은 siteMain에서 정한다
@@ -37,6 +38,7 @@ function App() {
             <Route path="/posts" element={<Posts />} />
             <Route path="/write" element={<Write />} />
             <Route path="/search" element={<Search />} />
+            <Route path="/notifications" element={<Notifications />} />
             <Route path="/posts/:postId" element={<PostDetail />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />

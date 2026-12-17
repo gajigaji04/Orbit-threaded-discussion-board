@@ -1,9 +1,11 @@
 import { FormEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../queries/auth";
+import { useBoards } from "../queries/boards";
 import { useCreatePost } from "../queries/posts";
 import type { Post } from "../types";
 import { getErrorMessage } from "../utils/apiError";
+import { canWriteBoard } from "../utils/boards";
 import { applyTool, MARKDOWN_TOOLS, type MarkdownTool } from "../utils/markdownTools";
 import { useDocumentTitle } from "../utils/useDocumentTitle";
 import {
@@ -15,6 +17,7 @@ import {
   loading as loadingCls,
   notice,
   pageTitle,
+  select,
   submitEnd,
   success,
   textarea,
@@ -36,11 +39,18 @@ function Write() {
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState("");
   const [created, setCreated] = useState<Post | null>(null);
+  const [boardId, setBoardId] = useState<number | undefined>(undefined);
 
   const isGuestWriter = auth.data === null;
   const isSuspended = auth.data?.user.status === "SUSPENDED";
   // 확인 중(undefined)에는 폼을 보이지 않는다. 정지 회원은 서버가 막으므로 폼도 숨긴다
   const canWrite = isGuestWriter || auth.data?.user.status === "ACTIVE";
+
+  // 게시판 선택 (2026-12-17). 내가 쓸 수 있는 게시판만 보인다. 기본은 자유 게시판이다
+  const boardsQuery = useBoards();
+  const writableBoards = (boardsQuery.data ?? []).filter((b) => canWriteBoard(b, auth.data?.user ?? null));
+  const defaultBoard = writableBoards.find((b) => b.slug === "free") ?? writableBoards[0];
+  const selectedBoardId = writableBoards.some((b) => b.id === boardId) ? boardId : defaultBoard?.id;
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -54,7 +64,9 @@ function Write() {
     }
     try {
       const post = await createMutation.mutateAsync(
-        isGuestWriter ? { title, content, password, nickname } : { title, content },
+        isGuestWriter
+          ? { title, content, password, nickname, boardId: selectedBoardId }
+          : { title, content, boardId: selectedBoardId },
       );
       setTitle("");
       setContent("");
@@ -112,6 +124,20 @@ function Write() {
 
       {canWrite && (
         <form className={formColumn} onSubmit={handleSubmit}>
+          {writableBoards.length > 1 && (
+            <select
+              className={select}
+              aria-label="게시판"
+              value={selectedBoardId ?? ""}
+              onChange={(e) => setBoardId(Number(e.target.value))}
+            >
+              {writableBoards.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             className={input}
             aria-label="제목"

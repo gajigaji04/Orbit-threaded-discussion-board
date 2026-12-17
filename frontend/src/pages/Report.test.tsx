@@ -95,3 +95,40 @@ test("정지된 회원에게는 신고 버튼이 없다", async () => {
   expect(await within(main).findByText("신고 대상 글")).toBeInTheDocument();
   expect(within(main).queryByRole("button", { name: "신고" })).toBeNull();
 });
+
+test("다른 회원의 댓글에도 신고 버튼이 있고, 신고하면 댓글 번호로 보낸다", async () => {
+  mocked.fetchMe.mockResolvedValue(session("ACTIVE"));
+  mocked.getPost.mockResolvedValue(post());
+  mocked.getComments.mockResolvedValue({
+    items: [{ id: 5, postId: 1, content: "신고할 댓글", createdAt: "2026-12-17T10:00:00", author: { id: 3, username: "c", nickname: "댓글쓴이" } }],
+    total: 1,
+  } as never);
+  mocked.createReport.mockResolvedValue({ id: 2, status: "OPEN" } as never);
+  render(<App />);
+
+  const main = await screen.findByRole("main");
+  expect(await within(main).findByText("신고할 댓글")).toBeInTheDocument();
+  // 글 신고 버튼과 댓글 신고 버튼 두 개
+  const buttons = within(main).getAllByRole("button", { name: "신고" });
+  expect(buttons).toHaveLength(2);
+  fireEvent.click(buttons[1]);
+  const form = screen.getByRole("form", { name: "신고 양식" });
+  fireEvent.click(within(form).getByRole("button", { name: "신고 접수" }));
+
+  await waitFor(() => expect(mocked.createReport).toHaveBeenCalledWith(expect.objectContaining({ targetType: "COMMENT", targetId: 5 })));
+});
+
+test("본인 댓글에는 댓글 신고 버튼이 없다", async () => {
+  mocked.fetchMe.mockResolvedValue(session("ACTIVE"));
+  mocked.getPost.mockResolvedValue(post());
+  mocked.getComments.mockResolvedValue({
+    items: [{ id: 6, postId: 1, content: "내 댓글", createdAt: "2026-12-17T10:00:00", author: { id: 7, username: "me", nickname: "나" } }],
+    total: 1,
+  } as never);
+  render(<App />);
+
+  const main = await screen.findByRole("main");
+  expect(await within(main).findByText("내 댓글")).toBeInTheDocument();
+  // 글 신고 버튼만 남는다
+  expect(within(main).getAllByRole("button", { name: "신고" })).toHaveLength(1);
+});

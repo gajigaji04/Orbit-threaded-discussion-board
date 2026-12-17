@@ -154,6 +154,9 @@ export const articleHead = "border-b border-dotted border-rule bg-paper-deep px-
 export const articleBody = "px-5 py-5";
 export const articleFoot = "border-t border-dotted border-rule px-5 py-3";
 export const postContent = "m-0 max-w-[66ch] text-[1.02rem] leading-[1.9] whitespace-pre-wrap max-[720px]:text-base";
+// 마크다운으로 그린 본문 (2026-12-17, react-markdown). 줄바꿈은 문법을 따르므로 pre-wrap을 쓰지 않는다.
+export const markdownBody =
+  "max-w-[66ch] break-words text-[1.02rem] leading-[1.9] max-[720px]:text-base [&_p]:my-3 [&_h1]:my-4 [&_h1]:text-[1.4rem] [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-[1.2rem] [&_h2]:font-bold [&_h3]:my-2 [&_h3]:font-bold [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-rule [&_blockquote]:pl-3 [&_blockquote]:text-ink-soft [&_code]:font-mono [&_code]:bg-paper-light [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:bg-paper-light [&_pre]:p-3 [&_a]:underline";
 
 // 댓글 목록: 원글 아래로 이어지는 얇은 줄기
 export const commentList = "mb-5 list-none border-t border-dotted border-rule p-0";

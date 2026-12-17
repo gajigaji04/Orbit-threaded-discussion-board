@@ -130,6 +130,12 @@ export const boards = mysqlTable(
     description: varchar("description", { length: 200 }),
     sortOrder: int("sort_order").notNull().default(0),
     writeRole: mysqlEnum("write_role", BOARD_WRITE_ROLES).notNull().default("ANY"),
+    // 게시판 만든 사람 (2026-12-17, 마이그레이션 0015). 회원이면 creator_user_id, 비회원이면 닉네임과 IP 값(해시·부분 IP)이 있다.
+    // 부분 IP는 관리자 화면에서만 읽는다. 원본 IP는 저장하지 않는다.
+    creatorUserId: int("creator_user_id"),
+    guestNickname: varchar("guest_nickname", { length: 50 }),
+    guestIpHmac: char("guest_ip_hmac", { length: 64 }),
+    guestIpMasked: varchar("guest_ip_masked", { length: 45 }),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -286,6 +292,32 @@ export const adminActionLogs = mysqlTable(
     index("idx_logs_admin").on(t.adminUserId, t.createdAt),
     index("idx_logs_created").on(t.createdAt),
     check("chk_logs_actor", sql`${t.actorType} <> 'USER' OR ${t.adminUserId} IS NOT NULL`),
+  ],
+);
+
+// 알림 (2026-12-17 구현, 마이그레이션 0014). 받는 사람은 회원만 (비회원 댓글 작성자에게는 알림을 만들지 않는다).
+// 종류: COMMENT_ON_POST(내 글에 댓글), REPLY_TO_COMMENT(내 댓글에 답글). 자기 자신이 쓴 댓글은 알리지 않는다.
+// 보존 기간 정책은 미정 (Phase 5 purge 대상에 넣을지 보존 기간 확정 후 결정).
+export const NOTIFICATION_TYPES = ["COMMENT_ON_POST", "REPLY_TO_COMMENT"] as const;
+
+export const notifications = mysqlTable(
+  "notifications",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("user_id").notNull(),
+    type: mysqlEnum("type", NOTIFICATION_TYPES).notNull(),
+    postId: int("post_id").notNull(),
+    commentId: int("comment_id").notNull(),
+    readAt: datetime("read_at", { mode: "string" }),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    index("idx_notifications_user_id").on(t.userId, t.id),
+    foreignKey({ name: "fk_notifications_user", columns: [t.userId], foreignColumns: [users.id] }).onDelete("cascade"),
+    foreignKey({ name: "fk_notifications_post", columns: [t.postId], foreignColumns: [posts.id] }).onDelete("cascade"),
+    foreignKey({ name: "fk_notifications_comment", columns: [t.commentId], foreignColumns: [comments.id] }).onDelete("cascade"),
   ],
 );
 

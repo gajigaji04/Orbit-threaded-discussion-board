@@ -2,6 +2,8 @@ import axios from "axios";
 import type {
   ActionLogPage,
   AdminComment,
+  Board,
+  NotificationItem,
   AdminPost,
   AdminRequest,
   AdminRequestItem,
@@ -63,18 +65,42 @@ export interface PostsQuery {
   sort?: PostSort;
   // 검색어. 없으면 전체 목록이다 (검색 규칙은 utils/postQuery.ts)
   q?: string;
+  // 게시판 번호 (2026-12-17). 없으면 모든 게시판의 글
+  boardId?: number;
 }
 
-export const getPostsPage = ({ page = 1, limit = 20, sort, q }: PostsQuery = {}): Promise<PostsPage> => {
+export const getPostsPage = ({ page = 1, limit = 20, sort, q, boardId }: PostsQuery = {}): Promise<PostsPage> => {
   // 값이 있는 파라미터만 보낸다 (sort=latest는 기본값이라 생략해도 같다)
   const params: Record<string, string | number> = { page, limit };
   if (sort) params.sort = sort;
   if (q !== undefined) params.q = q;
+  if (boardId !== undefined) params.boardId = boardId;
   return api.get<Post[]>("/posts", { params }).then((res) => ({
     items: res.data,
     total: Number(res.headers["x-total-count"] ?? 0),
   }));
 };
+
+// ───────── 알림 (2026-12-17) ─────────
+
+export const getNotifications = (query: { page: number; limit: number }): Promise<ListPage<NotificationItem>> =>
+  api.get<NotificationItem[]>("/notifications", { params: query }).then((res) => ({
+    items: res.data,
+    total: Number(res.headers["x-total-count"] ?? 0),
+  }));
+
+// 게시판 만들기 (2026-12-17). 회원과 비회원 모두 만들 수 있다. 비회원은 닉네임을 쓸 수 있다
+export const createBoard = (body: { name: string; description?: string; nickname?: string }): Promise<Board> =>
+  api.post<Board>("/boards", body).then((res) => res.data);
+
+export const getUnreadCount = (): Promise<{ count: number }> =>
+  api.get<{ count: number }>("/notifications/unread-count").then((res) => res.data);
+
+export const markAllNotificationsRead = (): Promise<{ updated: number }> =>
+  api.post<{ updated: number }>("/notifications/read-all").then((res) => res.data);
+
+// 게시판 목록 (2026-12-17). 누구나 본다. 정렬 순서대로 온다
+export const getBoards = (): Promise<Board[]> => api.get<Board[]>("/boards").then((res) => res.data);
 
 // 좋아요 추가·취소. 같은 요청을 다시 보내도 결과는 같다 (서버 중복 방지)
 export const likePost = (postId: string | number): Promise<LikeResult> =>

@@ -2,6 +2,7 @@
 // 비회원 댓글 (docs/10 3-11절): 닉네임과 비밀번호로 작성하고, 수정·삭제는 작성 때의 비밀번호로 판정한다.
 import bcrypt from "bcryptjs";
 import * as Comment from "../models/Comment";
+import * as Notification from "../models/Notification";
 import { db } from "../db/client";
 import type { Pagination } from "../schemas/pagination";
 import { AppError } from "../utils/AppError";
@@ -57,7 +58,20 @@ async function writeComment(
       }
       if (parent.deletedAt !== null) throw new AppError(409, "Parent comment is deleted", "PARENT_DELETED");
     }
-    return Comment.create({ postId: post.id, content: input.content, parentId, ...author }, tx);
+    const created = await Comment.create({ postId: post.id, content: input.content, parentId, ...author }, tx);
+    // 알림 (2026-12-17): 답글은 부모 댓글 작성자에게, 일반 댓글은 글 작성자에게 보낸다. 자기 자신에게는 보내지 않는다
+    if (created) {
+      const actorId = author.userId;
+      if (parentId !== null) {
+        const parent = await Comment.lockRow(tx, parentId);
+        if (parent?.userId && parent.userId !== actorId) {
+          await Notification.insert(tx, { userId: parent.userId, type: "REPLY_TO_COMMENT", postId: post.id, commentId: created.id });
+        }
+      } else if (post.userId && post.userId !== actorId) {
+        await Notification.insert(tx, { userId: post.userId, type: "COMMENT_ON_POST", postId: post.id, commentId: created.id });
+      }
+    }
+    return created;
   });
   if (!row) throw new AppError(500, "Comment creation failed");
   return withAuthor(row, Comment.toResponse, guestOf);

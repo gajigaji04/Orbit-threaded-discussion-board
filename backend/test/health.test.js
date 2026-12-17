@@ -32,13 +32,14 @@ function fullRows(required) {
   return rows;
 }
 
-test("필수 스키마는 schema.ts의 10개 테이블을 모두 포함하고 posts.board_id, post_likes, reports를 포함한다", () => {
+test("필수 스키마는 schema.ts의 11개 테이블을 모두 포함하고 posts.board_id, post_likes, reports, notifications를 포함한다", () => {
   const required = hs.requiredSchema();
-  // 2026-12-17: reports 테이블 추가 (마이그레이션 0012)
-  assert.equal(required.size, 10);
+  // 2026-12-17: reports(0012), notifications(0014) 추가
+  assert.equal(required.size, 11);
   assert.ok(required.get("posts").includes("board_id"));
   assert.ok(required.has("post_likes"));
   assert.ok(required.has("reports"));
+  assert.ok(required.has("notifications"));
   assert.ok(required.has("users"));
 });
 

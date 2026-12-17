@@ -97,9 +97,12 @@ export async function findGuestPasswordHash(id: number | string): Promise<string
 // 댓글 작성 전용 잠금 조회 (docs/10 2-9-8절의 잠금 순서: 글 → 부모 댓글).
 // 같은 트랜잭션 안에서 FOR UPDATE로 읽어, 동시에 진행되는 글·댓글 삭제가 끝날 때까지 기다린다.
 // 글 행을 잠그면 댓글 작성은 글 삭제와 직렬화되고, 부모 댓글 행을 잠그면 부모 삭제와 직렬화된다.
-export async function lockPostRow(exec: Exec, id: number | string): Promise<{ id: number; deletedAt: string | null } | null> {
+export async function lockPostRow(
+  exec: Exec,
+  id: number | string,
+): Promise<{ id: number; deletedAt: string | null; userId: number | null } | null> {
   const rows = await exec
-    .select({ id: posts.id, deletedAt: posts.deletedAt })
+    .select({ id: posts.id, deletedAt: posts.deletedAt, userId: posts.userId })
     .from(posts)
     .where(eq(posts.id, id as number))
     .for("update")

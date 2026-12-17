@@ -58,6 +58,18 @@ export interface GuestCommentInput {
 export interface PostInput {
   title: string;
   content: string;
+  // 게시판 번호 (2026-12-17). 없으면 자유 게시판
+  boardId?: number;
+}
+
+// 게시판. writeRole: ANY 비회원 포함, MEMBER 활성 회원, ADMIN 관리자만 쓴다
+export type BoardWriteRole = "ANY" | "MEMBER" | "ADMIN";
+export interface Board {
+  id: number;
+  slug: string;
+  name: string;
+  description: string | null;
+  writeRole: BoardWriteRole;
 }
 
 // 비회원 글쓰기 입력 (password 필수, nickname 선택)
@@ -244,4 +256,15 @@ export interface ReportItem {
   resolvedAt: string | null;
   resolvedBy: number | null;
   resolutionReason: string | null;
+}
+
+// 알림 (2026-12-17, backend/src/services/notification.ts). 받는 사람 본인에게만 보인다
+export type NotificationType = "COMMENT_ON_POST" | "REPLY_TO_COMMENT";
+export interface NotificationItem {
+  id: number;
+  type: NotificationType;
+  postId: number;
+  commentId: number;
+  isRead: boolean;
+  createdAt: string;
 }

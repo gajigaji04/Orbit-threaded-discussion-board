@@ -31,6 +31,8 @@ export interface PostListParams {
   page: number;
   sort?: PostSort;
   q?: string;
+  // 게시판 번호 (2026-12-17). 없으면 모든 게시판
+  boardId?: number;
 }
 
 // 캐시 키. 목록은 postKeys.lists()로 한 번에 무효화한다
@@ -49,7 +51,7 @@ export const postKeys = {
 export function usePostsPage(params: PostListParams, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: postKeys.list(params),
-    queryFn: () => getPostsPage({ page: params.page, limit: PAGE_SIZE, sort: params.sort, q: params.q }),
+    queryFn: () => getPostsPage({ page: params.page, limit: PAGE_SIZE, sort: params.sort, q: params.q, boardId: params.boardId }),
     placeholderData: keepPreviousData,
     enabled: options.enabled ?? true,
   });

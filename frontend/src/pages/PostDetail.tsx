@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
 import LikeButton from "../components/LikeButton";
 import ReportButton from "../components/ReportButton";
 import { useAuth } from "../queries/auth";
@@ -44,7 +45,7 @@ import {
   loading as loadingCls,
   notice,
   pager as pagerCls,
-  postContent,
+  markdownBody,
   replyForm,
   replyItem,
   replyList,
@@ -154,6 +155,12 @@ function CommentRow({
         </p>
         <span className={commentText}>{comment.content}</span>
       </div>
+      {/* 댓글 신고 (2026-12-17). 활성 회원에게만 보이고, 본인 댓글에는 숨긴다 */}
+      {!comment.isDeleted && (
+        <div className="flex shrink-0 flex-wrap items-start gap-1.5">
+          <ReportButton targetType="COMMENT" targetId={comment.id} ownerId={comment.author?.id ?? null} />
+        </div>
+      )}
       {(canReply || canDelete || canEdit) && (
         <div className="flex shrink-0 gap-1.5">
           {canReply && (
@@ -513,7 +520,10 @@ function PostDetail() {
               </p>
             </div>
             <div className={articleBody}>
-              <p className={postContent}>{post.content}</p>
+              {/* 본문은 마크다운으로 그린다 (2026-12-17). react-markdown은 HTML 원문을 그리지 않아 안전하다 */}
+              <div className={markdownBody}>
+                <ReactMarkdown>{post.content ?? ""}</ReactMarkdown>
+              </div>
             </div>
             {/* 좋아요는 글 본문 아래에 둔다. 누르기는 활성 회원만 되고, 나머지는 수만 본다 */}
             <div className={`${articleFoot} flex flex-wrap items-center gap-2`}>
