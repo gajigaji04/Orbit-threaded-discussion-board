@@ -25,6 +25,7 @@ const NAV: { to: string; label: string }[] = [
   { to: "/admin", label: "대시보드" },
   { to: "/admin/members", label: "회원" },
   { to: "/admin/content", label: "게시글·댓글" },
+  { to: "/admin/reports", label: "신고" },
   { to: "/admin/nominations", label: "지명" },
   { to: "/admin/term", label: "임기" },
   { to: "/admin/logs", label: "감사 로그" },

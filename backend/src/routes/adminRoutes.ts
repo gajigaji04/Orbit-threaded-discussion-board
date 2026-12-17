@@ -5,6 +5,8 @@ import * as adminController from "../controllers/adminController";
 import * as adminMemberController from "../controllers/adminMemberController";
 import * as adminContentController from "../controllers/adminContentController";
 import * as adminOverviewController from "../controllers/adminOverviewController";
+import * as reportController from "../controllers/reportController";
+import { resolveReportBody, resolveReportPresence } from "../schemas/report";
 import asyncHandler from "../utils/asyncHandler";
 import { requireActive, requireAuth, requireRole } from "../middleware/auth";
 import { validateBody, validatePagination } from "../middleware/validate";
@@ -47,6 +49,14 @@ adminRouter.post(
   asyncHandler(adminController.requestRenewal),
 );
 adminRouter.get("/action-logs", asyncHandler(adminController.listLogs));
+
+// 신고 처리 큐 (2026-12-17 구현). 처리는 DELETE_CONTENT 또는 DISMISS와 사유가 필요하다
+adminRouter.get("/reports", validatePagination, asyncHandler(reportController.listReports));
+adminRouter.post(
+  "/reports/:id/resolve",
+  validateBody(resolveReportPresence, resolveReportBody),
+  asyncHandler(reportController.resolveReport),
+);
 
 // 대시보드·회원·콘텐츠 관리 (docs/10 2-10절). 모든 라우트는 위 router 설정(로그인, 정지 차단, ADMIN)을 거친다.
 adminRouter.get("/dashboard", asyncHandler(adminOverviewController.dashboard));

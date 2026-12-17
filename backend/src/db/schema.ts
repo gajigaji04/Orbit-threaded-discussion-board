@@ -118,6 +118,9 @@ export const sessions = mysqlTable(
 );
 
 // 게시판 (2026-12-05 승인). 기본 게시판 free는 id 1로 시드된다 (마이그레이션 0010). 게시판 생성·수정 API는 없다
+// 쓰기 권한 (2026-12-17, 마이그레이션 0013): ANY 비회원 포함, MEMBER 활성 회원만, ADMIN 관리자만
+export const BOARD_WRITE_ROLES = ["ANY", "MEMBER", "ADMIN"] as const;
+
 export const boards = mysqlTable(
   "boards",
   {
@@ -126,6 +129,7 @@ export const boards = mysqlTable(
     name: varchar("name", { length: 50 }).notNull(),
     description: varchar("description", { length: 200 }),
     sortOrder: int("sort_order").notNull().default(0),
+    writeRole: mysqlEnum("write_role", BOARD_WRITE_ROLES).notNull().default("ANY"),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -282,6 +286,53 @@ export const adminActionLogs = mysqlTable(
     index("idx_logs_admin").on(t.adminUserId, t.createdAt),
     index("idx_logs_created").on(t.createdAt),
     check("chk_logs_actor", sql`${t.actorType} <> 'USER' OR ${t.adminUserId} IS NOT NULL`),
+  ],
+);
+
+// 신고 (2026-12-17 구현, 마이그레이션 0012). 활성 회원만 신고하며, 같은 회원은 같은 대상을 한 번만 신고한다.
+// 자동 숨김은 하지 않는다. 관리자가 처리한다 (DELETE_CONTENT 또는 DISMISS).
+// target_id에는 FK를 두지 않는다 (대상이 물리 삭제되어도 신고 기록은 남긴다). 대상 존재 여부는 서비스에서 확인한다.
+export const REPORT_TARGET_TYPES = ["POST", "COMMENT"] as const;
+export const REPORT_REASONS = ["SPAM", "ABUSE", "ILLEGAL", "OTHER"] as const;
+export const REPORT_STATUSES = ["OPEN", "RESOLVED", "DISMISSED"] as const;
+
+export const reports = mysqlTable(
+  "reports",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    targetType: mysqlEnum("target_type", REPORT_TARGET_TYPES).notNull(),
+    targetId: int("target_id").notNull(),
+    reporterId: int("reporter_id").notNull(),
+    reason: mysqlEnum("reason", REPORT_REASONS).notNull(),
+    detail: varchar("detail", { length: 300 }),
+    status: mysqlEnum("status", REPORT_STATUSES).notNull().default("OPEN"),
+    createdAt: datetime("created_at", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    resolvedAt: datetime("resolved_at", { mode: "string" }),
+    resolvedBy: int("resolved_by"),
+    resolutionReason: varchar("resolution_reason", { length: 500 }),
+  },
+  (t) => [
+    // 같은 회원이 같은 대상을 중복 신고하지 못하게 한다
+    uniqueIndex("uq_reports_target_reporter").on(t.targetType, t.targetId, t.reporterId),
+    // 관리자 큐: 상태별 최신순
+    index("idx_reports_status_id").on(t.status, t.id),
+    foreignKey({
+      name: "fk_reports_reporter",
+      columns: [t.reporterId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    // 처리자 회원은 물리 삭제하지 않는다 (탈퇴는 익명화). CHECK 제약과 충돌하는 SET NULL은 두지 않는다
+    foreignKey({
+      name: "fk_reports_resolved_by",
+      columns: [t.resolvedBy],
+      foreignColumns: [users.id],
+    }),
+    check(
+      "chk_reports_resolution",
+      sql`(status = 'OPEN' AND resolved_at IS NULL AND resolved_by IS NULL) OR (status <> 'OPEN' AND resolved_at IS NOT NULL AND resolved_by IS NOT NULL)`,
+    ),
   ],
 );
 

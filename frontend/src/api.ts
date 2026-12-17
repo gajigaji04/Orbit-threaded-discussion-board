@@ -18,6 +18,10 @@ import type {
   PostInput,
   PostPasswordInput,
   PostSort,
+  ReportFilter,
+  ReportItem,
+  ReportReason,
+  ReportTargetType,
   SignupResult,
 } from "./types";
 import { getCsrfToken, notifyUnauthorized } from "./auth/session";
@@ -198,6 +202,23 @@ export const deleteAdminPost = (id: number, reason: string) =>
 
 export const deleteAdminComment = (id: number, reason: string) =>
   api.post(`/admin/comments/${id}/delete`, { reason }).then((res) => res.data);
+
+// ───────── 신고 (2026-12-17) ─────────
+
+// 신고는 활성 회원만 한다. OTHER 사유일 때 detail이 필요하다 (서버가 검사)
+export const createReport = (body: {
+  targetType: ReportTargetType;
+  targetId: number;
+  reason: ReportReason;
+  detail?: string;
+}): Promise<ReportItem> => api.post<ReportItem>("/reports", body).then((res) => res.data);
+
+export const getAdminReports = (query: { status: ReportFilter; page: number; limit: number }): Promise<ListPage<ReportItem>> =>
+  api.get<ListPage<ReportItem>>("/admin/reports", { params: query }).then((res) => res.data);
+
+// DELETE_CONTENT: 대상을 소프트 삭제하고 신고를 RESOLVED로. DISMISS: 신고만 DISMISSED로. 둘 다 사유 필수
+export const resolveReport = (id: number, action: "DELETE_CONTENT" | "DISMISS", reason: string): Promise<ReportItem> =>
+  api.post<ReportItem>(`/admin/reports/${id}/resolve`, { action, reason }).then((res) => res.data);
 
 // ───────── 관리자: 지명·갱신 요청 (docs/10 2-9절) ─────────
 

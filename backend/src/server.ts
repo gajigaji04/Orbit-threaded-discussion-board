@@ -7,6 +7,8 @@ import helmet from "helmet";
 import { AppError } from "./utils/AppError";
 import * as healthService from "./services/healthService";
 import postRoutes from "./routes/postRoutes";
+import reportRoutes from "./routes/reportRoutes";
+import boardRoutes from "./routes/boardRoutes";
 import commentRoutes from "./routes/commentRoutes";
 import userRoutes from "./routes/userRoutes";
 import authRoutes from "./routes/authRoutes";
@@ -34,6 +36,8 @@ app.use("/api", loadSession, csrfGuard);
 
 app.use("/api", authRoutes);
 app.use("/api", postRoutes);
+app.use("/api", reportRoutes);
+app.use("/api", boardRoutes);
 app.use("/api", commentRoutes);
 app.use("/api", userRoutes);
 app.use("/api/admin", adminRouter);

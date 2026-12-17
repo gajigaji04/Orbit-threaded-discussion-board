@@ -59,7 +59,8 @@ export function toResponse(row: PostRow): Post {
 export type PostSort = "latest" | "popular";
 
 // 목록 조건: 작성자(선택), 검색어(선택, 제목 또는 본문), 정렬(선택)
-export type PostFilter = { authorId?: number; q?: string; sort?: PostSort };
+// boardId: 게시판별 목록 (2026-12-17). 없으면 모든 게시판의 글
+export type PostFilter = { authorId?: number; q?: string; sort?: PostSort; boardId?: number };
 
 export async function findPage({ limit, offset }: Pagination, filter: PostFilter = {}): Promise<PostRow[]> {
   const sort = filter.sort ?? "latest";
@@ -98,10 +99,11 @@ export async function countActive(filter: PostFilter = {}): Promise<number> {
 
 // 삭제되지 않은 글 + (작성자) + (검색어). 검색어는 제목 또는 본문에 포함되는 글을 찾는다 (LIKE, % _ \ 는 이스케이프)
 function activeCondition(filter: PostFilter) {
-  const base =
-    filter.authorId === undefined
-      ? isNull(posts.deletedAt)
-      : and(isNull(posts.deletedAt), eq(posts.userId, filter.authorId));
+  const base = and(
+    isNull(posts.deletedAt),
+    filter.authorId === undefined ? undefined : eq(posts.userId, filter.authorId),
+    filter.boardId === undefined ? undefined : eq(posts.boardId, filter.boardId),
+  );
   return filter.q === undefined ? base : and(base, searchCondition(filter.q));
 }
 
@@ -142,8 +144,19 @@ export async function findGuestPasswordHash(id: number | string): Promise<string
 }
 
 // 작성자(userId)는 로그인한 사용자 id. 응답에는 포함하지 않는다 (작성자 노출은 4C에서 정한다)
-export async function create({ title, content, userId }: { title: string; content: string; userId: number }): Promise<PostRow | null> {
-  const result = await db.insert(posts).values({ title, content, userId });
+export async function create({
+  title,
+  content,
+  userId,
+  boardId,
+}: {
+  title: string;
+  content: string;
+  userId: number;
+  boardId?: number;
+}): Promise<PostRow | null> {
+  // boardId가 없으면 DB 기본값(자유 게시판, 1)을 쓴다
+  const result = await db.insert(posts).values({ title, content, userId, ...(boardId === undefined ? {} : { boardId }) });
   return findRow(result[0].insertId);
 }
 
@@ -155,6 +168,7 @@ export async function createGuest({
   guestPasswordHash,
   guestIpHmac,
   guestIpMasked,
+  boardId,
 }: {
   title: string;
   content: string;
@@ -162,10 +176,18 @@ export async function createGuest({
   guestPasswordHash: string;
   guestIpHmac: string;
   guestIpMasked: string | null;
+  boardId?: number;
 }): Promise<PostRow | null> {
-  const result = await db
-    .insert(posts)
-    .values({ title, content, userId: null, guestNickname, guestPasswordHash, guestIpHmac, guestIpMasked });
+  const result = await db.insert(posts).values({
+    title,
+    content,
+    userId: null,
+    guestNickname,
+    guestPasswordHash,
+    guestIpHmac,
+    guestIpMasked,
+    ...(boardId === undefined ? {} : { boardId }),
+  });
   return findRow(result[0].insertId);
 }
 

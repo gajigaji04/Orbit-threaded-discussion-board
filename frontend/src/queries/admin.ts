@@ -16,8 +16,10 @@ import {
   getDashboard,
   getMember,
   getMembers,
+  getAdminReports,
   getNominationCandidates,
   rejectNomination,
+  resolveReport,
   rejectRenewal,
   requestRenewal,
   suspendMember,
@@ -28,6 +30,7 @@ import {
   type SuspendBody,
 } from "../api";
 import { authKeys, ADMIN_KEY } from "./auth";
+import type { ReportFilter } from "../types";
 
 export const adminKeys = {
   dashboard: [...ADMIN_KEY, "dashboard"] as const,
@@ -38,6 +41,7 @@ export const adminKeys = {
   comments: (query: object) => [...ADMIN_KEY, "comments", query] as const,
   requests: (query: object) => [...ADMIN_KEY, "requests", query] as const,
   logs: (filter: object) => [...ADMIN_KEY, "logs", filter] as const,
+  reports: (query: object) => [...ADMIN_KEY, "reports", query] as const,
 };
 
 // ───────── 조회 ─────────
@@ -72,6 +76,10 @@ export function useAdminPosts(query: { status: DeleteStatus; q?: string; page: n
 
 export function useAdminComments(query: { status: DeleteStatus; postId?: string; page: number; limit: number }) {
   return useQuery({ queryKey: adminKeys.comments(query), queryFn: () => getAdminComments(query), placeholderData: keepPreviousData });
+}
+
+export function useAdminReports(query: { status: ReportFilter; page: number; limit: number }) {
+  return useQuery({ queryKey: adminKeys.reports(query), queryFn: () => getAdminReports(query), placeholderData: keepPreviousData });
 }
 
 export function useAdminRequests(query: { type?: string; status?: string }) {
@@ -116,6 +124,12 @@ export function useDeleteAdminPost() {
 
 export function useDeleteAdminComment() {
   return useAdminMutation(({ id, reason }: { id: number; reason: string }) => deleteAdminComment(id, reason));
+}
+
+export function useResolveReport() {
+  return useAdminMutation(({ id, action, reason }: { id: number; action: "DELETE_CONTENT" | "DISMISS"; reason: string }) =>
+    resolveReport(id, action, reason),
+  );
 }
 
 export function useCreateNomination() {

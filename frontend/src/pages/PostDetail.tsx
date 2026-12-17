@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import LikeButton from "../components/LikeButton";
+import ReportButton from "../components/ReportButton";
 import { useAuth } from "../queries/auth";
 import {
   postKeys,
@@ -517,6 +518,8 @@ function PostDetail() {
             {/* 좋아요는 글 본문 아래에 둔다. 누르기는 활성 회원만 되고, 나머지는 수만 본다 */}
             <div className={`${articleFoot} flex flex-wrap items-center gap-2`}>
               <LikeButton postId={post.id} likeCount={post.likeCount} likedByMe={post.likedByMe} />
+              {/* 신고는 활성 회원만 보이며, 본인 글에는 숨긴다 (2026-12-17) */}
+              <ReportButton targetType="POST" targetId={post.id} ownerId={post.author?.id ?? null} />
             </div>
             {/* 비회원 글: 쓸 때 정한 비밀번호를 입력해 수정·삭제한다 */}
             {isGuestPost && (

@@ -15,6 +15,13 @@ const envSchema = z.object({
   DB_USER: z.string().min(1).default("root"),
   DB_PASSWORD: z.string().default(""),
   DB_NAME: z.string().min(1).default("orbit"),
+  // DB 연결에 TLS 사용 여부. 기본 true (caching_sha2_password의 공개 키 조회 오류를 피하기 위함).
+  DB_SSL: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+  // 서버 인증서 검증용 CA 파일 경로 (선택). 없으면 인증서 검증 없이 암호화만 한다 (로컬 개발용).
+  DB_SSL_CA: z.string().optional(),
   // 기본값은 production이다. Secure 쿠키는 development·test가 아니면 항상 붙는다 (utils/cookie.ts)
   NODE_ENV: z.string().min(1).default("production"),
   // 재가입 차단용 HMAC 비밀키 (docs/10 3-8절). 필수이며 없거나 짧으면 기동하지 않는다 (fail-closed).

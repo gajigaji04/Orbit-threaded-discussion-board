@@ -24,10 +24,18 @@ export const createPostPresence = z.object({
   content: presentOrMissing(REQUIRED),
 });
 
+// 게시판 번호 (2026-12-17). 없으면 자유 게시판이다. 있으면 양의 정수여야 한다
+export const boardIdField = z
+  .number({ error: "boardId must be a number" })
+  .refine(Number.isInteger, { message: "boardId must be an integer" })
+  .refine((n) => n > 0, { message: "boardId must be a positive integer" })
+  .optional();
+
 // 2단계: 타입과 길이 (생성)
 export const createPostBody = z.object({
   title: titleSchema,
   content: contentSchema,
+  boardId: boardIdField,
 });
 
 // 수정: 제공한 필드만 검사한다 (미제공은 기존 값 유지)
@@ -88,6 +96,7 @@ export const createGuestPostBody = z.object({
   content: contentSchema,
   password: passwordSchema,
   nickname: nicknameSchema.optional(),
+  boardId: boardIdField,
 });
 
 // 수정·삭제의 비밀번호: 값이 있으면 문자열이어야 한다 (일치 여부는 서비스에서 판정)

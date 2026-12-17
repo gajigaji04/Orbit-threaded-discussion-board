@@ -8,6 +8,7 @@ import { withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./auth
 import * as User from "../models/User";
 import * as PostLike from "../models/PostLike";
 import { db } from "../db/client";
+import * as Board from "./board";
 
 // 목록·상세 응답에 붙는 좋아요 필드 (docs/10 좋아요 정책). likedByMe는 로그인 회원에게만 있다
 type LikeFields = { likeCount: number; likedByMe?: boolean };
@@ -20,7 +21,7 @@ const guestOf: GuestOf<Post.PostRow> = (row) => (row.isGuest ? { nickname: row.g
 // authorId가 있으면 그 회원의 글만 본다. 탈퇴 회원은 공개 프로필이 없으므로 빈 목록 (프로필 404와 맞춘다)
 export async function list(
   page: Pagination,
-  filter: { authorId?: number; sort?: Post.PostSort; q?: string } = {},
+  filter: { authorId?: number; sort?: Post.PostSort; q?: string; boardId?: number } = {},
   viewer: Actor | null = null,
 ): Promise<{ items: (PostWithAuthor & LikeFields)[]; total: number }> {
   if (filter.authorId !== undefined) {
@@ -28,8 +29,8 @@ export async function list(
     if (!author) return { items: [], total: 0 };
   }
   const [rows, total] = await Promise.all([
-    Post.findPage(page, { authorId: filter.authorId, sort: filter.sort, q: filter.q }),
-    Post.countActive({ authorId: filter.authorId, q: filter.q }),
+    Post.findPage(page, { authorId: filter.authorId, sort: filter.sort, q: filter.q, boardId: filter.boardId }),
+    Post.countActive({ authorId: filter.authorId, q: filter.q, boardId: filter.boardId }),
   ]);
   return { items: await withLikes(await withAuthors(rows, Post.toResponse, guestOf), viewer), total };
 }
@@ -75,8 +76,10 @@ export function unlike(postId: number | string, actor: Actor): Promise<{ liked: 
 }
 
 // 회원 글 작성 (로그인 상태)
-export async function create(input: { title: string; content: string }, actor: Actor): Promise<PostWithAuthor> {
-  const row = await Post.create({ ...input, userId: actor.userId });
+export async function create(input: { title: string; content: string; boardId?: number }, actor: Actor): Promise<PostWithAuthor> {
+  const boardId = input.boardId ?? Board.DEFAULT_BOARD_ID;
+  await Board.assertCanWrite(boardId, actor);
+  const row = await Post.create({ title: input.title, content: input.content, userId: actor.userId, boardId });
   if (!row) throw new AppError(500, "Post creation failed");
   return withAuthor(row, Post.toResponse, guestOf);
 }
@@ -84,9 +87,11 @@ export async function create(input: { title: string; content: string }, actor: A
 // 비회원 글 작성 (docs/10 3-10절). 비밀번호는 bcrypt 해시로만 저장한다.
 // IP는 호출자가 계산한 값만 받는다: HMAC(판정·도배 방지용)과 부분 IP(관리자 표시용). 원본 IP는 여기로 오지 않는다.
 export async function createGuest(
-  input: { title: string; content: string; password: string; nickname?: string | null },
+  input: { title: string; content: string; password: string; nickname?: string | null; boardId?: number },
   ip: { hmac: string; masked: string | null },
 ): Promise<PostWithAuthor> {
+  const boardId = input.boardId ?? Board.DEFAULT_BOARD_ID;
+  await Board.assertCanWrite(boardId, null);
   const nickname = input.nickname?.trim() ? input.nickname.trim() : null;
   const guestPasswordHash = await bcrypt.hash(input.password, 10);
   const row = await Post.createGuest({
@@ -96,6 +101,7 @@ export async function createGuest(
     guestPasswordHash,
     guestIpHmac: ip.hmac,
     guestIpMasked: ip.masked,
+    boardId,
   });
   if (!row) throw new AppError(500, "Post creation failed");
   return withAuthor(row, Post.toResponse, guestOf);

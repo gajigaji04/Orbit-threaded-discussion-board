@@ -226,3 +226,22 @@ export interface ListPage<T> {
   items: T[];
   total: number;
 }
+
+// 신고 (2026-12-17 구현, backend/src/services/report.ts). 관리자 목록과 처리 응답에 쓴다
+export type ReportTargetType = "POST" | "COMMENT";
+export type ReportReason = "SPAM" | "ABUSE" | "ILLEGAL" | "OTHER";
+export type ReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";
+export type ReportFilter = ReportStatus | "ALL";
+
+export interface ReportItem {
+  id: number;
+  targetType: ReportTargetType;
+  targetId: number;
+  reason: ReportReason;
+  detail: string | null;
+  status: ReportStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedBy: number | null;
+  resolutionReason: string | null;
+}

@@ -4,6 +4,10 @@ const CODE_MESSAGES: Record<string, string> = {
   POST_DELETED: "삭제된 게시글입니다.",
   COMMENT_DELETED: "삭제된 댓글입니다.",
   POST_NOT_FOUND: "게시글을 찾을 수 없습니다.",
+  // 신고 (2026-12-17)
+  DUPLICATE_REPORT: "이미 신고한 항목입니다.",
+  SELF_REPORT: "본인의 글과 댓글은 신고할 수 없습니다.",
+  ALREADY_RESOLVED: "이미 처리된 신고입니다.",
   // 인증·권한
   INVALID_CREDENTIALS: "이메일 또는 비밀번호가 올바르지 않습니다.",
   ACCOUNT_WITHDRAWN: "탈퇴한 계정입니다.",

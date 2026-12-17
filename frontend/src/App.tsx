@@ -19,6 +19,7 @@ import DashboardPage from "./pages/admin/DashboardPage";
 import MembersPage from "./pages/admin/MembersPage";
 import MemberDetailPage from "./pages/admin/MemberDetailPage";
 import ContentPage from "./pages/admin/ContentPage";
+import ReportsPage from "./pages/admin/ReportsPage";
 import NominationsPage from "./pages/admin/NominationsPage";
 import TermPage from "./pages/admin/TermPage";
 import LogsPage from "./pages/admin/LogsPage";
@@ -47,6 +48,7 @@ function App() {
               <Route path="members" element={<MembersPage />} />
               <Route path="members/:memberId" element={<MemberDetailPage />} />
               <Route path="content" element={<ContentPage />} />
+              <Route path="reports" element={<ReportsPage />} />
               <Route path="nominations" element={<NominationsPage />} />
               <Route path="term" element={<TermPage />} />
               <Route path="logs" element={<LogsPage />} />

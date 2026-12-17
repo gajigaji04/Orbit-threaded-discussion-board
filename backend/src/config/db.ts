@@ -1,13 +1,22 @@
+import fs from "fs";
 import mysql from "mysql2/promise";
 import { env } from "./env";
 
 export const DB_NAME = env.DB_NAME;
+
+// TLS 설정. DB_SSL=false면 끈다. DB_SSL_CA가 있으면 서버 인증서를 검증하고, 없으면 암호화만 한다.
+const ssl = env.DB_SSL
+  ? env.DB_SSL_CA
+    ? { ca: fs.readFileSync(env.DB_SSL_CA, "utf8"), rejectUnauthorized: true }
+    : { rejectUnauthorized: false }
+  : undefined;
 
 const connectionOptions = {
   host: env.DB_HOST,
   port: env.DB_PORT,
   user: env.DB_USER,
   password: env.DB_PASSWORD,
+  ssl,
 };
 
 // 앱 전체에서 공유하는 커넥션 풀

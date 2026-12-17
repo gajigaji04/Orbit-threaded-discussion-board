@@ -5,19 +5,27 @@ import type { PostSort } from "../models/Post";
 import { actorOf, optionalActorOf } from "../middleware/auth";
 import { guestIpHmac } from "../utils/identifier";
 import { maskIp } from "../utils/ipMask";
+import { AppError } from "../utils/AppError";
+
+// GET /api/posts?boardId= 의 값 검사 (양의 정수). 없으면 모든 게시판
+function parseBoardIdQuery(raw: unknown): number | undefined {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw)) throw new AppError(400, "boardId must be a positive integer");
+  return Number(raw);
+}
 
 // 입력값은 라우트의 validateBody / validatePagination에서 검증됨
 // 로그인 상태면 회원 글, 아니면 비회원 글로 저장한다 (docs/10 3-10절)
 export async function createPost(req: Request, res: Response): Promise<void> {
   if (req.auth) {
-    const { title, content } = req.body;
-    const newPost = await postService.create({ title, content }, actorOf(req));
+    const { title, content, boardId } = req.body;
+    const newPost = await postService.create({ title, content, boardId }, actorOf(req));
     res.status(201).json(newPost);
     return;
   }
-  const { title, content, password, nickname } = req.body;
+  const { title, content, password, nickname, boardId } = req.body;
   const newPost = await postService.createGuest(
-    { title, content, password, nickname },
+    { title, content, password, nickname, boardId },
     { hmac: guestIpHmac(req.ip ?? ""), masked: maskIp(req.ip ?? "") },
   );
   res.status(201).json(newPost);
@@ -38,7 +46,8 @@ export async function getPosts(req: Request, res: Response): Promise<void> {
   const authorId = res.locals.authorId as number | undefined;
   const sort = (res.locals.sort as PostSort | undefined) ?? "latest";
   const q = res.locals.q as string | undefined;
-  const { items, total } = await postService.list(page, { authorId, sort, q }, optionalActorOf(req));
+  const boardId = parseBoardIdQuery(req.query.boardId);
+  const { items, total } = await postService.list(page, { authorId, sort, q, boardId }, optionalActorOf(req));
   res.set("X-Total-Count", String(total));
   res.json(items);
 }
