@@ -1,0 +1,46 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Orbit 백엔드 (Express + MySQL). 개발 서버는 이 폴더에서 npm run dev로 실행한다",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "prestart": "npm run build",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test:server": "node --import tsx --test test/characterization.test.js && node --import tsx --test test/auth.test.js && node --import tsx --test test/admin-schema.test.js && node --import tsx --test test/admin-term.test.js && node --import tsx --test test/admin-concurrency.test.js && node --import tsx --test test/admin-member.test.js && node --import tsx --test test/admin-member-concurrency.test.js && node --import tsx --test test/admin-suspend-term.test.js && node --import tsx --test test/withdrawal.test.js && node --import tsx --test test/profile.test.js && node --import tsx --test test/reply.test.js && node --import tsx --test test/reply-concurrency.test.js && node --import tsx --test test/ip-mask.test.js && node --import tsx --test test/guest-posts.test.js && node --import tsx --test test/guest-comments.test.js && node --import tsx --test test/likes.test.js && node --import tsx --test test/search.test.js && node --import tsx --test test/health.test.js && node --import tsx --test test/reports.test.js && node --import tsx --test test/boards.test.js && node --import tsx --test test/notifications.test.js && node --import tsx --test test/board-create.test.js && node --import tsx --test test/id-validation.test.js",
+    "db:migrate": "tsx src/scripts/migrate.ts",
+    "db:baseline": "tsx src/scripts/db-baseline.ts",
+    "admin:create": "tsx src/scripts/admin-create.ts"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "drizzle-orm": "^0.45.4",
+    "express": "^4.18.2",
+    "helmet": "^7.1.0",
+    "mysql2": "^3.24.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/node": "^24.19.4",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
