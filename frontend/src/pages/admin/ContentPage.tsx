@@ -22,7 +22,7 @@ import {
   select,
   success,
 } from "../../ui/classes";
-import { postAuthorLabel, shortDateTime } from "../../utils/adminFormat";
+import { deleteLogLabel, postAuthorLabel, shortDateTime } from "../../utils/adminFormat";
 import { PAGE_SIZE, parsePage } from "../../utils/pagination";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
 
@@ -151,6 +151,7 @@ export default function ContentPage() {
             heading: `#${p.id} ${p.title}`,
             body: p.content,
             meta: `${postAuthorLabel(p)} · ${shortDateTime(p.createdAt)}`,
+            deleteInfo: p.deletedAt ? deleteLogLabel(p.deleteLog) : null,
           }))}
           isTarget={(id) => target?.kind === "posts" && target.id === id}
           onStart={(id) => {
@@ -180,6 +181,7 @@ export default function ContentPage() {
             heading: `댓글 #${c.id} (게시글 #${c.postId})`,
             body: c.content,
             meta: `${postAuthorLabel(c)} · ${shortDateTime(c.createdAt)}`,
+            deleteInfo: c.deletedAt ? deleteLogLabel(c.deleteLog) : null,
           }))}
           isTarget={(id) => target?.kind === "comments" && target.id === id}
           onStart={(id) => {
@@ -213,6 +215,8 @@ interface Row {
   heading: string;
   body: string;
   meta: string;
+  // 삭제된 항목의 삭제자·사유 (감사 로그 기준). 삭제되지 않았으면 null
+  deleteInfo: string | null;
 }
 
 function ContentList({
@@ -248,6 +252,7 @@ function ContentList({
             </div>
             <p className={`m-0 mt-1 whitespace-pre-wrap break-words text-[0.95rem] ${deleted ? deletedText : ""}`}>{row.body}</p>
             <p className={rowSub}>{row.meta}</p>
+            {row.deleteInfo && <p className={rowSub}>{row.deleteInfo}</p>}
             {isTarget(row.id) && <div className="mt-2">{form(row.id)}</div>}
           </li>
         );

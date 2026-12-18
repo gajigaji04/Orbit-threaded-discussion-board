@@ -82,8 +82,8 @@ export function useAdminReports(query: { status: ReportFilter; page: number; lim
   return useQuery({ queryKey: adminKeys.reports(query), queryFn: () => getAdminReports(query), placeholderData: keepPreviousData });
 }
 
-export function useAdminRequests(query: { type?: string; status?: string }) {
-  return useQuery({ queryKey: adminKeys.requests(query), queryFn: () => getAdminRequests(query) });
+export function useAdminRequests(query: { type?: string; status?: string; page: number; limit: number }) {
+  return useQuery({ queryKey: adminKeys.requests(query), queryFn: () => getAdminRequests(query), placeholderData: keepPreviousData });
 }
 
 // 감사 로그는 "더 보기"로 이어 받는다 (cursor = 마지막 항목의 id)

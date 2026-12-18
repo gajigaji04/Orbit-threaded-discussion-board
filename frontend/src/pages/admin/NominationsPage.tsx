@@ -1,6 +1,6 @@
 // 후임 관리자 지명과 지명 요청 목록 (/admin/nominations). 지명 대상은 활성 일반 회원만 검색된다.
 import { useState, type FormEvent } from "react";
-import { ErrorText, ReasonForm } from "../../components/admin/AdminUi";
+import { ErrorText, Pager, ReasonForm } from "../../components/admin/AdminUi";
 import { useAuth } from "../../queries/auth";
 import {
   useAdminRequests,
@@ -10,6 +10,7 @@ import {
 } from "../../queries/admin";
 import { memberLabel, REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
+import { PAGE_SIZE } from "../../utils/pagination";
 import {
   button,
   buttonRow,
@@ -37,11 +38,12 @@ export default function NominationsPage() {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<{ id: number; username: string } | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
   const [cancelId, setCancelId] = useState<number | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   const candidates = useNominationCandidates(query);
-  const requests = useAdminRequests({ type: "NOMINATION", status: statusFilter || undefined });
+  const requests = useAdminRequests({ type: "NOMINATION", status: statusFilter || undefined, page, limit: PAGE_SIZE });
   const nominate = useCreateNomination();
   const cancel = useCancelRequest();
 
@@ -119,7 +121,10 @@ export default function NominationsPage() {
         <div className={filterRow}>
           <label className={field}>
             <span className={fieldLabel}>상태</span>
-            <select className={select} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <select className={select} value={statusFilter} onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}>
               <option value="">전체</option>
               {Object.entries(REQUEST_STATUS_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -184,6 +189,7 @@ export default function NominationsPage() {
           </ul>
         )}
         <ErrorText error={cancel.error} fallback="취소에 실패했습니다." />
+        {requests.data && <Pager page={page} limit={PAGE_SIZE} total={requests.data.total} onPage={setPage} />}
       </section>
     </div>
   );

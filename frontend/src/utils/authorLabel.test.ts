@@ -16,4 +16,9 @@ describe("authorName", () => {
     expect(authorName({ author: null, authorStatus: "WITHDRAWN" })).toBe("탈퇴한 회원");
     expect(authorName({ author: null, authorStatus: "NONE" })).toBe("작성자 정보 없음");
   });
+
+  it("삭제된 비회원 글은 닉네임 없이 '삭제된 비회원 글'로 보인다 (docs/10 3-14절)", () => {
+    expect(authorName({ author: null, authorStatus: "GUEST_DELETED" })).toBe("삭제된 비회원 글");
+    expect(authorName({ author: null, authorStatus: "GUEST_DELETED", guestNickname: "남은닉" })).toBe("삭제된 비회원 글");
+  });
 });

@@ -89,7 +89,7 @@ function renderAt(url: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocked.getAdminRequests.mockResolvedValue({ items: [] });
+  mocked.getAdminRequests.mockResolvedValue({ items: [], total: 0 });
 });
 
 test("로그인 안 된 상태에서 관리자 화면에 가면 로그인 화면을 보여 준다", async () => {
@@ -235,6 +235,49 @@ test("삭제된 게시글도 본문을 보여 주고 삭제 버튼은 없다", a
   expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
 });
 
+test("삭제된 비회원 글은 닉네임 대신 '삭제된 비회원 글'로, 삭제 기록은 감사 로그 기준으로 보여 준다", async () => {
+  mocked.fetchMe.mockResolvedValue(session());
+  mocked.getAdminPosts.mockResolvedValue({
+    items: [
+      {
+        id: 7,
+        title: "광고",
+        content: "광고 본문",
+        createdAt: "2026-12-01 10:00:00",
+        deletedAt: "2026-12-18 09:00:00",
+        authorId: null,
+        authorUsername: null,
+        isGuest: true,
+        guestNickname: "남은닉",
+        guestIpMasked: null,
+        deleteLog: { actorType: "USER", adminUserId: 6, adminUsername: "관리자1", reason: "광고 글", createdAt: "2026-12-18 09:00:00" },
+      },
+      {
+        id: 8,
+        title: "본인 삭제",
+        content: "본문",
+        createdAt: "2026-12-01 10:00:00",
+        deletedAt: "2026-12-18 09:30:00",
+        authorId: null,
+        authorUsername: null,
+        isGuest: true,
+        guestNickname: "또닉",
+        guestIpMasked: null,
+        deleteLog: null,
+      },
+    ],
+    total: 2,
+  });
+
+  renderAt("/admin/content");
+
+  expect(await screen.findByText("광고 본문")).toBeInTheDocument();
+  expect(screen.getAllByText(/^삭제된 비회원 글 · /)).toHaveLength(2);
+  expect(screen.queryByText(/남은닉|또닉/)).toBeNull();
+  expect(screen.getByText("삭제: 관리자1 · 사유: 광고 글 · 2026-12-18 09:00")).toBeInTheDocument();
+  expect(screen.getByText("삭제 기록 없음")).toBeInTheDocument();
+});
+
 test("게시글 삭제는 사유를 적어야 제출되고, 사유와 함께 서버에 보낸다", async () => {
   mocked.fetchMe.mockResolvedValue(session());
   mocked.getAdminPosts.mockResolvedValue({
@@ -296,6 +339,20 @@ test("갱신 가능 기간이 아니면 갱신 요청 폼 대신 안내를 보�
 
   expect(await screen.findByText("임기 만료 30일 이내에만 갱신을 요청할 수 있습니다.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "갱신 요청" })).toBeNull();
+});
+
+test("갱신 요청 목록은 20건씩 나눠 받고, 다음 쪽 버튼으로 page를 바꿔 요청한다", async () => {
+  mocked.fetchMe.mockResolvedValue(session());
+  mocked.getDashboard.mockResolvedValue(dashboard);
+  mocked.getAdminRequests.mockResolvedValue({ items: [], total: 45 });
+
+  renderAt("/admin/term");
+
+  expect(await screen.findByText("1 / 3")).toBeInTheDocument();
+  expect(mocked.getAdminRequests).toHaveBeenLastCalledWith({ type: "RENEWAL", page: 1, limit: 20 });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  expect(await screen.findByText("2 / 3")).toBeInTheDocument();
+  expect(mocked.getAdminRequests).toHaveBeenLastCalledWith({ type: "RENEWAL", page: 2, limit: 20 });
 });
 
 // 정지·탈퇴 계정의 세션은 상태 변경 때 무효화되어 정상 흐름에서는 나오지 않는다 (세션 무효화 정책 유지).
