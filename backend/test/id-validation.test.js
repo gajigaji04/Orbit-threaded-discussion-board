@@ -6,6 +6,10 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const express = require("express");
 
+// 다른 서버 테스트와 같이 테스트 DB와 테스트 전용 HMAC 키를 먼저 정한다 (CI에는 .env가 없다. 실제 키가 아님)
+process.env.DB_NAME = "orbit_test";
+process.env.IDENTIFIER_HMAC_KEY ||= "test-only-identifier-hmac-key-0000000000";
+
 const { validateIdParam } = require("../src/middleware/validate");
 
 let server;
