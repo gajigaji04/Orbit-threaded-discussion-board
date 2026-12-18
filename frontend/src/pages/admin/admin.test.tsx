@@ -309,6 +309,30 @@ test("정지·탈퇴 상태의 세션이 남아 있으면 관리자 화면 대�
   expect(screen.queryByRole("button", { name: "로그아웃" })).toBeNull();
 });
 
+// 로그아웃은 전역 머리글에만 있다. 관리자 화면 틀과 권한 없음 화면에 다시 두면 중복이 생긴다 (2026-12-18)
+test("관리자 화면 틀과 권한 없음 화면에는 로그아웃 버튼을 따로 두지 않는다", async () => {
+  mocked.fetchMe.mockResolvedValue(session());
+  mocked.getDashboard.mockResolvedValue(dashboard);
+  const admin = renderAt("/admin");
+  expect(await screen.findByRole("navigation", { name: "관리자 메뉴" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "로그아웃" })).toBeNull();
+  admin.unmount();
+
+  mocked.fetchMe.mockResolvedValue(
+    session({
+      user: { role: "USER" },
+      adminTerm: {
+        adminExpiresAt: null,
+        remainingDays: null,
+        pendingNomination: { id: 1, expiresAt: "2027-01-01 00:00:00" },
+      },
+    }),
+  );
+  renderAt("/admin");
+  expect(await screen.findByText("이 계정에는 관리자 권한이 없습니다.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "로그아웃" })).toBeNull();
+});
+
 test("관리자 가드의 상태 화면과 하위 화면은 각자 문서 제목을 쓴다", async () => {
   // 1) 확인 중: 응답이 오지 않는 동안
   mocked.fetchMe.mockReturnValue(new Promise(() => {}));

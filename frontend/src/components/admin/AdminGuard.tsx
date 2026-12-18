@@ -5,7 +5,7 @@ import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { setCsrfToken, setUnauthorizedHandler } from "../../auth/session";
 import { adminAccess, type AdminAccess } from "../../auth/access";
-import { authKeys, ADMIN_KEY, useAuth, useLogout } from "../../queries/auth";
+import { authKeys, ADMIN_KEY, useAuth } from "../../queries/auth";
 import { useAcceptNomination, useRejectNomination } from "../../queries/admin";
 import type { AuthSession } from "../../types";
 import { ROLE_LABEL, shortDateTime } from "../../utils/adminFormat";
@@ -87,7 +87,6 @@ function NomineeNotice({ session }: { session: AuthSession }) {
   const pending = session.adminTerm.pendingNomination;
   const accept = useAcceptNomination();
   const reject = useRejectNomination();
-  const logout = useLogout();
   return (
     <div>
       <h2 className={pageTitle}>관리자</h2>
@@ -111,17 +110,12 @@ function NomineeNotice({ session }: { session: AuthSession }) {
           <ErrorText error={reject.error} fallback="지명 거절에 실패했습니다." />
         </section>
       )}
-      <div className={buttonRow}>
-        <button className={button({ tone: "secondary", small: true })} disabled={logout.isPending} onClick={() => logout.mutate()}>
-          로그아웃
-        </button>
-      </div>
     </div>
   );
 }
 
+// 로그아웃은 전역 머리글에만 둔다 (중복 방지)
 function AdminHeader({ session }: { session: AuthSession }) {
-  const logout = useLogout();
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
@@ -129,9 +123,6 @@ function AdminHeader({ session }: { session: AuthSession }) {
           {session.user.username} · {ROLE_LABEL[session.user.role]}
           {session.adminTerm.adminExpiresAt && <> · 임기 {shortDateTime(session.adminTerm.adminExpiresAt)}까지</>}
         </p>
-        <button className={button({ tone: "secondary", small: true })} disabled={logout.isPending} onClick={() => logout.mutate()}>
-          로그아웃
-        </button>
       </div>
       <nav aria-label="관리자 메뉴" className={adminNav}>
         {NAV.map((item) => (
