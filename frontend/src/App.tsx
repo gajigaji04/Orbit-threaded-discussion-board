@@ -12,6 +12,7 @@ import Posts from "./pages/Posts";
 import PostDetail from "./pages/PostDetail";
 import Write from "./pages/Write";
 import Search from "./pages/Search";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import AdminGuard from "./components/admin/AdminGuard";
 import LoginPage from "./pages/admin/LoginPage";
@@ -40,6 +41,7 @@ function App() {
             <Route path="/search" element={<Search />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/posts/:postId" element={<PostDetail />} />
+            <Route path="/users/:userId" element={<Profile />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/login" element={<Login />} />

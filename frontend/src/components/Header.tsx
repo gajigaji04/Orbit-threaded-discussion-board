@@ -20,14 +20,20 @@ function AccountMenu() {
   if (auth.data === undefined) return null;
   if (auth.data) {
     return (
-      <button
-        type="button"
-        className={`${siteNavLink} bg-transparent`}
-        onClick={() => logout.mutate()}
-        disabled={logout.isPending}
-      >
-        로그아웃
-      </button>
+      <>
+        {/* 본인 프로필 (docs/10 4-4절). 수정은 프로필 페이지에서 한다 */}
+        <NavLink to={`/users/${auth.data.user.id}`} className={siteNavLink}>
+          내 프로필
+        </NavLink>
+        <button
+          type="button"
+          className={`${siteNavLink} bg-transparent`}
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
+        >
+          로그아웃
+        </button>
+      </>
     );
   }
   // 비로그인에는 로그인만 둔다. 회원가입은 로그인 화면 하단에서 연결한다
