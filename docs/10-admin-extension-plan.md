@@ -394,7 +394,7 @@ D1~D5 결정 후 아래 순서로 진행한다. 각 단계는 orbit_test에서 �
 - 신규 API: `GET /api/admin/dashboard`, `GET /api/admin/users`(목록, 이메일 없음), `GET /api/admin/users/:id`(상세, 이메일 포함), `POST …/suspend`, `POST …/unsuspend`, `POST …/demote`, `GET /api/admin/nomination-candidates`, `GET·POST /api/admin/posts`·`…/delete`, `GET·POST /api/admin/comments`·`…/delete`.
 - 정지 기간: `duration`(1D·7D·30D·INDEFINITE) 또는 `until`(YYYY-MM-DD HH:MM:SS, DB 시각 기준 미래여야 함). 둘 중 하나만 준다.
 - 로그인 응답과 `GET /api/auth/me`: `adminTerm` 객체를 최상위에 추가한다 (`adminExpiresAt`, `remainingDays`, `pendingNomination`). `user` 객체 계약은 바꾸지 않는다.
-- 콘텐츠 삭제 사유는 `admin_action_logs`에만 남긴다 (`POST_DELETE`, `COMMENT_DELETE`). `deleted_by`·`deleted_reason` 컬럼은 마이그레이션 승인 후에 추가한다.
+- 콘텐츠 삭제 사유는 `admin_action_logs`에만 남긴다 (`POST_DELETE`, `COMMENT_DELETE`). `deleted_by`·`deleted_reason` 컬럼은 추가하지 않는다 (3-15절, 2026-12-18 결정).
 - 강등 로그 행위 이름은 `ADMIN_DEMOTE` (문서에 이름이 없어 구현에서 정함).
 - 복구(restore) 기능은 운영 승인 전까지 구현하지 않는다. 90일은 확정값이 아니다.
 - 신규 오류 코드: `ALREADY_SUSPENDED`, `NOT_SUSPENDED`, `TARGET_NOT_ADMIN`, `ALREADY_DELETED`. 기존 `SELF_TARGET_FORBIDDEN`, `LAST_ADMIN`, `TARGET_NOT_ELIGIBLE`을 재사용한다.
@@ -755,6 +755,24 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 - **저장**: 변경 없음. 부분 IP는 글·댓글이 살아 있는 동안 저장하고, 삭제하면 지운다 (기존과 같음). 원본 IP는 저장하지 않는다.
 - **영향**: 공개 응답에서 `guestIpMasked` 키가 사라진다 (정상 요청의 응답 필드를 줄이는 변경). 클라이언트는 이 값을 공개 화면에 쓰지 않으므로 화면 변화는 작성자 표시에서 IP 부분이 빠지는 것뿐이다. 3-12절의 부분 IP 공개 문구는 이 절로 대체한다. 승인: 사용자 (2026-12-18, "익명 표시" 정책 변경 승인).
 
+### 3-14. 2026-12-18 확정: 비회원 작성자 판별과 삭제된 비회원 글 표시
+
+- **비회원 판별 기준**: `guest_nickname IS NOT NULL AND user_id IS NULL`을 비회원 작성 콘텐츠의 기준으로 쓴다. 삭제된 글·댓글도 이 기준으로 비회원이었음을 안다.
+- **삭제 후 지우는 값**: 소프트 삭제 시 `guest_password_hash`, `guest_ip_hmac`, `guest_ip_masked`는 3-10절·3-11절대로 NULL로 지운다. `guest_nickname`은 작성자 유형 판별을 위해 유지한다.
+- **기존 데이터**: `guest_nickname IS NULL`인 행은 비회원으로 추정하지 않는다. 이런 행은 "작성자 정보 없음"으로 둔다.
+- **탈퇴 회원 표시**: "탈퇴한 회원"은 실제 회원 탈퇴 상태(`WITHDRAWN`)에만 쓴다. 비회원에게 쓰지 않는다.
+- **공개 표시**: 삭제된 비회원 글·댓글은 닉네임을 노출하지 않고 "삭제된 비회원 글"로 표시한다. 정상 비회원 글은 3-13절대로 닉네임만 보인다.
+- **관리자 표시**: 관리자 화면도 삭제된 비회원 글을 "삭제된 비회원 글"로 구분한다. 작성자 유형을 판별할 수 없는 기존 데이터는 "작성자 정보 없음"으로 둔다.
+- **영향 범위**: 이 절은 정책 결정만 한다. 구현(서버 판별 함수, 응답 문구, 화면 문구)과 API 계약 변경은 별도 승인 후 진행한다. 현재 코드는 삭제된 비회원 글을 `authorStatus: "NONE"`으로 응답하므로 구현 전까지 공개 화면은 "작성자 정보 없음"으로 보인다.
+
+### 3-15. 2026-12-18 확정: 콘텐츠 삭제자·사유 기록 (방안 A)
+
+- **기준 데이터**: 관리자 콘텐츠 삭제의 행위자와 사유는 `admin_action_logs`(`POST_DELETE`, `COMMENT_DELETE`)를 기준으로 한다.
+- **컬럼**: `posts`, `comments`에 `deleted_by`, `deleted_by_role`, `deleted_reason`을 추가하지 않는다. 5-2절·8-2절의 해당 컬럼 설계는 이 결정으로 대체한다.
+- **화면**: 관리자 화면에서 삭제자·사유가 필요하면 감사 로그를 대상 기준(`targetType`, `targetId`)으로 조회해 보여준다.
+- **로그가 없는 경우**: 삭제자나 사유를 추정하지 않는다. "기록 없음"으로 표시한다.
+- **재검토 시점**: 복구 기능을 도입할 때 컬럼 추가 필요성을 다시 검토한다. 복구는 여전히 운영 승인 전까지 구현하지 않는다.
+
 ## 4. 공개 프로필과 본인 개인정보 API ✅ (A 선택)
 
 ### 4-1. 두 API 분리 원칙 ✅
@@ -816,7 +834,7 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 | --- | --- |
 | 삭제 방식 | 소프트 삭제 (`deleted_at`). 본문은 DB에 보존 |
 | 사유 | 관리자 삭제는 필수. 작성자 본인 삭제는 선택 |
-| 주체 기록 | `deleted_by`, `deleted_by_role` |
+| 주체 기록 | 감사 로그 기준 (`deleted_by` 컬럼 없음, 3-15절 2026-12-18 결정) |
 | 복구 | 관리자만 가능. 작성자 본인 삭제 글도 관리자가 복구 |
 | 복구 기한 | **삭제 후 90일 이내** (6절) |
 | 이미 정상인 글 복구 | 409 `POST_NOT_DELETED` |
@@ -927,7 +945,7 @@ CREATE TABLE admin_action_logs (
 
 ### 8-2. 삭제와 복구 🔶
 
-- 소프트 삭제 (`deleted_at`, `deleted_by`, `deleted_by_role`, `deleted_reason`).
+- 소프트 삭제 (`deleted_at`). ※ 2026-12-18 결정 3-15절: `deleted_by`·`deleted_by_role`·`deleted_reason` 컬럼은 추가하지 않고 `admin_action_logs`를 기준으로 한다.
 - 관리자 삭제는 사유 필수. `COMMENT_DELETE` 기록.
 - 복구는 90일 이내, 관리자만. `COMMENT_RESTORE` 기록.
 - 사용자 본인 삭제는 로그에 남기지 않음.
