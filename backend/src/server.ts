@@ -27,7 +27,7 @@ app.use(cors());
 app.use(helmet());
 app.use(express.json());
 
-// 상태 확인 (GET /health, GET /ready, 호환용 GET /health/api). 프론트엔드와 무관하게 백엔드 자체 상태를 본다
+// 상태 확인 (GET /health, GET /ready). 프론트엔드와 무관하게 백엔드 자체 상태를 본다
 app.use(healthRoutes);
 
 // 2. API 라우트

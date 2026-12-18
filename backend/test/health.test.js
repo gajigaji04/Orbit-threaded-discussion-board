@@ -1,4 +1,4 @@
-// 상태 확인 테스트 (GET /health, GET /ready, 호환용 GET /health/api)
+// 상태 확인 테스트 (GET /health, GET /ready)
 // - 단위 테스트: 주입한 조회 함수로 스키마 누락, DB 장애, 제한 시간, 복구를 확인한다 (DB를 바꾸지 않는다).
 // - HTTP 테스트: 서버를 띄우고, 중간에 끊을 수 있는 TCP 프록시로 DB 연결 장애와 복구를 재현한다.
 //   테이블과 데이터는 건드리지 않는다. 테스트 DB는 orbit_test만 쓴다.
@@ -288,12 +288,9 @@ test("DB 정상: /health 200, /ready 200 (checks ok)", async () => {
   assertNoSecrets(health.text);
 });
 
-test("호환: /health/api는 /health와 같은 생존 결과이고 사용 중단 헤더를 붙인다", async () => {
-  const legacy = await get(`${BASE}/health/api`);
-  assert.equal(legacy.status, 200);
-  assert.deepEqual(Object.keys(legacy.body).sort(), ["checkedAt", "status", "uptimeSec"]);
-  assert.equal(legacy.headers.get("deprecation"), "true");
-  assert.match(legacy.headers.get("link") || "", /<\/health>; rel="successor-version"/);
+test("/health/api 제거: 404 (2026-12-18, 사용처 없음 확인 후 제거)", async () => {
+  const res = await get(`${BASE}/health/api`);
+  assert.equal(res.status, 404);
 });
 
 test("/api/data 제거: 404 JSON (프런트엔드와 테스트에서 쓰지 않던 확인용 엔드포인트)", async () => {
