@@ -190,15 +190,29 @@ export async function upsertIdentifierBlock(tx: Tx, kind: IdentifierKind, valueH
     .onDuplicateKeyUpdate({ set: { expiresAt: sql`DATE_ADD(NOW(), INTERVAL 30 DAY)` } });
 }
 
+// DB 콜레이션 가중치 (16진수). UNIQUE 비교와 같은 기준으로 값을 맞출 때 쓴다 (docs/10 3-9절, 2026-12-18)
+// 콜레이션은 utils/identifier의 IDENTIFIER_COLLATION과 같아야 한다 (COLLATE 이름은 플레이스홀더로 넘길 수 없어 SQL에 고정)
+export async function collationWeightHex(exec: Exec, value: string): Promise<string> {
+  const [rows] = (await exec.execute(
+    sql`SELECT HEX(WEIGHT_STRING(CONVERT(${value} USING utf8mb4) COLLATE utf8mb4_0900_ai_ci)) AS w`,
+  )) as unknown as [{ w: string | null }[], unknown];
+  return rows[0]?.w ?? "";
+}
+
 // 유효한(만료 전) 차단 기록이 있는지 확인한다. 가입과 이메일·아이디 변경에서 쓴다.
-export async function hasActiveIdentifierBlock(exec: Exec, kind: IdentifierKind, valueHmac: string): Promise<boolean> {
+// 전환 기간에는 현재 방식과 이전 방식 해시를 함께 넘긴다 (services/identifierKey)
+export async function hasActiveIdentifierBlock(
+  exec: Exec,
+  kind: IdentifierKind,
+  valueHmacs: string[],
+): Promise<boolean> {
   const rows = await exec
     .select({ ok: sql<number>`1` })
     .from(identifierBlocks)
     .where(
       and(
         eq(identifierBlocks.kind, kind),
-        eq(identifierBlocks.valueHmac, valueHmac),
+        inArray(identifierBlocks.valueHmac, valueHmacs),
         sql`${identifierBlocks.expiresAt} > NOW()`,
       ),
     )

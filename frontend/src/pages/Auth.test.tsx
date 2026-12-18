@@ -159,6 +159,20 @@ describe("회원가입 화면", () => {
     expect(await screen.findByText("이미 사용 중이거나 사용할 수 없는 아이디 또는 이메일입니다.")).toBeInTheDocument();
     expect(screen.queryByText(/Duplicate/)).toBeNull();
   });
+
+  test("보이지 않는 문자가 든 아이디는 서버 코드에 맞는 한국어 문구를 보여 준다", async () => {
+    mocked.signup.mockRejectedValue(
+      httpError(400, { error: "username contains invalid characters", code: "USERNAME_INVALID_CHARS" }),
+    );
+    goTo("/signup");
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText("아이디"), { target: { value: "new\u200bbie" } });
+    fireEvent.change(screen.getByLabelText("이메일"), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "pw" } });
+    fireEvent.click(screen.getByRole("button", { name: "회원가입" }));
+    expect(await screen.findByText(/아이디에 사용할 수 없는 문자가 있습니다/)).toBeInTheDocument();
+    expect(screen.queryByText(/invalid characters/)).toBeNull();
+  });
 });
 
 describe("헤더 계정 메뉴", () => {

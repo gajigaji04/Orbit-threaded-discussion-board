@@ -7,13 +7,15 @@ import * as User from "../models/User";
 import * as AdminOverview from "../models/AdminOverview";
 import type { TermInfo } from "../models/AdminOverview";
 import { settleExpired } from "./adminTerm";
+import { loginLimitKey } from "./identifierKey";
+import { db } from "../db/client";
 import { AppError } from "../utils/AppError";
 import { FixedWindowLimiter } from "../utils/rateLimiter";
 import { generateToken, hashToken } from "../utils/security";
 
 // 로그인 속도 제한 기준 (15분 창)
 // - IP: 시도 횟수 기준. 한도를 넘으면 해당 IP의 로그인 시도를 막는다 (정상 사용을 막지 않도록 넉넉하게 둔다)
-// - 계정(이메일): 실패 횟수 기준. 5회 실패하면 맞는 비밀번호를 넣어도 창이 끝날 때까지 막는다
+// - 계정(이메일, 콜레이션 가중치 기준 키): 실패 횟수 기준. 5회 실패하면 맞는 비밀번호를 넣어도 창이 끝날 때까지 막는다
 export const LOGIN_LIMITS = { ipMaxAttempts: 100, accountMaxFailures: 5, windowMs: 15 * 60 * 1000 };
 const ipLimiter = new FixedWindowLimiter(LOGIN_LIMITS.ipMaxAttempts, LOGIN_LIMITS.windowMs);
 const accountLimiter = new FixedWindowLimiter(LOGIN_LIMITS.accountMaxFailures, LOGIN_LIMITS.windowMs);
@@ -36,9 +38,11 @@ function rateLimited(retryAfterSec: number): AppError {
 export async function login(email: string, password: string, ip: string): Promise<LoginResult> {
   // 만료된 관리자 임기를 먼저 정리한다 (docs/10 2-9). 별도 트랜잭션이므로 아래 로그인 판정과 섞지 않는다
   await settleExpired();
-  const accountKey = email.trim().toLowerCase();
   if (ipLimiter.isLimited(ip)) throw rateLimited(ipLimiter.retryAfterSec(ip));
   ipLimiter.hit(ip);
+  // 계정 제한 키: DB 콜레이션 가중치 기준 (2026-12-18, C3). 대소문자·전각·악센트·제로폭 변형이 같은 키가 된다.
+  // 회원 조회 전에 계산하고, 회원이 없어도 같은 방식이라 계정 존재 여부가 드러나지 않는다
+  const accountKey = await loginLimitKey(db, email);
   if (accountLimiter.isLimited(accountKey)) throw rateLimited(accountLimiter.retryAfterSec(accountKey));
 
   // 입력 단계에서 앞뒤 공백을 제거한 값으로 찾는다 (docs/10 3-9절). 탈퇴 회원은 이메일이 NULL이라 일치하지 않는다

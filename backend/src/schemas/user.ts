@@ -1,13 +1,20 @@
 import { z } from "zod";
-import { charCount, EMAIL_RE } from "./common";
+import { charCount, EMAIL_RE, INVISIBLE_CHAR_RE } from "./common";
 
 const REQUIRED = "username, email and password are required";
 
-// 값이 있을 때(null, undefined 제외)만 검사한다. 검사 순서: 길이 → 형식
+// 값이 있을 때(null, undefined 제외)만 검사한다. 검사 순서: 길이 → 허용 문자 → 형식
 const usernameRule = z.any().superRefine((v, ctx) => {
   if (v === undefined || v === null) return;
-  if (charCount(String(v)) > 50) {
+  const s = String(v);
+  if (charCount(s) > 50) {
     ctx.addIssue({ code: "custom", message: "username must be 50 characters or fewer" });
+  } else if (INVISIBLE_CHAR_RE.test(s)) {
+    ctx.addIssue({
+      code: "custom",
+      message: "username contains invalid characters",
+      params: { code: "USERNAME_INVALID_CHARS" },
+    });
   }
 });
 
@@ -16,6 +23,12 @@ const emailRule = z.any().superRefine((v, ctx) => {
   const s = String(v);
   if (charCount(s) > 100) {
     ctx.addIssue({ code: "custom", message: "email must be 100 characters or fewer" });
+  } else if (INVISIBLE_CHAR_RE.test(s)) {
+    ctx.addIssue({
+      code: "custom",
+      message: "email contains invalid characters",
+      params: { code: "EMAIL_INVALID_CHARS" },
+    });
   } else if (!EMAIL_RE.test(s)) {
     ctx.addIssue({ code: "custom", message: "invalid email" });
   }
