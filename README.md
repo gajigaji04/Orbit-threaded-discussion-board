@@ -22,7 +22,7 @@ React + Express + MySQL 기반의 커뮤니티형 스레드 게시판 웹 애플
 | Server State    | TanStack Query 5                                  |
 | Styling         | Tailwind CSS 4 (@tailwindcss/vite)                |
 | Client Test     | Vitest 5, Testing Library, jsdom                  |
-| Routing         | React Router 6 (react-router-dom)                 |
+| Routing         | React Router 7 (react-router-dom)                 |
 | HTTP Client     | Axios                                             |
 | Icons           | react-icons                                       |
 | Backend         | Node.js, TypeScript (strict), Express 4           |
