@@ -170,7 +170,7 @@ npm test            # 클라이언트 테스트
 npm run format:check # Prettier 검사
 ```
 
-2026-12-18 기준 서버 테스트 361건, 클라이언트 테스트 185건이 통과합니다. GitHub Actions CI가 PR마다 lint, typecheck, build, 테스트를 실행합니다.
+2026-12-18 기준 서버 테스트 365건, 클라이언트 테스트 185건이 통과합니다. GitHub Actions CI가 PR마다 lint, typecheck, build, 테스트를 실행합니다.
 
 실제 명령어와 포트는 각 폴더의 `package.json` 및 환경 설정을 기준으로 확인합니다.
 

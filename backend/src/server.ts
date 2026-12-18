@@ -5,6 +5,7 @@ import cors from "cors";
 import helmet from "helmet";
 
 import { AppError } from "./utils/AppError";
+import { describeUnexpectedError } from "./utils/errorLog";
 import * as healthService from "./services/healthService";
 import postRoutes from "./routes/postRoutes";
 import reportRoutes from "./routes/reportRoutes";
@@ -67,7 +68,8 @@ app.use((err: HttpError, _req: Request, res: Response, _next: NextFunction) => {
   if (err.code === "ER_DUP_ENTRY" || err.cause?.code === "ER_DUP_ENTRY") {
     return res.status(409).json({ error: "Duplicate entry" });
   }
-  console.error(err);
+  // 입력값(쿼리 params 등)은 로그에 남기지 않는다 (utils/errorLog)
+  console.error(describeUnexpectedError(err));
   res.status(500).json({ error: "Internal Server Error" });
 });
 
