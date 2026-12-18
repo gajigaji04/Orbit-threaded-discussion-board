@@ -5,7 +5,7 @@
 
 ## 승인 필요 (데이터·외부 영향)
 
-1. **푸시 (완료 2026-12-18)**: `feat/guest-comments` `66fb391..bf49b43` 푸시. 로컬 커밋 `19179fd`(react-router-dom 7)는 미푸시. 이 커밋을 올릴지 결정 필요
+1. **푸시 (완료 2026-12-18)**: `feat/guest-comments`를 `acaca4f`까지 원격에 반영 (`19179fd` react-router-dom 7 포함). 미푸시 커밋 없음
 2. **테스트 데이터 정리 (완료 2026-12-18)**: QA 글 3, 댓글 4 소프트 삭제, QA 좋아요 2, 알림 4, 세션 21 삭제. QA 신고 2건은 이미 처리된 상태라 변경 없음. 계정 3개(`qa_user1`, `qa_user2`, `qa_admin`)는 유지 (삭제는 되돌릴 수 없어 보류). 백업 `C:\Users\gajig\orbit-backups\orbit_full_20261218_pre_qa_cleanup.sql`. 계정 삭제가 필요하면 별도 확인
 3. **저장소 이름 변경과 이전**, `v0.1.0-legacy` 원격 push, 기존 로컬 DB `bit_universe` 처리 (외부 영향)
 4. **개발용 관리자 비밀번호 교체**: 대화에 노출된 적 있음. 개발이 끝난 뒤 교체
