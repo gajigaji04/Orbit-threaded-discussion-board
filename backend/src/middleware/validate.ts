@@ -90,3 +90,15 @@ export function validatePagination(req: Request, res: Response, next: NextFuncti
   res.locals.pagination = toPagination(req.query);
   next();
 }
+
+// 경로의 숫자 ID 검사 (2026-12-18 승인: 숫자 ID 검증). 양의 정수이고 INT 범위 안이어야 한다. 아니면 400 INVALID_ID
+// router.param과 함께 쓴다. 기존 A4 계약(`/posts/abc` → 404)은 이 승인으로 400으로 바뀐다.
+const MAX_INT_ID = 2147483647;
+export function validateIdParam(_req: Request, _res: Response, next: NextFunction, value: string, name: string): void {
+  const n = /^[1-9]\d*$/.test(value) ? Number(value) : NaN;
+  if (!Number.isInteger(n) || n > MAX_INT_ID) {
+    next(new AppError(400, `${name} must be a positive integer`, "INVALID_ID"));
+    return;
+  }
+  next();
+}

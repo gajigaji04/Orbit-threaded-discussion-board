@@ -6,7 +6,10 @@ import { validateBody } from "../middleware/validate";
 import { trimIdentifierFields, trimStringFields } from "../middleware/normalize";
 import { createUserBody, createUserPresence, updateUserBody } from "../schemas/user";
 
+import { validateIdParam } from "../middleware/validate";
+
 const router = express.Router();
+router.param("userId", validateIdParam);
 
 // POST /api/users (공개 회원가입)
 router.post(

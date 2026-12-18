@@ -172,10 +172,11 @@ test("GET /posts/:id 없는 글: 404 (계약)", async () => {
   assert.deepEqual(r.body, { error: "Post not found" });
 });
 
-test("GET /posts/:id 숫자가 아닌 ID: 404 (계약, A4)", async () => {
+// 2026-12-18 승인 (숫자 ID 검증): 기존 A4의 404는 400 INVALID_ID로 바뀌었다. 변경 내용은 id-validation.test.js에도 있다
+test("GET /posts/:id 숫자가 아닌 ID: 400 INVALID_ID (2026-12-18 승인 변경, 기존 A4 404)", async () => {
   const r = await call("GET", "/posts/abc");
-  assert.equal(r.status, 404);
-  assert.deepEqual(r.body, { error: "Post not found" });
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body, { error: "postId must be a positive integer", code: "INVALID_ID" });
 });
 
 test("PUT /posts/:id 없는 글: 404 (계약)", async () => {

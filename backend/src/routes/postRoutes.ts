@@ -21,7 +21,10 @@ import {
 } from "../schemas/post";
 import type { NextFunction, Request, Response } from "express";
 
+import { validateIdParam } from "../middleware/validate";
+
 const router = express.Router();
+router.param("postId", validateIdParam);
 
 // 로그인 상태면 회원 글 검증, 아니면 비회원 글 검증 (docs/10 3-10절)
 const validateMemberCreate = validateBody(createPostPresence, createPostBody);

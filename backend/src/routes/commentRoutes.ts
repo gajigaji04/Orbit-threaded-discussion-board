@@ -15,7 +15,10 @@ import {
   updateCommentPresence,
 } from "../schemas/comment";
 
+import { validateIdParam } from "../middleware/validate";
+
 const router = express.Router();
+router.param("commentId", validateIdParam);
 
 // 로그인 상태면 회원 댓글 검증, 아니면 비회원 댓글 검증 (docs/10 3-11절)
 const validateMemberCreate = validateBody(createCommentPresence, createCommentBody);

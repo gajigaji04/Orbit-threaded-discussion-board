@@ -50,6 +50,7 @@
 
 | code | HTTP | 발생 조건 |
 | --- | --- | --- |
+| `INVALID_ID` | 400 | 경로의 글·댓글·회원 번호(`postId`, `commentId`, `userId`)가 양의 정수가 아님 또는 INT 범위 초과 (2026-12-18 승인. 기존 404 계약을 바꿨다) |
 | `AUTH_REQUIRED` | 401 | 로그인이 필요한 요청인데 세션이 없거나 만료됨 |
 | `INVALID_CREDENTIALS` | 401 | 로그인 이메일 또는 비밀번호가 틀림 |
 | `CSRF_INVALID` | 403 | `X-CSRF-Token`이 없거나 세션과 맞지 않음 |
