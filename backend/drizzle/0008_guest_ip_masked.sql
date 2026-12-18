@@ -1,0 +1,1 @@
+ALTER TABLE `posts` ADD `guest_ip_masked` varchar(45);
