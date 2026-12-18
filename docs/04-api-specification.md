@@ -221,7 +221,7 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 | 403 | 정지 계정 (`ACCOUNT_SUSPENDED`), CSRF 실패 (`CSRF_INVALID`) |
 | 429 | 비회원 도배 방지 (IP 기준 1분 3회, `GUEST_WRITE_RATE_LIMITED`). `Retry-After` 헤더를 준다. 한도는 `GUEST_WRITE_LIMIT_MAX`로 바꿀 수 있다 (기본 3, 제안값) |
 
-비회원 글 응답: `author: null`, `authorStatus: "GUEST"`, `guestNickname` (닉네임, 비우면 `ㅇㅇ`), `guestIpMasked` (부분 IP, 예: `203.0.*.*`, 2026-12-17 공개). 비밀번호·비밀번호 해시·원본 IP 값은 응답에 없다.
+비회원 글 응답: `author: null`, `authorStatus: "GUEST"`, `guestNickname` (닉네임, 비우면 `ㅇㅇ`). (2026-12-18 개정: 공개 응답에는 `guestIpMasked`를 넣지 않는다. 관리자 응답에만 있다). 비밀번호·비밀번호 해시·원본 IP 값과 부분 IP는 응답에 없다. 작성자 표시는 닉네임만 쓴다.
 
 ### GET /api/posts/:postId — 게시글 상세 (공개)
 
@@ -283,7 +283,7 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 | 결과 | 조건 |
 | --- | --- |
-| 201 | 생성된 Comment 반환 (비밀번호와 원본 IP 값은 응답에 없음. 부분 IP는 `guestIpMasked`로 붙는다) |
+| 201 | 생성된 Comment 반환 (비밀번호, IP 값은 응답에 없음. 2026-12-18 개정) |
 | 400 | `postId` 또는 `content` 누락, `content`가 문자열이 아님. 비회원: 비밀번호 누락 (`PASSWORD_REQUIRED`), 4자 미만 또는 72바이트 초과 (`PASSWORD_INVALID`). 닉네임은 선택이며 비우면 `ㅇㅇ`으로 저장한다 (2026-12-17) |
 | 401 | 비회원 요청이 아님. 로그인 상태가 아니면 비회원 경로를 탄다 (401 없음) |
 | 403 | 정지 계정 (로그인 상태에서는 비회원 경로를 타지 않음). CSRF 실패 |
@@ -296,7 +296,7 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 - `postId`를 주면 해당 게시글의 댓글만 조회
 - `postId`가 없으면 전체 댓글 조회
 - 삭제된 댓글도 포함된다 (`content: null`, `isDeleted: true`)
-- 비회원 댓글은 `author: null`, `authorStatus: "GUEST"`, `guestNickname`, `guestIpMasked`로 표시한다. 비밀번호, 해시, 원본 IP 값은 포함하지 않는다 (2026-12-17 개정: 부분 IP 공개)
+- 비회원 댓글은 `author: null`, `authorStatus: "GUEST"`, `guestNickname`으로 표시한다. 비밀번호, 해시, 원본 IP 값과 부분 IP는 포함하지 않는다 (2026-12-18 개정: 부분 IP 공개 중지, docs/10 3-13절)
 - 정렬: `id` 오름차순 (작성순)
 - 페이지네이션: `page`, `limit`. 전체 건수는 `X-Total-Count` 헤더
 

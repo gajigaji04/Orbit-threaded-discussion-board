@@ -1,10 +1,10 @@
 // Phase 4C 이후: 댓글 비회원 작성 테스트 (docs/10 3-11절, D-1~D-4 확정 2026-12-05)
 // - 비회원 댓글: 닉네임 선택 (비우면 "ㅇㅇ", 2026-12-17 확정), 비밀번호 4자 이상. 최상위와 대댓글 모두 허용 (D-1)
-// - 응답: author null, authorStatus GUEST, guestNickname, guestIpMasked(부분 IP). 비밀번호·해시·원본 IP 값은 응답에 없다
+// - 응답: author null, authorStatus GUEST, guestNickname. 비밀번호·해시·IP 값(원본과 부분 IP 모두)은 공개 응답에 없다 (2026-12-18)
 // - DB: 비밀번호는 bcrypt 해시, IP는 HMAC과 부분 IP만 저장한다 (원본 IP 없음)
 // - 수정·삭제: 비밀번호로만 판정. 로그인 회원도 비회원 댓글은 비밀번호가 필요하다
 // - 도배 방지: 댓글 전용 카운터 (글 카운터와 분리, D-2). 1분 3회
-// - 공개 응답에는 부분 IP(예: 203.0.*.*)가 붙는다 (2026-12-17 확정). 원본 IP와 해시는 없다
+// - 공개 응답에는 부분 IP를 넣지 않는다 (2026-12-18 정책 변경). 관리자 응답에서만 본다. 원본 IP와 해시는 없다
 // - 테스트 DB는 orbit_test만 사용한다. 데이터는 지우지 않고 gc 접두어로 구분한다.
 // - 실행: npm run test:server
 const { test, before, after } = require("node:test");
@@ -139,7 +139,7 @@ async function makePost(title) {
 
 // ---------- 작성 ----------
 
-test("비회원 댓글 작성: 201, 작성자는 GUEST이고 응답에는 비밀번호·해시·원본 IP 없이 부분 IP가 붙는다", async () => {
+test("비회원 댓글 작성: 201, 작성자는 GUEST이고 응답에는 비밀번호·해시·IP 값이 없다", async () => {
   const postId = await makePost("댓글대상1");
   const r = await call("POST", "/comments", guestComment({ postId, content: `${PREFIX}본문`, nickname: "익명이" }));
   assert.equal(r.status, 201);
@@ -155,7 +155,7 @@ test("비회원 댓글 작성: 201, 작성자는 GUEST이고 응답에는 비밀
   assert.match(row.guest_password_hash, /^\$2[aby]\$10\$/);
   assert.match(row.guest_ip_hmac, /^[0-9a-f]{64}$/);
   assert.ok(["127.0.*.*", "0:0:0::*"].includes(row.guest_ip_masked), `예상 밖의 부분 IP: ${row.guest_ip_masked}`);
-  assert.equal(r.body.guestIpMasked, row.guest_ip_masked, "응답의 부분 IP는 DB 값과 같다");
+  assert.equal("guestIpMasked" in r.body, false, "작성 응답에 부분 IP가 없어야 한다");
 });
 
 test("비회원 댓글 닉네임: 생략·공백만 있으면 'ㅇㅇ'으로 저장, 51자는 NICKNAME_TOO_LONG, 숫자는 NICKNAME_INVALID", async () => {
@@ -315,16 +315,16 @@ test("비회원 댓글 삭제: 불일치 403, 일치하면 삭제되고 해시�
 
 // ---------- 공개 응답과 관리자 ----------
 
-test("공개 댓글 목록과 단건에는 부분 IP가 붙고, 관리자 댓글 목록에도 같은 값이 보인다", async () => {
+test("공개 댓글 목록과 단건에는 부분 IP가 없고, 관리자 댓글 목록에는 같은 값이 보인다", async () => {
   const postId = await makePost("관리자대상");
   const created = await call("POST", "/comments", guestComment({ postId, content: `${PREFIX}관리자댓글`, nickname: "관리자확인" }));
   const row = await dbOne("SELECT guest_ip_masked FROM comments WHERE id = ?", [created.body.id]);
 
   const list = await call("GET", `/comments?postId=${postId}`);
   assert.equal(list.status, 200);
-  assert.equal(list.text.includes(row.guest_ip_masked), true, "공개 목록에 부분 IP가 붙어야 한다");
+  assert.equal(list.text.includes(row.guest_ip_masked), false, "공개 목록에 부분 IP가 없어야 한다");
   const single = await call("GET", `/comments/${created.body.id}`);
-  assert.equal(single.body.guestIpMasked, row.guest_ip_masked, "공개 단건에 부분 IP가 붙어야 한다");
+  assert.equal("guestIpMasked" in single.body, false, "공개 단건에 부분 IP가 없어야 한다");
 
   const admin = await makeMember("cmt_admin");
   await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [admin.id]);

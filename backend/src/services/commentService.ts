@@ -13,7 +13,7 @@ type CommentWithAuthor = Comment.Comment & AuthorFields;
 
 // 비회원 댓글에만 닉네임을 붙인다 (회원 댓글은 작성자 정보에서 표시한다)
 const guestOf: GuestOf<Comment.CommentRow> = (row) =>
-  row.isGuest ? { nickname: row.guestNickname, ipMasked: row.guestIpMasked } : null;
+  row.isGuest ? { nickname: row.guestNickname } : null;
 
 export async function list(
   { postId, ...page }: Pagination & { postId?: unknown },

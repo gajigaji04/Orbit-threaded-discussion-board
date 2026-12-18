@@ -3,7 +3,7 @@
 // - 탈퇴 회원: author = null, authorStatus = "WITHDRAWN" (표시 문구 "탈퇴한 회원"은 클라이언트가 처리)
 // - 작성자 연결이 없는 이전 데이터: author = null, authorStatus = "NONE"
 // - 비회원 글·댓글: author = null, authorStatus = "GUEST", guestNickname = 입력한 닉네임 (비우면 "ㅇㅇ"),
-//   guestIpMasked = 부분 IP (예: 203.0.*.*, 2026-12-17 공개 확정 docs/10 3-10절). 원본 IP와 해시는 응답에 없다
+//   부분 IP는 공개 응답에 넣지 않는다 (2026-12-18 정책 변경, docs/10 3-12절). 관리자 응답에서만 본다
 import * as User from "../models/User";
 
 // 비회원 닉네임 기본값 (2026-12-17 확정). 닉네임을 비우면 서버가 이 값으로 저장한다
@@ -15,11 +15,10 @@ export type AuthorFields = {
   authorStatus: AuthorStatus;
   // 비회원 글·댓글에만 있다 (회원 글과 댓글 응답에는 키가 없다)
   guestNickname?: string | null;
-  guestIpMasked?: string | null;
 };
 
 // 비회원 글·댓글인지 판정하는 함수. 비회원이면 닉네임과 부분 IP를, 아니면 null을 돌려준다
-export type GuestOf<R> = (row: R) => { nickname: string | null; ipMasked: string | null } | null;
+export type GuestOf<R> = (row: R) => { nickname: string | null } | null;
 
 // 목록 한 페이지의 작성자를 한 번에 읽어 응답 항목에 붙인다
 export async function withAuthors<T, R extends { userId: number | null }>(
@@ -46,7 +45,7 @@ export async function withAuthor<T, R extends { userId: number | null }>(
 function authorFieldsOf(
   userId: number | null,
   byId: Map<number, User.AuthorRow>,
-  guest: { nickname: string | null; ipMasked: string | null } | null,
+  guest: { nickname: string | null } | null,
 ): AuthorFields {
   if (userId === null) {
     if (guest) {
@@ -54,7 +53,6 @@ function authorFieldsOf(
         author: null,
         authorStatus: "GUEST",
         guestNickname: guest.nickname || GUEST_DEFAULT_NICKNAME,
-        guestIpMasked: guest.ipMasked,
       };
     }
     return { author: null, authorStatus: "NONE" };

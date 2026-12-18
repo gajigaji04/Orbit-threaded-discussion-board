@@ -1,6 +1,6 @@
 // Phase 4C 이후: 비회원 글쓰기 테스트 (docs/10 3-10절, 확정 2026-12-05)
 // - 비회원 작성: password 필요 (4자 이상, 72바이트 이하), nickname 선택 (50자 이하, 비우면 "ㅇㅇ", 2026-12-17 확정)
-// - 응답: author null, authorStatus GUEST, guestNickname, guestIpMasked(부분 IP). 비밀번호·해시·원본 IP 값은 응답에 없다
+// - 응답: author null, authorStatus GUEST, guestNickname. 비밀번호·해시·IP 값(원본과 부분 IP 모두)은 공개 응답에 없다 (2026-12-18)
 // - DB: 비밀번호는 bcrypt 해시, IP는 HMAC 값(64자 16진수)만 저장한다
 // - 수정·삭제: 비밀번호로만 판정 (누락 400 PASSWORD_REQUIRED, 불일치 403 INVALID_PASSWORD). 회원은 비밀번호 없이 못 바꾼다
 // - 삭제 시 비밀번호 해시와 IP 해시를 지운다
@@ -312,9 +312,9 @@ test("DB 제약: 회원 글과 비밀번호 해시가 함께 있는 행은 저�
   );
 });
 
-// ---------- 부분 IP: DB에는 부분 값만, 작성·공개 응답과 관리자 목록에 붙는다 (2026-12-17 공개 확정) ----------
+// ---------- 부분 IP: DB에는 부분 값만, 공개 응답에는 없고 관리자 목록에만 보인다 (2026-12-18 정책 변경) ----------
 
-test("부분 IP: 비회원 글은 부분 IP만 저장하고, 작성·공개 응답과 관리자 목록에 붙는다", async () => {
+test("부분 IP: 비회원 글은 부분 IP만 저장하고, 공개 응답에는 없으며 관리자 목록에만 보인다", async () => {
   const created = await call("POST", "/posts", guestPost({ title: `${PREFIX}부분IP`, password: "ip-pass-1" }));
   assert.equal(created.status, 201);
   const id = created.body.id;
@@ -322,12 +322,12 @@ test("부분 IP: 비회원 글은 부분 IP만 저장하고, 작성·공개 응�
   // 테스트 요청은 로컬에서 오므로 IPv4-mapped(127.0.*.*) 또는 IPv6 루프백(0:0:0::*)이다. 원본 IP 형태는 저장되지 않는다
   const row = await dbOne("SELECT guest_ip_masked FROM posts WHERE id = ?", [id]);
   assert.ok(["127.0.*.*", "0:0:0::*"].includes(row.guest_ip_masked), `예상 밖의 값: ${row.guest_ip_masked}`);
-  assert.equal(created.body.guestIpMasked, row.guest_ip_masked, "작성 응답의 부분 IP는 DB 값과 같다");
+  assert.equal("guestIpMasked" in created.body, false, "작성 응답에 부분 IP가 없어야 한다");
 
   const pub = await call("GET", `/posts/${id}`);
-  assert.equal(pub.body.guestIpMasked, row.guest_ip_masked, "공개 상세에 부분 IP가 붙는다");
+  assert.equal("guestIpMasked" in pub.body, false, "공개 상세에 부분 IP가 없어야 한다");
   const list = await call("GET", "/posts");
-  assert.equal(list.text.includes(row.guest_ip_masked), true, "공개 목록에 부분 IP가 붙는다");
+  assert.equal(list.text.includes(row.guest_ip_masked), false, "공개 목록에 부분 IP가 없어야 한다");
 
   const admin = await makeMember("admin");
   await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [admin.id]);
