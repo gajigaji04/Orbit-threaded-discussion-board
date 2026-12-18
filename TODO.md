@@ -147,21 +147,12 @@
 
 ---
 
-## 지금 할 것 (Phase 0 마무리)
+## Phase 0 마무리 (완료 기록, 2026-12-18 정리)
 
-- [ ] 브라우저에서 헤더, 사이드바, 푸터 아이콘과 화면 확인
+- [x] 브라우저에서 헤더, 사이드바, 푸터 확인: 사이드바는 Retro Web 리디자인(2026-12-04)에서 없어졌다. 지금 화면의 브라우저 확인은 위 "C. 검증 남음"의 시각·모바일 확인 항목으로 이어진다
 - [x] 기존 로컬 DB `bit_universe` 처리: 유지로 결정 (2026-12-18, 레거시 게시글 1건만 삭제)
-- [ ] 디스크에서 바뀐 파일 확인 (아래 "확인 필요" 참고)
-- [ ] 커밋 메시지 확정 후 커밋 (커밋은 사용자 지시 후)
-
-### 확인 필요 (다른 사람 또는 다른 작업에서 바뀐 것으로 보임) — 2026-12-18 재점검 결과 모두 해결됨 (위 D절)
-
-- `frontend/src/components/Footer.jsx`
-  - 저작권이 `© 2023 Orbit`으로 되돌아감. 결정 내용은 `© 2023–2026 Orbit`
-  - GitHub 링크가 `Orbit-threaded-discussion-board`로 바뀜. 실제 `origin`은 `Bit-Universe`이고 저장소 이전은 별도 진행 예정
-- `backend/config/db.js`: `initDatabase`가 `CREATE DATABASE`와 `schema.sql` 실행을 맡음. Phase 1에서 `schema.sql` 자동 실행을 제거하기로 한 항목과 충돌
-- `frontend/public/index.html`: 테마 색, 폰트 preconnect, 설명 문구가 추가됨. 의도한 변경인지 확인
-- `docs/02-system-architecture.md`, `docs/05-directory-structure.md`: 구조가 새로 작성되었고, `docs/05`의 트리 이름은 `Orbit-threaded-discussion-board/`로 남아 있음
+- [x] 디스크에서 바뀐 파일 확인: 2026-12-18 재점검 결과 모두 해결됨 (위 D절). 당시 목록(Footer 저작권·링크, `backend/config/db.js`의 `schema.sql` 자동 실행, `index.html`, docs/02·05)은 이후 Phase 1~3과 저장소 이름 변경에서 정리됐다
+- [x] 커밋: Phase 0 작업은 커밋됨 (CLAUDE.md "Phase 0 진행 기록")
 
 ---
 
@@ -253,7 +244,7 @@
 - [x] `orbit` DB에 마이그레이션 0002·0003 적용 (2026-12-04, 승인 후 실행, 테이블·컬럼·이력 4행 확인)
 - [x] 본인 탈퇴 방식: `WITHDRAWN` 전환으로 확정·구현 (4C-1). 탈퇴 감사 로그 방식은 미결 (docs/10 미결 10)
 - [x] 4B-5 (2026-12-04 완료): docs/04 오류 코드 표 갱신 (`INVALID_UNTIL` 추가), docs/10 2-10-1절에 `serverNow`와 정지 종료 시각 기준 명시
-- [ ] 개선 후보: 지명·갱신 목록 100건 제한 해제(페이지 기능)
+- [x] 지명·갱신 목록 100건 제한 해제: PR #18에서 구현 (`page`·`limit`·`total`, 위 14행 참고)
 - [ ] 복구(restore) 기능: 운영 승인 후
 
 ---
