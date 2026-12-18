@@ -4,7 +4,7 @@ import * as User from "../models/User";
 import { assertNotLastActiveAdmin } from "./adminGuard";
 import { charCount } from "../schemas/common";
 import { AppError } from "../utils/AppError";
-import { identifierHmac } from "../utils/identifier";
+import { blockLookupHmacs, currentBlockHmac } from "./identifierKey";
 
 export const ADMIN_MIN_PASSWORD_LENGTH = 12;
 
@@ -34,12 +34,12 @@ export async function assertIdentifiersAllowed(input: {
   email?: string | null;
 }): Promise<void> {
   if (input.email) {
-    if (await User.hasActiveIdentifierBlock(db, "EMAIL", identifierHmac("EMAIL", input.email))) {
+    if (await User.hasActiveIdentifierBlock(db, "EMAIL", await blockLookupHmacs(db, "EMAIL", input.email))) {
       throw new AppError(409, "Duplicate entry");
     }
   }
   if (input.username) {
-    if (await User.hasActiveIdentifierBlock(db, "USERNAME", identifierHmac("USERNAME", input.username))) {
+    if (await User.hasActiveIdentifierBlock(db, "USERNAME", await blockLookupHmacs(db, "USERNAME", input.username))) {
       throw new AppError(409, "Duplicate entry");
     }
   }
@@ -82,8 +82,10 @@ export async function removeSelf(id: number): Promise<void> {
     if (row.status === "WITHDRAWN") {
       throw new AppError(403, "Account is withdrawn", "ACCOUNT_WITHDRAWN");
     }
-    if (row.email) await User.upsertIdentifierBlock(tx, "EMAIL", identifierHmac("EMAIL", row.email));
-    if (row.username) await User.upsertIdentifierBlock(tx, "USERNAME", identifierHmac("USERNAME", row.username));
+    // 새 기록은 현재 방식(콜레이션 가중치) 해시만 쓴다
+    if (row.email) await User.upsertIdentifierBlock(tx, "EMAIL", await currentBlockHmac(tx, "EMAIL", row.email));
+    if (row.username)
+      await User.upsertIdentifierBlock(tx, "USERNAME", await currentBlockHmac(tx, "USERNAME", row.username));
     await User.cancelPendingRequestsOf(tx, id);
     await User.markWithdrawn(tx, id);
   });

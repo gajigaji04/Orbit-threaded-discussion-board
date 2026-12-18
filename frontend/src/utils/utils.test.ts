@@ -37,6 +37,17 @@ test("인증·권한 코드는 일반 화면에 맞는 한국어 문구로 바�
   expect(getErrorMessage({ response: { data: { error: "Forbidden" } } }, fallback)).toBe(fallback);
 });
 
+test("보이지 않는 문자가 든 아이디·이메일 오류는 한국어 문구로 바뀐다", () => {
+  const fallback = "기본 문구";
+  const pick = (code: string) => getErrorMessage({ response: { data: { code } } }, fallback);
+  expect(pick("USERNAME_INVALID_CHARS")).toBe(
+    "아이디에 사용할 수 없는 문자가 있습니다. 보이지 않는 문자나 이모지 조합 문자를 빼고 입력하세요.",
+  );
+  expect(pick("EMAIL_INVALID_CHARS")).toBe(
+    "이메일에 사용할 수 없는 문자가 있습니다. 보이지 않는 문자를 빼고 입력하세요.",
+  );
+});
+
 test("getErrorStatus는 HTTP 상태 코드를 돌려주고, 응답이 없으면 undefined", () => {
   expect(getErrorStatus({ response: { status: 404, data: {} } })).toBe(404);
   expect(getErrorStatus(new Error("network"))).toBeUndefined();

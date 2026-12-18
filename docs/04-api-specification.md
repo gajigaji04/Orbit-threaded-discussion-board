@@ -29,15 +29,16 @@
 
 검사 순서는 타입 → 길이 → 형식입니다. 실패 시 400 `{ "error": "메시지" }`를 반환합니다. 문자열 자동 변환은 하지 않습니다.
 
-| 필드                     | 규칙                                                                              | 실패 시 메시지                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `title`                  | 문자열, 200자 이하, 공백만 불가 (게시글)                                          | `title must be a string` / `title must be 200 characters or fewer` / `title must not be blank` (코드 `TITLE_BLANK`) |
-| `content` (게시글)       | 공백만 불가. 앞뒤 공백을 제거한 결과가 빈 문자열이면 400. 저장 값은 변형하지 않음 | `content must not be blank` (코드 `CONTENT_BLANK`)                                                                  |
-| `content` (게시글, 댓글) | 문자열만 허용 (숫자, boolean, 배열, null, 객체 불가)                              | `content must be a string`                                                                                          |
-| `username`               | 50자 이하                                                                         | `username must be 50 characters or fewer`                                                                           |
-| `email`                  | 100자 이하, 형식 검사                                                             | `email must be 100 characters or fewer` / `invalid email`                                                           |
+| 필드                     | 규칙                                                                              | 실패 시 메시지                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `title`                  | 문자열, 200자 이하, 공백만 불가 (게시글)                                          | `title must be a string` / `title must be 200 characters or fewer` / `title must not be blank` (코드 `TITLE_BLANK`)          |
+| `content` (게시글)       | 공백만 불가. 앞뒤 공백을 제거한 결과가 빈 문자열이면 400. 저장 값은 변형하지 않음 | `content must not be blank` (코드 `CONTENT_BLANK`)                                                                           |
+| `content` (게시글, 댓글) | 문자열만 허용 (숫자, boolean, 배열, null, 객체 불가)                              | `content must be a string`                                                                                                   |
+| `username`               | 50자 이하, 보이지 않는 문자 불가 (아래 주)                                        | `username must be 50 characters or fewer` / `username contains invalid characters` (코드 `USERNAME_INVALID_CHARS`)           |
+| `email`                  | 100자 이하, 보이지 않는 문자 불가, 형식 검사                                      | `email must be 100 characters or fewer` / `email contains invalid characters` (코드 `EMAIL_INVALID_CHARS`) / `invalid email` |
 
 > 정상 요청의 응답 형식은 바뀌지 않는다. 위 규칙은 잘못된 입력에 대한 400 응답만 바꾼다.
+> **[2026-12-18]** 아이디·이메일(가입 `POST /api/users`, 수정 `PUT /api/users/:userId`)은 제어 문자(Cc), 서식 문자(Cf), 기본 무시 문자(Default_Ignorable_Code_Point)를 허용하지 않는다. 제로폭 공백, ZWJ·ZWNJ, BOM, 이모지 표시 선택자(U+FE0F 등), 한글 채움 문자(U+3164 등)가 해당한다. 검사 순서는 길이 → 허용 문자 → 이메일 형식. 중간 공백과 비ASCII 문자(한글, 악센트, 국제화 이메일)는 허용한다. 로그인에는 적용하지 않는다.
 > 누락 메시지는 기존과 같다 (`title and content are required`, `username, email and password are required`, `postId and content are required`, `content is required`).
 
 ## 오류 응답 형식
@@ -83,6 +84,8 @@
 | `RENEWAL_WINDOW_CLOSED`            | 409  | 임기 만료 30일 전부터만 갱신 요청 가능                                                                                                    |
 | `NOMINATOR_NOT_ELIGIBLE`           | 409  | 지명자가 수락 시점에 관리자 자격을 잃음. 요청은 `CANCELLED`로 무효 처리                                                                   |
 | `CLI_NOT_ALLOWED`                  | 409  | 운영자 CLI 조건 위반 (활성 관리자가 있음, 정지 상태와 `--unsuspend` 불일치 등). CLI 전용                                                  |
+| `USERNAME_INVALID_CHARS`           | 400  | 아이디에 보이지 않는 문자(제어·서식·기본 무시 문자)가 있음 (2026-12-18)                                                                   |
+| `EMAIL_INVALID_CHARS`              | 400  | 이메일에 보이지 않는 문자(제어·서식·기본 무시 문자)가 있음 (2026-12-18)                                                                   |
 | `ER_DUP_ENTRY` → `Duplicate entry` | 409  | 아이디 또는 이메일 중복 (코드 없음)                                                                                                       |
 
 ### 4C 오류 코드 (구현 기본값, 코드명 확정 전)
@@ -177,6 +180,8 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 | 401  | `INVALID_CREDENTIALS`                                                                                                  |
 | 403  | 정지 계정 (`ACCOUNT_SUSPENDED`), 탈퇴 계정 (`ACCOUNT_WITHDRAWN`)                                                       |
 | 429  | `LOGIN_RATE_LIMITED`                                                                                                   |
+
+> **[2026-12-18]** 계정 시도 제한(15분에 5회 실패)의 키는 이메일의 DB 콜레이션 가중치 기준이다. 대소문자·전각·악센트·제로폭 공백 변형은 같은 제한을 받으며, 계정이 없는 이메일도 같은 방식이다. IP 제한(15분에 100회)과 성공 시 초기화는 그대로다.
 
 ### POST /api/auth/logout — 로그아웃
 
@@ -375,7 +380,7 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 > 공개 가입으로는 `USER` 역할만 만들어진다. `ADMIN`은 지명 또는 운영자 CLI로만 지정된다.
 >
-> **[구현 2026-12-05, 4C-1·4C-2]** `nickname`(선택, 50자 이하는 구현 기본값)을 받는다. 미입력 시 아이디가 기본값이다. 닉네임 중복은 허용한다. 탈퇴 후 30일 안의 이메일 또는 아이디로는 가입할 수 없다 (차단 시 일반 409 `Duplicate entry`). 입력은 앞뒤 공백을 제거한 뒤 검사한다.
+> **[구현 2026-12-05, 4C-1·4C-2]** `nickname`(선택, 50자 이하는 구현 기본값)을 받는다. 미입력 시 아이디가 기본값이다. 닉네임 중복은 허용한다. 탈퇴 후 30일 안의 이메일 또는 아이디로는 가입할 수 없다 (차단 시 일반 409 `Duplicate entry`). 입력은 앞뒤 공백을 제거한 뒤 검사한다. 2026-12-18부터 차단 판정은 DB 콜레이션(`utf8mb4_0900_ai_ci`) 기준이라 대소문자·전각·악센트 변형도 409다. 보이지 않는 문자가 든 아이디·이메일은 400 `USERNAME_INVALID_CHARS`/`EMAIL_INVALID_CHARS`.
 
 ### GET /api/users/:userId — 공개 회원 프로필 (공개)
 
