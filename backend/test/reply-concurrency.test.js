@@ -102,7 +102,10 @@ async function holdLock(sql, params) {
 // 요청이 잠금에 막혀 있는 동안 응답이 오지 않는지 확인하고, 잠금을 풀어 결과를 받는다
 async function waitBehindLock(pending, release) {
   let settled = false;
-  pending.then(() => (settled = true), () => (settled = true));
+  pending.then(
+    () => (settled = true),
+    () => (settled = true),
+  );
   await new Promise((r) => setTimeout(r, 400));
   assert.equal(settled, false, "요청이 잠금 대기 없이 바로 끝났다 (직렬화되지 않음)");
   await release();
@@ -155,7 +158,12 @@ test("동시성: 부모 댓글 삭제 중 대댓글 작성은 잠금이 풀릴 �
   const parent = await newComment(post.id, "부모");
   // 삭제 트랜잭션이 부모 행을 잠그고 있는 상황을 만든다
   const holder = await holdLock("UPDATE comments SET deleted_at = NOW() WHERE id = ?", [parent.id]);
-  const pending = call("POST", "/comments", { postId: post.id, content: "경쟁 답글", parentId: parent.id }, other.session);
+  const pending = call(
+    "POST",
+    "/comments",
+    { postId: post.id, content: "경쟁 답글", parentId: parent.id },
+    other.session,
+  );
   const r = await waitBehindLock(pending, async () => {
     await holder.commit();
     holder.release();
@@ -190,8 +198,14 @@ test("동시성: 같은 부모에 대한 대댓글 동시 작성은 모두 성�
       call("POST", "/comments", { postId: post.id, content: `동시 ${i}`, parentId: parent.id }, other.session),
     ),
   );
-  assert.deepEqual(results.map((r) => r.status), [201, 201, 201, 201, 201, 201]);
-  assert.equal(results.every((r) => r.body.parentId === parent.id), true);
+  assert.deepEqual(
+    results.map((r) => r.status),
+    [201, 201, 201, 201, 201, 201],
+  );
+  assert.equal(
+    results.every((r) => r.body.parentId === parent.id),
+    true,
+  );
   assert.equal(await dbCount("SELECT COUNT(*) n FROM comments WHERE parent_id = ?", [parent.id]), 6);
 });
 

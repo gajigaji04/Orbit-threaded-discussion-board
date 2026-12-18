@@ -56,15 +56,15 @@ const datetimeParam = (name: string) =>
   z
     .string()
     .optional()
-    .refine((v) => v === undefined || DATETIME.test(v), { message: `${name} must be a datetime (YYYY-MM-DD HH:MM:SS)` });
+    .refine((v) => v === undefined || DATETIME.test(v), {
+      message: `${name} must be a datetime (YYYY-MM-DD HH:MM:SS)`,
+    });
 
 export const logsQuery = z.object({
   adminId: positiveIntParam("adminId"),
   targetId: positiveIntParam("targetId"),
   cursor: positiveIntParam("cursor"),
-  targetType: z
-    .enum(["USER", "POST", "COMMENT"], { error: "targetType must be USER, POST or COMMENT" })
-    .optional(),
+  targetType: z.enum(["USER", "POST", "COMMENT"], { error: "targetType must be USER, POST or COMMENT" }).optional(),
   action: z
     .string()
     .optional()

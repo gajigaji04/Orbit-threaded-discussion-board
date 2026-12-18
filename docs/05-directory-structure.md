@@ -54,20 +54,20 @@ orbit/
 
 ## 주요 디렉토리
 
-| 경로 | 역할 |
-| --- | --- |
-| `frontend/src/pages/` | 페이지별 화면 (관리자 화면은 `pages/admin/`) |
-| `frontend/src/queries/` | 서버 상태 훅. 컴포넌트에서 axios를 직접 부르지 않는다 |
-| `frontend/src/api.ts` | 모든 API 호출 함수가 모이는 곳 |
-| `backend/src/routes/` | 경로와 미들웨어 연결 |
-| `backend/src/middleware/` | 세션·CSRF·권한·입력 검증 |
-| `backend/src/controllers/` | HTTP 입출력만 처리 |
-| `backend/src/services/` | 업무 규칙과 트랜잭션 |
-| `backend/src/models/` | DB 쿼리 |
-| `backend/src/schemas/` | Zod 입력 스키마 |
-| `backend/src/db/` | Drizzle 스키마 (기준) |
-| `backend/drizzle/` | 실제 DDL 마이그레이션 |
-| `backend/test/` | 서버 테스트 (17개 파일, `npm run test:server`) |
-| `docs/` | 프로젝트 문서 |
+| 경로                       | 역할                                                  |
+| -------------------------- | ----------------------------------------------------- |
+| `frontend/src/pages/`      | 페이지별 화면 (관리자 화면은 `pages/admin/`)          |
+| `frontend/src/queries/`    | 서버 상태 훅. 컴포넌트에서 axios를 직접 부르지 않는다 |
+| `frontend/src/api.ts`      | 모든 API 호출 함수가 모이는 곳                        |
+| `backend/src/routes/`      | 경로와 미들웨어 연결                                  |
+| `backend/src/middleware/`  | 세션·CSRF·권한·입력 검증                              |
+| `backend/src/controllers/` | HTTP 입출력만 처리                                    |
+| `backend/src/services/`    | 업무 규칙과 트랜잭션                                  |
+| `backend/src/models/`      | DB 쿼리                                               |
+| `backend/src/schemas/`     | Zod 입력 스키마                                       |
+| `backend/src/db/`          | Drizzle 스키마 (기준)                                 |
+| `backend/drizzle/`         | 실제 DDL 마이그레이션                                 |
+| `backend/test/`            | 서버 테스트 (17개 파일, `npm run test:server`)        |
+| `docs/`                    | 프로젝트 문서                                         |
 
 > 클라이언트 테스트는 `frontend/src`의 `*.test.ts(x)` 파일로 두고 `npm test`로 실행한다.

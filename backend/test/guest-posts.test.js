@@ -116,7 +116,9 @@ before(async () => {
 
 after(async () => {
   await pool.query("DELETE FROM posts WHERE title LIKE ?", [`${PREFIX}%`]);
-  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM users WHERE username LIKE ?", [`${PREFIX}%`]);
   if (server) server.kill();
   await pool.end();
@@ -132,7 +134,16 @@ test("비회원 작성: 201, 작성자는 GUEST이고 응답에는 비밀번호�
   assert.equal(r.body.author, null);
   assert.equal(r.body.guestNickname, "익명이");
   // 응답에 들어가면 안 되는 이름과 값 (guestNickname은 허용된 필드다)
-  for (const forbidden of ["password", "passwordHash", "guestPasswordHash", "guestIpHmac", "hmac", "userId", "$2", "127.0.0.1"]) {
+  for (const forbidden of [
+    "password",
+    "passwordHash",
+    "guestPasswordHash",
+    "guestIpHmac",
+    "hmac",
+    "userId",
+    "$2",
+    "127.0.0.1",
+  ]) {
     assert.equal(r.text.includes(forbidden), false, `응답에 ${forbidden} 없어야 함`);
   }
 
@@ -203,7 +214,12 @@ test("회원 작성: 로그인 상태면 비밀번호 없이 회원 글로 저�
 });
 
 test("회원 작성: 로그인 상태에서 password를 보내도 비회원 글이 되지 않는다", async () => {
-  const r = await call("POST", "/posts", { title: `${PREFIX}회원2`, content: "c", password: "guest-pass-1" }, member.session);
+  const r = await call(
+    "POST",
+    "/posts",
+    { title: `${PREFIX}회원2`, content: "c", password: "guest-pass-1" },
+    member.session,
+  );
   assert.equal(r.status, 201);
   assert.equal(r.body.authorStatus, "ACTIVE");
 });
@@ -308,10 +324,12 @@ test("비회원 삭제 요청에 password가 없으면 400 PASSWORD_REQUIRED", a
 
 test("DB 제약: 회원 글과 비밀번호 해시가 함께 있는 행은 저장되지 않는다 (chk_posts_author)", async () => {
   await assert.rejects(
-    pool.query(
-      "INSERT INTO posts (title, content, user_id, guest_password_hash) VALUES (?, ?, ?, ?)",
-      [`${PREFIX}제약`, "c", member.id, "$2a$10$abcdefghijklmnopqrstuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"],
-    ),
+    pool.query("INSERT INTO posts (title, content, user_id, guest_password_hash) VALUES (?, ?, ?, ?)", [
+      `${PREFIX}제약`,
+      "c",
+      member.id,
+      "$2a$10$abcdefghijklmnopqrstuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu",
+    ]),
     (err) => /CHECK|check/.test(`${err.code} ${err.message}`),
   );
 });
@@ -334,9 +352,17 @@ test("부분 IP: 비회원 글은 부분 IP만 저장하고, 공개 응답에는
   assert.equal(list.text.includes(row.guest_ip_masked), false, "공개 목록에 부분 IP가 없어야 한다");
 
   const admin = await makeMember("admin");
-  await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [admin.id]);
+  await pool.query(
+    "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+    [admin.id],
+  );
   const adminSession = await loginAs(admin.email, PASSWORD);
-  const adminList = await call("GET", `/admin/posts?q=${encodeURIComponent(`${PREFIX}부분IP`)}`, undefined, adminSession);
+  const adminList = await call(
+    "GET",
+    `/admin/posts?q=${encodeURIComponent(`${PREFIX}부분IP`)}`,
+    undefined,
+    adminSession,
+  );
   assert.equal(adminList.status, 200);
   const item = adminList.body.items.find((p) => p.id === id);
   assert.ok(item, "관리자 목록에 있어야 한다");
@@ -358,13 +384,20 @@ test("비회원 판별: 닉네임도 해시도 없는 작성자 없는 기존 �
 });
 
 test("관리자 삭제: 비회원 글의 해시와 IP를 지우고, 관리자 목록에서 비회원 여부와 삭제 기록을 보여 준다", async () => {
-  const created = await call("POST", "/posts", guestPost({ title: `${PREFIX}관리자삭제`, nickname: "지울손님", password: "adm-pass-1" }));
+  const created = await call(
+    "POST",
+    "/posts",
+    guestPost({ title: `${PREFIX}관리자삭제`, nickname: "지울손님", password: "adm-pass-1" }),
+  );
   const id = created.body.id;
   const selfDel = await call("POST", "/posts", guestPost({ title: `${PREFIX}관리자삭제본인`, password: "adm-pass-2" }));
   await call("DELETE", `/posts/${selfDel.body.id}`, { password: "adm-pass-2" });
 
   const admin = await makeMember("deladmin");
-  await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [admin.id]);
+  await pool.query(
+    "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+    [admin.id],
+  );
   const adminSession = await loginAs(admin.email, PASSWORD);
 
   const del = await call("POST", `/admin/posts/${id}/delete`, { reason: "광고 글" }, adminSession);
@@ -382,7 +415,12 @@ test("관리자 삭제: 비회원 글의 해시와 IP를 지우고, 관리자 �
   assert.equal(pub.body.authorStatus, "GUEST_DELETED");
   assert.equal(pub.text.includes("지울손님"), false, "공개 응답에 닉네임이 없어야 한다");
 
-  const list = await call("GET", `/admin/posts?status=DELETED&q=${encodeURIComponent(`${PREFIX}관리자삭제`)}`, undefined, adminSession);
+  const list = await call(
+    "GET",
+    `/admin/posts?status=DELETED&q=${encodeURIComponent(`${PREFIX}관리자삭제`)}`,
+    undefined,
+    adminSession,
+  );
   assert.equal(list.status, 200);
   const item = list.body.items.find((p) => p.id === id);
   assert.ok(item, "관리자 목록에 있어야 한다");

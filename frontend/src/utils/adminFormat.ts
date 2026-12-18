@@ -1,5 +1,13 @@
 // 관리자 화면의 표시 문구와 시각 형식. 서버 코드 값을 한국어로 바꾸는 곳은 여기 한 곳이다.
-import type { AccountStatus, AdminDeleteLog, AdminPost, AdminRequestUser, RequestStatus, RequestType, Role } from "../types";
+import type {
+  AccountStatus,
+  AdminDeleteLog,
+  AdminPost,
+  AdminRequestUser,
+  RequestStatus,
+  RequestType,
+  Role,
+} from "../types";
 
 export const ROLE_LABEL: Record<Role, string> = { USER: "일반", ADMIN: "관리자" };
 export const STATUS_LABEL: Record<AccountStatus, string> = { ACTIVE: "정상", SUSPENDED: "정지", WITHDRAWN: "탈퇴" };
@@ -71,9 +79,7 @@ export function postAuthorLabel(
 export function deleteLogLabel(log: AdminDeleteLog | null | undefined): string {
   if (!log) return "삭제 기록 없음";
   const actor =
-    log.actorType === "USER"
-      ? (log.adminUsername ?? `탈퇴한 회원 (#${log.adminUserId})`)
-      : ACTOR_LABEL[log.actorType];
+    log.actorType === "USER" ? (log.adminUsername ?? `탈퇴한 회원 (#${log.adminUserId})`) : ACTOR_LABEL[log.actorType];
   return `삭제: ${actor} · 사유: ${log.reason} · ${shortDateTime(log.createdAt)}`;
 }
 

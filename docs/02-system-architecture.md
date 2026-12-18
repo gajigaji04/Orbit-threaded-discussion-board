@@ -2,12 +2,12 @@
 
 ## 1. 시스템 구성
 
-| 영역 | 기술 |
-| --- | --- |
+| 영역     | 기술                                                                                               |
+| -------- | -------------------------------------------------------------------------------------------------- |
 | Frontend | React 18, Vite 8, TypeScript (strict), react-router-dom 7, axios, TanStack Query 5, Tailwind CSS 4 |
-| Backend | Node.js, Express 4, TypeScript (strict, CommonJS 빌드), Zod 4, helmet, cors |
-| ORM·DB | Drizzle ORM (mysql2), MySQL 8.x |
-| 인증 | 세션 쿠키 (`orbit_sid`) + CSRF 헤더. bcryptjs로 비밀번호 해싱. JWT는 쓰지 않는다 |
+| Backend  | Node.js, Express 4, TypeScript (strict, CommonJS 빌드), Zod 4, helmet, cors                        |
+| ORM·DB   | Drizzle ORM (mysql2), MySQL 8.x                                                                    |
+| 인증     | 세션 쿠키 (`orbit_sid`) + CSRF 헤더. bcryptjs로 비밀번호 해싱. JWT는 쓰지 않는다                   |
 
 단일 저장소(`frontend/` + `backend/`)다. 두 폴더는 각자 `package.json`을 가지고 따로 실행한다. 개발 시에는 Vite(기본 :3000)가 `/api`를 Express(기본 :5000)로 프록시한다. 포트는 `frontend/.env`(`.env.example` 참고)의 `FRONTEND_PORT`, `BACKEND_PORT`로 바꾸며, `BACKEND_PORT`는 루트 `.env`의 `PORT`와 같아야 한다. 백엔드는 프론트엔드 빌드를 서빙하지 않는다. 상태는 `GET /health`(프로세스 생존)와 `GET /ready`(DB 연결과 필수 스키마)로 확인한다. DB가 꺼져도 프로세스는 뜨고 `/ready`만 503이 된다. 프론트엔드 운영 배포 방식은 아직 정하지 않았다.
 
@@ -29,18 +29,18 @@ flowchart TD
 
 ## 3. 계층별 책임
 
-| 계층 | 위치 | 책임 |
-| --- | --- | --- |
-| Routes | `backend/src/routes/` | 경로와 미들웨어(검증, 권한, `asyncHandler`) 연결 |
-| Middleware | `backend/src/middleware/` | 세션 로딩(`loadSession`), CSRF 검사(`csrfGuard`), 인증·정지·역할 검사, 입력 검증(`validateBody`, `validatePagination`) |
-| Controllers | `backend/src/controllers/` | HTTP 입출력만 담당. 요청 값을 꺼내 서비스에 넘기고 응답을 보낸다 |
-| Services | `backend/src/services/` | 업무 규칙: 상태 검사, 404·409 판단, 작성자 확인(`ownership.ts`), 관리자 임기·지명·감사 로그 |
-| Models | `backend/src/models/` | Drizzle 쿼리와 데이터 접근. 응답 컬럼 목록(공개 응답에 이메일·비밀번호 해시 제외) |
-| Schemas | `backend/src/schemas/` | Zod 입력 스키마 (타입 → 길이 → 형식 순서) |
-| Config·DB | `backend/src/config/`, `backend/src/db/` | 환경 변수 검증, MySQL 연결, Drizzle 스키마 |
-| Client API | `frontend/src/api.ts` | axios 인스턴스 하나. CSRF 헤더 부착, 401 처리 |
-| Client 서버 상태 | `frontend/src/queries/` | TanStack Query 훅 (게시글, 인증, 관리자) |
-| Client 인증 상태 | `frontend/src/auth/` | 세션 상태, 관리자 접근 판정 (`adminAccess`) |
+| 계층             | 위치                                     | 책임                                                                                                                   |
+| ---------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Routes           | `backend/src/routes/`                    | 경로와 미들웨어(검증, 권한, `asyncHandler`) 연결                                                                       |
+| Middleware       | `backend/src/middleware/`                | 세션 로딩(`loadSession`), CSRF 검사(`csrfGuard`), 인증·정지·역할 검사, 입력 검증(`validateBody`, `validatePagination`) |
+| Controllers      | `backend/src/controllers/`               | HTTP 입출력만 담당. 요청 값을 꺼내 서비스에 넘기고 응답을 보낸다                                                       |
+| Services         | `backend/src/services/`                  | 업무 규칙: 상태 검사, 404·409 판단, 작성자 확인(`ownership.ts`), 관리자 임기·지명·감사 로그                            |
+| Models           | `backend/src/models/`                    | Drizzle 쿼리와 데이터 접근. 응답 컬럼 목록(공개 응답에 이메일·비밀번호 해시 제외)                                      |
+| Schemas          | `backend/src/schemas/`                   | Zod 입력 스키마 (타입 → 길이 → 형식 순서)                                                                              |
+| Config·DB        | `backend/src/config/`, `backend/src/db/` | 환경 변수 검증, MySQL 연결, Drizzle 스키마                                                                             |
+| Client API       | `frontend/src/api.ts`                    | axios 인스턴스 하나. CSRF 헤더 부착, 401 처리                                                                          |
+| Client 서버 상태 | `frontend/src/queries/`                  | TanStack Query 훅 (게시글, 인증, 관리자)                                                                               |
+| Client 인증 상태 | `frontend/src/auth/`                     | 세션 상태, 관리자 접근 판정 (`adminAccess`)                                                                            |
 
 ## 4. 요청 처리 흐름
 

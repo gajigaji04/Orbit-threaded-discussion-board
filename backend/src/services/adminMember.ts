@@ -20,17 +20,20 @@ export type SuspendInput =
   | { reason: string; until: string; duration?: undefined };
 
 function assertNotSelf(actorId: number, targetId: number): void {
-  if (actorId === targetId) throw new AppError(403, "Administrators cannot change their own account here", "SELF_TARGET_FORBIDDEN");
+  if (actorId === targetId)
+    throw new AppError(403, "Administrators cannot change their own account here", "SELF_TARGET_FORBIDDEN");
 }
 
 export function listMembers(
   filter: AdminMember.MemberFilter,
   page: { limit: number; offset: number },
 ): Promise<{ items: Awaited<ReturnType<typeof AdminMember.findPage>>; total: number }> {
-  return Promise.all([AdminMember.findPage(filter, page), AdminMember.countMatching(filter)]).then(([items, total]) => ({
-    items,
-    total,
-  }));
+  return Promise.all([AdminMember.findPage(filter, page), AdminMember.countMatching(filter)]).then(
+    ([items, total]) => ({
+      items,
+      total,
+    }),
+  );
 }
 
 export async function getDetail(id: number) {
@@ -51,7 +54,8 @@ export async function suspend(actorId: number, targetId: number, input: SuspendI
     await User.lockUsersForUpdate(tx, [targetId], true);
     const state = await User.findTermState(tx, targetId);
     if (!state) throw new AppError(404, "User not found");
-    if (state.status === "WITHDRAWN") throw new AppError(409, "Withdrawn accounts cannot be suspended", "TARGET_NOT_ELIGIBLE");
+    if (state.status === "WITHDRAWN")
+      throw new AppError(409, "Withdrawn accounts cannot be suspended", "TARGET_NOT_ELIGIBLE");
     if (state.status === "SUSPENDED") throw new AppError(409, "User is already suspended", "ALREADY_SUSPENDED");
     if (state.role === "ADMIN") await assertNotLastActiveAdmin(tx, targetId);
 
@@ -63,7 +67,10 @@ export async function suspend(actorId: number, targetId: number, input: SuspendI
       }
     } else {
       // 종료일은 DB 시각 기준으로 미래여야 한다 (서버 시각대 차이를 피한다)
-      const [row] = (await tx.execute(sql`SELECT (${input.until} > NOW()) AS ok`)) as unknown as [{ ok: number }[], unknown];
+      const [row] = (await tx.execute(sql`SELECT (${input.until} > NOW()) AS ok`)) as unknown as [
+        { ok: number }[],
+        unknown,
+      ];
       if (!row[0] || Number(row[0].ok) !== 1) throw new AppError(400, "until must be in the future", "INVALID_UNTIL");
       until = sql`${input.until}`;
     }

@@ -63,4 +63,3 @@ export const updateCommentPasswordBody = z.object({
 
 // 삭제: 비회원 댓글이면 본문의 password가 필요하다
 export const deleteCommentBody = z.object({ password: passwordField.optional() });
-

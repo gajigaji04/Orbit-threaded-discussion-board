@@ -90,7 +90,10 @@ async function makeUser(name, role = "USER") {
   const created = await call("POST", "/users", { username, email, password: PASSWORD });
   if (created.status !== 201) throw new Error(`회원 생성 실패 ${created.status}`);
   if (role === "ADMIN") {
-    await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [created.body.id]);
+    await pool.query(
+      "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+      [created.body.id],
+    );
   }
   const session = await loginAs(email, PASSWORD);
   return { id: created.body.id, username, email, session };
@@ -114,7 +117,10 @@ async function makeComment(member, postId, content) {
 }
 
 async function countLogs(action, targetId) {
-  const row = await dbOne("SELECT COUNT(*) n FROM admin_action_logs WHERE action = ? AND target_id = ?", [action, targetId]);
+  const row = await dbOne("SELECT COUNT(*) n FROM admin_action_logs WHERE action = ? AND target_id = ?", [
+    action,
+    targetId,
+  ]);
   return Number(row.n);
 }
 
@@ -140,14 +146,18 @@ before(async () => {
 });
 
 after(async () => {
-  await pool.query("DELETE FROM admin_action_logs WHERE target_id IN (SELECT id FROM posts WHERE title LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM admin_action_logs WHERE target_id IN (SELECT id FROM posts WHERE title LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query(
     "DELETE FROM reports WHERE target_id IN (SELECT id FROM posts WHERE title LIKE ?) OR reporter_id IN (SELECT id FROM users WHERE username LIKE ?)",
     [`${PREFIX}%`, `${PREFIX}%`],
   );
   await pool.query("DELETE FROM comments WHERE content LIKE ?", [`${PREFIX}%`]);
   await pool.query("DELETE FROM posts WHERE title LIKE ?", [`${PREFIX}%`]);
-  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM users WHERE username LIKE ?", [`${PREFIX}%`]);
   if (server) server.kill();
   await pool.end();
@@ -187,13 +197,28 @@ test("본인 글은 신고할 수 없다 (403 SELF_REPORT)", async () => {
 });
 
 test("없는 대상과 삭제된 대상은 404", async () => {
-  const none = await call("POST", "/reports", { targetType: "POST", targetId: 999999999, reason: "SPAM" }, reporter.session);
+  const none = await call(
+    "POST",
+    "/reports",
+    { targetType: "POST", targetId: 999999999, reason: "SPAM" },
+    reporter.session,
+  );
   assert.equal(none.status, 404);
-  const noneComment = await call("POST", "/reports", { targetType: "COMMENT", targetId: 999999999, reason: "SPAM" }, reporter.session);
+  const noneComment = await call(
+    "POST",
+    "/reports",
+    { targetType: "COMMENT", targetId: 999999999, reason: "SPAM" },
+    reporter.session,
+  );
   assert.equal(noneComment.status, 404);
   const doomed = await makePost(author, "삭제될 글");
   await pool.query("UPDATE posts SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?", [doomed.id]);
-  const deleted = await call("POST", "/reports", { targetType: "POST", targetId: doomed.id, reason: "SPAM" }, reporter.session);
+  const deleted = await call(
+    "POST",
+    "/reports",
+    { targetType: "POST", targetId: doomed.id, reason: "SPAM" },
+    reporter.session,
+  );
   assert.equal(deleted.status, 404);
 });
 
@@ -207,16 +232,29 @@ test("정상 신고 (글)는 201과 OPEN 상태, 같은 회원의 중복은 409 
   assert.equal(r.body.resolvedAt, null);
   assert.equal("reporterId" in r.body, false, "신고자 id는 응답에 없어야 한다");
 
-  const dup = await call("POST", "/reports", { targetType: "POST", targetId: post.id, reason: "ABUSE" }, reporter.session);
+  const dup = await call(
+    "POST",
+    "/reports",
+    { targetType: "POST", targetId: post.id, reason: "ABUSE" },
+    reporter.session,
+  );
   assert.equal(dup.status, 409);
   assert.equal(dup.body.code, "DUPLICATE_REPORT");
 });
 
 test("댓글 신고와 OTHER 사유 (상세 사유 포함)는 정상 작동하고, 다른 회원은 같은 글을 따로 신고할 수 있다", async () => {
-  const c = await call("POST", "/reports", { targetType: "COMMENT", targetId: comment.id, reason: "OTHER", detail: "  사유  " }, other.session);
+  const c = await call(
+    "POST",
+    "/reports",
+    { targetType: "COMMENT", targetId: comment.id, reason: "OTHER", detail: "  사유  " },
+    other.session,
+  );
   assert.equal(c.status, 201);
   assert.equal(c.body.reason, "OTHER");
-  const row = await dbOne("SELECT detail FROM reports WHERE target_type = 'COMMENT' AND target_id = ? AND reporter_id = ?", [comment.id, other.id]);
+  const row = await dbOne(
+    "SELECT detail FROM reports WHERE target_type = 'COMMENT' AND target_id = ? AND reporter_id = ?",
+    [comment.id, other.id],
+  );
   assert.equal(row.detail, "사유");
 
   const p = await call("POST", "/reports", { targetType: "POST", targetId: post.id, reason: "ILLEGAL" }, other.session);
@@ -254,14 +292,24 @@ test("처리에는 사유가 필요하고, action은 두 가지만 받는다", a
   const target = list.body.items.find((x) => x.targetId === post.id && x.reason === "ILLEGAL");
   const noReason = await call("POST", `/admin/reports/${target.id}/resolve`, { action: "DISMISS" }, boss.session);
   assert.equal(noReason.status, 400);
-  const badAction = await call("POST", `/admin/reports/${target.id}/resolve`, { action: "HIDE", reason: "x" }, boss.session);
+  const badAction = await call(
+    "POST",
+    `/admin/reports/${target.id}/resolve`,
+    { action: "HIDE", reason: "x" },
+    boss.session,
+  );
   assert.equal(badAction.status, 400);
 });
 
 test("DISMISS: 신고는 DISMISSED, 대상은 그대로, 감사 로그 한 건 (관리자 id 기록)", async () => {
   const list = await call("GET", "/admin/reports?status=OPEN&limit=100", undefined, boss.session);
   const target = list.body.items.find((x) => x.targetId === post.id && x.reason === "ILLEGAL");
-  const r = await call("POST", `/admin/reports/${target.id}/resolve`, { action: "DISMISS", reason: "신고 내용 없음" }, boss.session);
+  const r = await call(
+    "POST",
+    `/admin/reports/${target.id}/resolve`,
+    { action: "DISMISS", reason: "신고 내용 없음" },
+    boss.session,
+  );
   assert.equal(r.status, 200);
   assert.equal(r.body.status, "DISMISSED");
   assert.equal(r.body.resolvedBy, boss.id);
@@ -271,11 +319,19 @@ test("DISMISS: 신고는 DISMISSED, 대상은 그대로, 감사 로그 한 건 (
   const postRow = await dbOne("SELECT deleted_at FROM posts WHERE id = ?", [post.id]);
   assert.equal(postRow.deleted_at, null);
   assert.equal(await countLogs("REPORT_DISMISS", post.id), 1);
-  const log = await dbOne("SELECT actor_type, admin_user_id FROM admin_action_logs WHERE action = 'REPORT_DISMISS' AND target_id = ? ORDER BY id DESC LIMIT 1", [post.id]);
+  const log = await dbOne(
+    "SELECT actor_type, admin_user_id FROM admin_action_logs WHERE action = 'REPORT_DISMISS' AND target_id = ? ORDER BY id DESC LIMIT 1",
+    [post.id],
+  );
   assert.equal(log.actor_type, "USER");
   assert.equal(log.admin_user_id, boss.id);
 
-  const again = await call("POST", `/admin/reports/${target.id}/resolve`, { action: "DELETE_CONTENT", reason: "다시" }, boss.session);
+  const again = await call(
+    "POST",
+    `/admin/reports/${target.id}/resolve`,
+    { action: "DELETE_CONTENT", reason: "다시" },
+    boss.session,
+  );
   assert.equal(again.status, 409);
   assert.equal(again.body.code, "ALREADY_RESOLVED");
 });
@@ -283,7 +339,12 @@ test("DISMISS: 신고는 DISMISSED, 대상은 그대로, 감사 로그 한 건 (
 test("DELETE_CONTENT (글): 글을 소프트 삭제하고 신고를 RESOLVED로, 로그 한 건", async () => {
   const list = await call("GET", "/admin/reports?status=OPEN&limit=100", undefined, boss.session);
   const target = list.body.items.find((x) => x.targetId === post.id && x.reason === "SPAM");
-  const r = await call("POST", `/admin/reports/${target.id}/resolve`, { action: "DELETE_CONTENT", reason: "광고성 글" }, boss.session);
+  const r = await call(
+    "POST",
+    `/admin/reports/${target.id}/resolve`,
+    { action: "DELETE_CONTENT", reason: "광고성 글" },
+    boss.session,
+  );
   assert.equal(r.status, 200);
   assert.equal(r.body.status, "RESOLVED");
   const postRow = await dbOne("SELECT deleted_at FROM posts WHERE id = ?", [post.id]);
@@ -294,7 +355,12 @@ test("DELETE_CONTENT (글): 글을 소프트 삭제하고 신고를 RESOLVED로,
 test("DELETE_CONTENT (댓글): 댓글을 소프트 삭제하고 로그를 남긴다. 이미 삭제된 대상은 409 ALREADY_DELETED", async () => {
   const list = await call("GET", "/admin/reports?status=OPEN&limit=100", undefined, boss.session);
   const target = list.body.items.find((x) => x.targetType === "COMMENT" && x.targetId === comment.id);
-  const r = await call("POST", `/admin/reports/${target.id}/resolve`, { action: "DELETE_CONTENT", reason: "비방 댓글" }, boss.session);
+  const r = await call(
+    "POST",
+    `/admin/reports/${target.id}/resolve`,
+    { action: "DELETE_CONTENT", reason: "비방 댓글" },
+    boss.session,
+  );
   assert.equal(r.status, 200);
   const row = await dbOne("SELECT deleted_at FROM comments WHERE id = ?", [comment.id]);
   assert.notEqual(row.deleted_at, null);
@@ -302,7 +368,12 @@ test("DELETE_CONTENT (댓글): 댓글을 소프트 삭제하고 로그를 남긴
 
   // 같은 댓글에 새 신고가 들어온 경우를 가정: 이미 삭제된 대상은 DELETE_CONTENT가 막힌다
   const other2 = await makeUser("other2");
-  const fresh = await call("POST", "/reports", { targetType: "COMMENT", targetId: comment.id, reason: "SPAM" }, other2.session);
+  const fresh = await call(
+    "POST",
+    "/reports",
+    { targetType: "COMMENT", targetId: comment.id, reason: "SPAM" },
+    other2.session,
+  );
   assert.equal(fresh.status, 404, "이미 소프트 삭제된 댓글은 새 신고 대상이 아니다");
 });
 
@@ -313,7 +384,10 @@ test("없는 신고 처리는 404", async () => {
 
 test("정지된 회원은 신고할 수 없다 (403)", async () => {
   const sus = await makeUser("suspended");
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?", [sus.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?",
+    [sus.id],
+  );
   const r = await call("POST", "/reports", { targetType: "POST", targetId: post.id, reason: "SPAM" }, sus.session);
   assert.equal(r.status, 403);
 });

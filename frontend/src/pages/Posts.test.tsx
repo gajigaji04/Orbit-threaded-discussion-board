@@ -40,7 +40,9 @@ test("인기순 탭은 sort=popular로 받고, 행 번호를 순위로 매긴다
 
   fireEvent.click(within(main).getByRole("link", { name: "인기순" }));
 
-  await waitFor(() => expect(mocked.getPostsPage).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "popular", page: 1 })));
+  await waitFor(() =>
+    expect(mocked.getPostsPage).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "popular", page: 1 })),
+  );
   const rows = await within(main).findAllByRole("row");
   // 첫 행은 머리글이므로 건너뛴다
   expect(rows[1].querySelector("td")).toHaveTextContent("1");

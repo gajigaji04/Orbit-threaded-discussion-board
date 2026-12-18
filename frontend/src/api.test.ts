@@ -46,7 +46,14 @@ test("관리자 API의 401은 인증 해제 알림을 보내고, 로그인 확�
 
   stubAdapter((config) => {
     const err = new Error("Request failed") as Error & { response?: unknown; config?: unknown };
-    err.response = { status: 401, data: { error: "Authentication required" }, headers: {}, config, statusText: "", request: {} };
+    err.response = {
+      status: 401,
+      data: { error: "Authentication required" },
+      headers: {},
+      config,
+      statusText: "",
+      request: {},
+    };
     err.config = config;
     return err;
   });

@@ -20,9 +20,7 @@ test("totalPages는 최소 1을 돌려준다", () => {
 
 test("getErrorMessage는 code가 알려진 값일 때만 한국어 문구를 고른다", () => {
   const fallback = "기본 문구";
-  expect(getErrorMessage({ response: { data: { code: "POST_DELETED" } } }, fallback)).toBe(
-    "삭제된 게시글입니다.",
-  );
+  expect(getErrorMessage({ response: { data: { code: "POST_DELETED" } } }, fallback)).toBe("삭제된 게시글입니다.");
   expect(getErrorMessage({ response: { data: { error: "Post is deleted" } } }, fallback)).toBe(fallback);
   expect(getErrorMessage(new Error("network"), fallback)).toBe(fallback);
 });

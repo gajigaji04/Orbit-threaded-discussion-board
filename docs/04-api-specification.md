@@ -15,12 +15,12 @@
 
 ### 접근 규칙 요약
 
-| 구분 | 접근 조건 |
-| --- | --- |
-| 공개 조회 | 로그인 없이 가능 (게시글·댓글 목록과 상세, 회원 공개 프로필, 회원 가입, 로그인) |
-| 작성·수정·삭제 (게시글, 댓글, 회원 정보) | 로그인 + 정지되지 않음 (`requireAuth` + `requireActive`). 게시글·댓글 수정·삭제는 작성자 본인 |
-| 지명 응답 (`/admin-nominations/:id/accept·reject`) | 로그인만 필요. 지명 대상 본인만 가능 (정지 여부는 서비스가 판정) |
-| `/api/admin/*` | 로그인 + 정지되지 않음 + 역할 `ADMIN` + 임기 유효 |
+| 구분                                               | 접근 조건                                                                                     |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 공개 조회                                          | 로그인 없이 가능 (게시글·댓글 목록과 상세, 회원 공개 프로필, 회원 가입, 로그인)               |
+| 작성·수정·삭제 (게시글, 댓글, 회원 정보)           | 로그인 + 정지되지 않음 (`requireAuth` + `requireActive`). 게시글·댓글 수정·삭제는 작성자 본인 |
+| 지명 응답 (`/admin-nominations/:id/accept·reject`) | 로그인만 필요. 지명 대상 본인만 가능 (정지 여부는 서비스가 판정)                              |
+| `/api/admin/*`                                     | 로그인 + 정지되지 않음 + 역할 `ADMIN` + 임기 유효                                             |
 
 - 정지 계정은 로그인이 막히고, 쓰기 요청은 403 `ACCOUNT_SUSPENDED`로 막힌다. 기존 글과 댓글은 공개 상태를 유지한다.
 - 탈퇴 계정은 403 `ACCOUNT_WITHDRAWN`. 현재 본인 탈퇴는 물리 삭제이므로 이 상태가 되는 경로는 아직 없다.
@@ -29,13 +29,13 @@
 
 검사 순서는 타입 → 길이 → 형식입니다. 실패 시 400 `{ "error": "메시지" }`를 반환합니다. 문자열 자동 변환은 하지 않습니다.
 
-| 필드 | 규칙 | 실패 시 메시지 |
-| --- | --- | --- |
-| `title` | 문자열, 200자 이하, 공백만 불가 (게시글) | `title must be a string` / `title must be 200 characters or fewer` / `title must not be blank` (코드 `TITLE_BLANK`) |
-| `content` (게시글) | 공백만 불가. 앞뒤 공백을 제거한 결과가 빈 문자열이면 400. 저장 값은 변형하지 않음 | `content must not be blank` (코드 `CONTENT_BLANK`) |
-| `content` (게시글, 댓글) | 문자열만 허용 (숫자, boolean, 배열, null, 객체 불가) | `content must be a string` |
-| `username` | 50자 이하 | `username must be 50 characters or fewer` |
-| `email` | 100자 이하, 형식 검사 | `email must be 100 characters or fewer` / `invalid email` |
+| 필드                     | 규칙                                                                              | 실패 시 메시지                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `title`                  | 문자열, 200자 이하, 공백만 불가 (게시글)                                          | `title must be a string` / `title must be 200 characters or fewer` / `title must not be blank` (코드 `TITLE_BLANK`) |
+| `content` (게시글)       | 공백만 불가. 앞뒤 공백을 제거한 결과가 빈 문자열이면 400. 저장 값은 변형하지 않음 | `content must not be blank` (코드 `CONTENT_BLANK`)                                                                  |
+| `content` (게시글, 댓글) | 문자열만 허용 (숫자, boolean, 배열, null, 객체 불가)                              | `content must be a string`                                                                                          |
+| `username`               | 50자 이하                                                                         | `username must be 50 characters or fewer`                                                                           |
+| `email`                  | 100자 이하, 형식 검사                                                             | `email must be 100 characters or fewer` / `invalid email`                                                           |
 
 > 정상 요청의 응답 형식은 바뀌지 않는다. 위 규칙은 잘못된 입력에 대한 400 응답만 바꾼다.
 > 누락 메시지는 기존과 같다 (`title and content are required`, `username, email and password are required`, `postId and content are required`, `content is required`).
@@ -48,68 +48,68 @@
 
 ### 오류 코드
 
-| code | HTTP | 발생 조건 |
-| --- | --- | --- |
-| `INVALID_ID` | 400 | 경로의 글·댓글·회원 번호(`postId`, `commentId`, `userId`)가 양의 정수가 아님 또는 INT 범위 초과 (2026-12-18 승인. 기존 404 계약을 바꿨다) |
-| `AUTH_REQUIRED` | 401 | 로그인이 필요한 요청인데 세션이 없거나 만료됨 |
-| `INVALID_CREDENTIALS` | 401 | 로그인 이메일 또는 비밀번호가 틀림 |
-| `CSRF_INVALID` | 403 | `X-CSRF-Token`이 없거나 세션과 맞지 않음 |
-| `ACCOUNT_SUSPENDED` | 403 | 정지 계정의 쓰기 요청 (추가 필드: 정지 사유와 기간) |
-| `ACCOUNT_WITHDRAWN` | 403 | 탈퇴 계정 |
-| `FORBIDDEN_ROLE` | 403 | 역할이 부족함 (관리자 API에 USER가 접근) |
-| `NOT_AUTHOR` | 403 | 작성자가 아닌 사람이 게시글·댓글을 수정·삭제함. 작성자가 없는 글은 관리자만 가능 |
-| `NOT_SELF` | 403 | 다른 회원의 정보를 수정·탈퇴하려 함 |
-| `SELF_TARGET_FORBIDDEN` | 403 | 관리자가 본인을 정지·강등·지명 대상으로 지정함 |
-| `SELF_APPROVAL_FORBIDDEN` | 403 | 관리자가 본인의 갱신 요청을 승인하려 함 |
-| `NOT_NOMINATED` | 403 | 지명 대상이 아닌 사람이 지명에 응답함 |
-| `NOT_REQUESTER` | 403 | 요청자가 아닌 사람이 요청을 취소함 |
-| `TITLE_BLANK` | 400 | 게시글 제목이 공백만 있음 |
-| `CONTENT_BLANK` | 400 | 게시글 내용이 공백만 있음 |
-| `INVALID_PAGE` | 400 | `page`가 1 이상의 정수가 아님 |
-| `INVALID_LIMIT` | 400 | `limit`이 1~100 범위의 정수가 아님 |
-| `LOGIN_RATE_LIMITED` | 429 | 로그인 시도 횟수 초과 (`retryAfterSec`, `Retry-After` 헤더) |
-| `POST_DELETED` | 409 | 삭제된 게시글을 수정하거나, 삭제된 게시글에 댓글을 달 때 |
-| `COMMENT_DELETED` | 409 | 삭제된 댓글을 수정할 때 |
-| `ALREADY_DELETED` | 409 | 이미 삭제된 게시글·댓글을 관리자 화면에서 다시 삭제할 때 |
-| `ALREADY_SUSPENDED` | 409 | 이미 정지된 회원을 다시 정지할 때 |
-| `NOT_SUSPENDED` | 409 | 정지되지 않은 회원을 해제하려 할 때 |
-| `INVALID_UNTIL` | 400 | 정지 종료 시각(`until`)이 DB 시각 기준으로 과거임 (형식 오류는 코드 없이 400) |
-| `TARGET_NOT_ELIGIBLE` | 409 | 대상 회원이 지명·정지 등의 조건을 만족하지 않음 (탈퇴 계정 정지 포함) |
-| `TARGET_NOT_ADMIN` | 409 | 활성 관리자가 아닌 대상에게 강등·갱신을 요청함 |
-| `LAST_ADMIN` | 409 | 활성 관리자가 0명이 되는 요청 |
-| `REQUEST_ALREADY_PENDING` | 409 | 같은 대상의 대기 중인 지명·갱신 요청이 이미 있음 |
-| `REQUEST_ALREADY_PROCESSED` | 409 | 이미 처리된 요청에 다시 응답함 |
-| `REQUEST_EXPIRED` | 409 | 기한(지명 수락 14일 등)이 지난 요청 |
-| `RENEWAL_WINDOW_CLOSED` | 409 | 임기 만료 30일 전부터만 갱신 요청 가능 |
-| `NOMINATOR_NOT_ELIGIBLE` | 409 | 지명자가 수락 시점에 관리자 자격을 잃음. 요청은 `CANCELLED`로 무효 처리 |
-| `CLI_NOT_ALLOWED` | 409 | 운영자 CLI 조건 위반 (활성 관리자가 있음, 정지 상태와 `--unsuspend` 불일치 등). CLI 전용 |
-| `ER_DUP_ENTRY` → `Duplicate entry` | 409 | 아이디 또는 이메일 중복 (코드 없음) |
+| code                               | HTTP | 발생 조건                                                                                                                                 |
+| ---------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `INVALID_ID`                       | 400  | 경로의 글·댓글·회원 번호(`postId`, `commentId`, `userId`)가 양의 정수가 아님 또는 INT 범위 초과 (2026-12-18 승인. 기존 404 계약을 바꿨다) |
+| `AUTH_REQUIRED`                    | 401  | 로그인이 필요한 요청인데 세션이 없거나 만료됨                                                                                             |
+| `INVALID_CREDENTIALS`              | 401  | 로그인 이메일 또는 비밀번호가 틀림                                                                                                        |
+| `CSRF_INVALID`                     | 403  | `X-CSRF-Token`이 없거나 세션과 맞지 않음                                                                                                  |
+| `ACCOUNT_SUSPENDED`                | 403  | 정지 계정의 쓰기 요청 (추가 필드: 정지 사유와 기간)                                                                                       |
+| `ACCOUNT_WITHDRAWN`                | 403  | 탈퇴 계정                                                                                                                                 |
+| `FORBIDDEN_ROLE`                   | 403  | 역할이 부족함 (관리자 API에 USER가 접근)                                                                                                  |
+| `NOT_AUTHOR`                       | 403  | 작성자가 아닌 사람이 게시글·댓글을 수정·삭제함. 작성자가 없는 글은 관리자만 가능                                                          |
+| `NOT_SELF`                         | 403  | 다른 회원의 정보를 수정·탈퇴하려 함                                                                                                       |
+| `SELF_TARGET_FORBIDDEN`            | 403  | 관리자가 본인을 정지·강등·지명 대상으로 지정함                                                                                            |
+| `SELF_APPROVAL_FORBIDDEN`          | 403  | 관리자가 본인의 갱신 요청을 승인하려 함                                                                                                   |
+| `NOT_NOMINATED`                    | 403  | 지명 대상이 아닌 사람이 지명에 응답함                                                                                                     |
+| `NOT_REQUESTER`                    | 403  | 요청자가 아닌 사람이 요청을 취소함                                                                                                        |
+| `TITLE_BLANK`                      | 400  | 게시글 제목이 공백만 있음                                                                                                                 |
+| `CONTENT_BLANK`                    | 400  | 게시글 내용이 공백만 있음                                                                                                                 |
+| `INVALID_PAGE`                     | 400  | `page`가 1 이상의 정수가 아님                                                                                                             |
+| `INVALID_LIMIT`                    | 400  | `limit`이 1~100 범위의 정수가 아님                                                                                                        |
+| `LOGIN_RATE_LIMITED`               | 429  | 로그인 시도 횟수 초과 (`retryAfterSec`, `Retry-After` 헤더)                                                                               |
+| `POST_DELETED`                     | 409  | 삭제된 게시글을 수정하거나, 삭제된 게시글에 댓글을 달 때                                                                                  |
+| `COMMENT_DELETED`                  | 409  | 삭제된 댓글을 수정할 때                                                                                                                   |
+| `ALREADY_DELETED`                  | 409  | 이미 삭제된 게시글·댓글을 관리자 화면에서 다시 삭제할 때                                                                                  |
+| `ALREADY_SUSPENDED`                | 409  | 이미 정지된 회원을 다시 정지할 때                                                                                                         |
+| `NOT_SUSPENDED`                    | 409  | 정지되지 않은 회원을 해제하려 할 때                                                                                                       |
+| `INVALID_UNTIL`                    | 400  | 정지 종료 시각(`until`)이 DB 시각 기준으로 과거임 (형식 오류는 코드 없이 400)                                                             |
+| `TARGET_NOT_ELIGIBLE`              | 409  | 대상 회원이 지명·정지 등의 조건을 만족하지 않음 (탈퇴 계정 정지 포함)                                                                     |
+| `TARGET_NOT_ADMIN`                 | 409  | 활성 관리자가 아닌 대상에게 강등·갱신을 요청함                                                                                            |
+| `LAST_ADMIN`                       | 409  | 활성 관리자가 0명이 되는 요청                                                                                                             |
+| `REQUEST_ALREADY_PENDING`          | 409  | 같은 대상의 대기 중인 지명·갱신 요청이 이미 있음                                                                                          |
+| `REQUEST_ALREADY_PROCESSED`        | 409  | 이미 처리된 요청에 다시 응답함                                                                                                            |
+| `REQUEST_EXPIRED`                  | 409  | 기한(지명 수락 14일 등)이 지난 요청                                                                                                       |
+| `RENEWAL_WINDOW_CLOSED`            | 409  | 임기 만료 30일 전부터만 갱신 요청 가능                                                                                                    |
+| `NOMINATOR_NOT_ELIGIBLE`           | 409  | 지명자가 수락 시점에 관리자 자격을 잃음. 요청은 `CANCELLED`로 무효 처리                                                                   |
+| `CLI_NOT_ALLOWED`                  | 409  | 운영자 CLI 조건 위반 (활성 관리자가 있음, 정지 상태와 `--unsuspend` 불일치 등). CLI 전용                                                  |
+| `ER_DUP_ENTRY` → `Duplicate entry` | 409  | 아이디 또는 이메일 중복 (코드 없음)                                                                                                       |
 
 ### 4C 오류 코드 (구현 기본값, 코드명 확정 전)
 
 아래 항목은 구현 전 설계다. 코드명은 제안이며 확정되지 않았다. 구현 시 표 "오류 코드"에 옮긴다.
 
-| 예정 상황 | HTTP (제안) | 비고 |
-| --- | --- | --- |
-| 탈퇴한 이메일 또는 아이디로 가입·이메일 변경 | 409 (미정) | 존재 노출 여부는 미결 (docs/10 3-9절 미결 7) |
-| 정지 중인 계정의 탈퇴 요청 | 403 `ACCOUNT_SUSPENDED` 재사용 (제안) | 기존 코드 재사용 |
-| 키 무효 또는 누락 상태의 가입·이메일 변경 | 503 (미정) | fail-closed. 시작 시 검증이 우선 |
-| 깊이 2 대댓글에 답글 | 400 | `REPLY_DEPTH_EXCEEDED` (구현) |
-| 삭제된 부모에 대댓글 | 409 | `PARENT_DELETED` (구현) |
+| 예정 상황                                    | HTTP (제안)                           | 비고                                         |
+| -------------------------------------------- | ------------------------------------- | -------------------------------------------- |
+| 탈퇴한 이메일 또는 아이디로 가입·이메일 변경 | 409 (미정)                            | 존재 노출 여부는 미결 (docs/10 3-9절 미결 7) |
+| 정지 중인 계정의 탈퇴 요청                   | 403 `ACCOUNT_SUSPENDED` 재사용 (제안) | 기존 코드 재사용                             |
+| 키 무효 또는 누락 상태의 가입·이메일 변경    | 503 (미정)                            | fail-closed. 시작 시 검증이 우선             |
+| 깊이 2 대댓글에 답글                         | 400                                   | `REPLY_DEPTH_EXCEEDED` (구현)                |
+| 삭제된 부모에 대댓글                         | 409                                   | `PARENT_DELETED` (구현)                      |
 
 ## 공통 응답
 
-| 상태 코드 | 의미 | 본문 예시 |
-| --- | --- | --- |
-| 200 | 조회·수정·삭제 성공 | 리소스 또는 `{ "message": "..." }` |
-| 201 | 생성 성공 | 생성된 리소스 |
-| 400 | 필수값 누락, 잘못된 JSON, 입력 검증 실패, 페이지 파라미터 오류 | `{ "error": "title and content are required" }` |
-| 401 | 로그인 필요 또는 로그인 실패 | `{ "error": "Authentication required", "code": "AUTH_REQUIRED" }` |
-| 403 | 권한 없음, 정지·탈퇴, CSRF 실패 | `{ "error": "Insufficient role", "code": "FORBIDDEN_ROLE" }` |
-| 404 | 리소스 없음 또는 잘못된 경로 | `{ "error": "Post not found" }` |
-| 409 | 중복, 상태 충돌 (삭제된 대상, 마지막 관리자 등) | `{ "error": "Post is deleted", "code": "POST_DELETED" }` |
-| 429 | 로그인 시도 제한 | `{ "error": "Too many login attempts", "code": "LOGIN_RATE_LIMITED", "retryAfterSec": 60 }` |
-| 500 | 서버 내부 오류 | `{ "error": "Internal Server Error" }` |
+| 상태 코드 | 의미                                                           | 본문 예시                                                                                   |
+| --------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 200       | 조회·수정·삭제 성공                                            | 리소스 또는 `{ "message": "..." }`                                                          |
+| 201       | 생성 성공                                                      | 생성된 리소스                                                                               |
+| 400       | 필수값 누락, 잘못된 JSON, 입력 검증 실패, 페이지 파라미터 오류 | `{ "error": "title and content are required" }`                                             |
+| 401       | 로그인 필요 또는 로그인 실패                                   | `{ "error": "Authentication required", "code": "AUTH_REQUIRED" }`                           |
+| 403       | 권한 없음, 정지·탈퇴, CSRF 실패                                | `{ "error": "Insufficient role", "code": "FORBIDDEN_ROLE" }`                                |
+| 404       | 리소스 없음 또는 잘못된 경로                                   | `{ "error": "Post not found" }`                                                             |
+| 409       | 중복, 상태 충돌 (삭제된 대상, 마지막 관리자 등)                | `{ "error": "Post is deleted", "code": "POST_DELETED" }`                                    |
+| 429       | 로그인 시도 제한                                               | `{ "error": "Too many login attempts", "code": "LOGIN_RATE_LIMITED", "retryAfterSec": 60 }` |
+| 500       | 서버 내부 오류                                                 | `{ "error": "Internal Server Error" }`                                                      |
 
 ## 데이터 모델 (응답)
 
@@ -139,7 +139,6 @@
 
 ## 상태 확인 (Health)
 
-
 ### GET /health — 프로세스 생존 (인증 없음)
 
 DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로드밸런서·프로세스 감시용.
@@ -166,17 +165,18 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 ### POST /api/auth/login — 로그인
 
 요청:
+
 ```json
 { "email": "gaji@example.com", "password": "plain-text" }
 ```
 
-| 결과 | 조건 |
-| --- | --- |
-| 200 | `{ "user": { id, username, email, role, status }, "csrfToken": "...", "adminTerm": { ... } }`. `orbit_sid` 쿠키를 발급 |
-| 400 | `email`, `password` 누락 또는 형식 오류 |
-| 401 | `INVALID_CREDENTIALS` |
-| 403 | 정지 계정 (`ACCOUNT_SUSPENDED`), 탈퇴 계정 (`ACCOUNT_WITHDRAWN`) |
-| 429 | `LOGIN_RATE_LIMITED` |
+| 결과 | 조건                                                                                                                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------- |
+| 200  | `{ "user": { id, username, email, role, status }, "csrfToken": "...", "adminTerm": { ... } }`. `orbit_sid` 쿠키를 발급 |
+| 400  | `email`, `password` 누락 또는 형식 오류                                                                                |
+| 401  | `INVALID_CREDENTIALS`                                                                                                  |
+| 403  | 정지 계정 (`ACCOUNT_SUSPENDED`), 탈퇴 계정 (`ACCOUNT_WITHDRAWN`)                                                       |
+| 429  | `LOGIN_RATE_LIMITED`                                                                                                   |
 
 ### POST /api/auth/logout — 로그아웃
 
@@ -204,22 +204,24 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 [구현 2026-12-05] 로그인하지 않은 요청은 비회원 글로 저장한다 (docs/10 3-10절). 로그인 상태면 회원 글이며 `password`는 무시한다.
 
 회원 요청:
+
 ```json
 { "title": "첫 글", "content": "내용입니다." }
 ```
 
 비회원 요청 (`password` 필수, `nickname` 선택):
+
 ```json
 { "title": "첫 글", "content": "내용입니다.", "password": "abcd1234", "nickname": "익명이" }
 ```
 
-| 결과 | 조건 |
-| --- | --- |
-| 201 | 생성된 Post 반환 (회원 글은 `user_id`가 로그인 사용자, 비회원 글은 `authorStatus: "GUEST"`) |
-| 400 | `title` 또는 `content` 누락, 타입·길이 오류, 공백만 있음. 비회원: `password` 누락·빈 값 `PASSWORD_REQUIRED`, 타입·길이 오류 `PASSWORD_INVALID` (4자 이상, UTF-8 72바이트 이하), `nickname` 타입 오류 `NICKNAME_INVALID`, 50자 초과 `NICKNAME_TOO_LONG` |
-| 401 | 로그인 필요 (`AUTH_REQUIRED`). 비회원 작성에는 해당하지 않는다 |
-| 403 | 정지 계정 (`ACCOUNT_SUSPENDED`), CSRF 실패 (`CSRF_INVALID`) |
-| 429 | 비회원 도배 방지 (IP 기준 1분 3회, `GUEST_WRITE_RATE_LIMITED`). `Retry-After` 헤더를 준다. 한도는 `GUEST_WRITE_LIMIT_MAX`로 바꿀 수 있다 (기본 3, 제안값) |
+| 결과 | 조건                                                                                                                                                                                                                                                   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 201  | 생성된 Post 반환 (회원 글은 `user_id`가 로그인 사용자, 비회원 글은 `authorStatus: "GUEST"`)                                                                                                                                                            |
+| 400  | `title` 또는 `content` 누락, 타입·길이 오류, 공백만 있음. 비회원: `password` 누락·빈 값 `PASSWORD_REQUIRED`, 타입·길이 오류 `PASSWORD_INVALID` (4자 이상, UTF-8 72바이트 이하), `nickname` 타입 오류 `NICKNAME_INVALID`, 50자 초과 `NICKNAME_TOO_LONG` |
+| 401  | 로그인 필요 (`AUTH_REQUIRED`). 비회원 작성에는 해당하지 않는다                                                                                                                                                                                         |
+| 403  | 정지 계정 (`ACCOUNT_SUSPENDED`), CSRF 실패 (`CSRF_INVALID`)                                                                                                                                                                                            |
+| 429  | 비회원 도배 방지 (IP 기준 1분 3회, `GUEST_WRITE_RATE_LIMITED`). `Retry-After` 헤더를 준다. 한도는 `GUEST_WRITE_LIMIT_MAX`로 바꿀 수 있다 (기본 3, 제안값)                                                                                              |
 
 비회원 글 응답: `author: null`, `authorStatus: "GUEST"`, `guestNickname` (닉네임, 비우면 `ㅇㅇ`). (2026-12-18 개정: 공개 응답에는 `guestIpMasked`를 넣지 않는다. 관리자 응답에만 있다). 비밀번호·비밀번호 해시·원본 IP 값과 부분 IP는 응답에 없다. 작성자 표시는 닉네임만 쓴다.
 
@@ -227,26 +229,27 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 ### GET /api/posts/:postId — 게시글 상세 (공개)
 
-| 결과 | 조건 |
-| --- | --- |
-| 200 | Post 반환. 삭제된 글이면 `isDeleted: true`, `title`·`content`는 `null` |
-| 404 | `Post not found` |
+| 결과 | 조건                                                                   |
+| ---- | ---------------------------------------------------------------------- |
+| 200  | Post 반환. 삭제된 글이면 `isDeleted: true`, `title`·`content`는 `null` |
+| 404  | `Post not found`                                                       |
 
 ### PUT /api/posts/:postId — 게시글 수정 (작성자 본인)
 
 요청 (둘 중 일부만 보내도 됨. 보내지 않은 필드는 기존 값 유지):
+
 ```json
 { "title": "수정된 제목", "content": "수정된 내용" }
 ```
 
-| 결과 | 조건 |
-| --- | --- |
-| 200 | 수정된 Post 반환 |
-| 400 | 제목 또는 내용이 공백만 있음 (`TITLE_BLANK`, `CONTENT_BLANK`), 타입 또는 길이 오류. 비회원 글에 `password` 누락·빈 값이면 `PASSWORD_REQUIRED` |
-| 401 | 로그인 필요 (회원 글만. 비회원 글은 `password`로 판정한다) |
-| 403 | 작성자가 아님 (`NOT_AUTHOR`), 정지 계정, 비회원 글의 `password` 불일치 (`INVALID_PASSWORD`) |
-| 404 | `Post not found` |
-| 409 | 삭제된 게시글 (`POST_DELETED`) |
+| 결과 | 조건                                                                                                                                          |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200  | 수정된 Post 반환                                                                                                                              |
+| 400  | 제목 또는 내용이 공백만 있음 (`TITLE_BLANK`, `CONTENT_BLANK`), 타입 또는 길이 오류. 비회원 글에 `password` 누락·빈 값이면 `PASSWORD_REQUIRED` |
+| 401  | 로그인 필요 (회원 글만. 비회원 글은 `password`로 판정한다)                                                                                    |
+| 403  | 작성자가 아님 (`NOT_AUTHOR`), 정지 계정, 비회원 글의 `password` 불일치 (`INVALID_PASSWORD`)                                                   |
+| 404  | `Post not found`                                                                                                                              |
+| 409  | 삭제된 게시글 (`POST_DELETED`)                                                                                                                |
 
 > 비회원 글(`authorStatus: "GUEST"`)은 요청 본문의 `password`로만 판정한다. 로그인 여부와 관계없다.
 > 작성자 정보가 없는 기존 글(`user_id` NULL이고 비밀번호 해시도 없음)은 작성자 본인이 없으므로 관리자만 바꿀 수 있다 (관리자 화면의 삭제는 아래 "관리자" 참고).
@@ -257,13 +260,13 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 - 글을 지우지 않고 삭제 상태로 표시한다. 소속 댓글은 보존된다.
 - 비회원 글은 요청 본문에 `{ "password": "..." }`를 준다. 삭제되면 비밀번호 해시와 IP 해시를 지운다 (닉네임은 남긴다).
 
-| 결과 | 응답 |
-| --- | --- |
-| 200 | `{ "message": "Post deleted successfully" }` |
-| 400 | 비회원 글인데 `password` 누락·빈 값 (`PASSWORD_REQUIRED`) |
+| 결과      | 응답                                                                                                                  |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| 200       | `{ "message": "Post deleted successfully" }`                                                                          |
+| 400       | 비회원 글인데 `password` 누락·빈 값 (`PASSWORD_REQUIRED`)                                                             |
 | 401 / 403 | 로그인 필요 (회원 글) / 작성자가 아님 (`NOT_AUTHOR`) / 정지 계정 / 비회원 글의 `password` 불일치 (`INVALID_PASSWORD`) |
-| 404 | `{ "error": "Post not found" }` |
-| 404 | `{ "error": "Post already deleted", "code": "POST_DELETED" }` (이미 삭제됨) |
+| 404       | `{ "error": "Post not found" }`                                                                                       |
+| 404       | `{ "error": "Post already deleted", "code": "POST_DELETED" }` (이미 삭제됨)                                           |
 
 ---
 
@@ -274,24 +277,26 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 로그인한 요청은 회원 댓글로 저장한다. 로그인하지 않은 요청은 비회원 댓글이며 `nickname`과 `password`가 필요하다 (docs/10 3-11절, 2026-12-05).
 
 요청 (회원):
+
 ```json
 { "postId": 1, "content": "댓글 내용", "parentId": null }
 ```
 
 요청 (비회원):
+
 ```json
 { "postId": 1, "content": "댓글 내용", "nickname": "손님", "password": "1234", "parentId": null }
 ```
 
-| 결과 | 조건 |
-| --- | --- |
-| 201 | 생성된 Comment 반환 (비밀번호, IP 값은 응답에 없음. 2026-12-18 개정) |
-| 400 | `postId` 또는 `content` 누락, `content`가 문자열이 아님. 비회원: 비밀번호 누락 (`PASSWORD_REQUIRED`), 4자 미만 또는 72바이트 초과 (`PASSWORD_INVALID`). 닉네임은 선택이며 비우면 `ㅇㅇ`으로 저장한다 (2026-12-17) |
-| 401 | 비회원 요청이 아님. 로그인 상태가 아니면 비회원 경로를 탄다 (401 없음) |
-| 403 | 정지 계정 (로그인 상태에서는 비회원 경로를 타지 않음). CSRF 실패 |
-| 404 | `Post not found` (해당 게시글 없음) |
-| 409 | 삭제된 게시글 (`POST_DELETED`) |
-| 429 | 비회원 도배 제한 (1분 3회, 댓글 전용 카운터, `GUEST_WRITE_RATE_LIMITED`, `Retry-After`) |
+| 결과 | 조건                                                                                                                                                                                                              |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 201  | 생성된 Comment 반환 (비밀번호, IP 값은 응답에 없음. 2026-12-18 개정)                                                                                                                                              |
+| 400  | `postId` 또는 `content` 누락, `content`가 문자열이 아님. 비회원: 비밀번호 누락 (`PASSWORD_REQUIRED`), 4자 미만 또는 72바이트 초과 (`PASSWORD_INVALID`). 닉네임은 선택이며 비우면 `ㅇㅇ`으로 저장한다 (2026-12-17) |
+| 401  | 비회원 요청이 아님. 로그인 상태가 아니면 비회원 경로를 탄다 (401 없음)                                                                                                                                            |
+| 403  | 정지 계정 (로그인 상태에서는 비회원 경로를 타지 않음). CSRF 실패                                                                                                                                                  |
+| 404  | `Post not found` (해당 게시글 없음)                                                                                                                                                                               |
+| 409  | 삭제된 게시글 (`POST_DELETED`)                                                                                                                                                                                    |
+| 429  | 비회원 도배 제한 (1분 3회, 댓글 전용 카운터, `GUEST_WRITE_RATE_LIMITED`, `Retry-After`)                                                                                                                           |
 
 ### GET /api/comments?postId=1 — 댓글 목록 (공개)
 
@@ -305,30 +310,32 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 ### GET /api/comments/:commentId — 댓글 단건 (공개)
 
-| 결과 | 조건 |
-| --- | --- |
-| 200 | Comment 반환. 삭제된 댓글이면 `content: null`, `isDeleted: true` |
-| 404 | `Comment not found` |
+| 결과 | 조건                                                             |
+| ---- | ---------------------------------------------------------------- |
+| 200  | Comment 반환. 삭제된 댓글이면 `content: null`, `isDeleted: true` |
+| 404  | `Comment not found`                                              |
 
 ### PUT /api/comments/:commentId — 댓글 수정 (회원 댓글: 작성자 본인 / 비회원 댓글: 작성 때 비밀번호)
 
 요청 (회원 댓글):
+
 ```json
 { "content": "수정된 댓글" }
 ```
 
 요청 (비회원 댓글, docs/10 3-11절):
+
 ```json
 { "content": "수정된 댓글", "password": "1234" }
 ```
 
-| 결과 | 조건 |
-| --- | --- |
-| 200 | 수정된 Comment 반환 |
-| 400 | `content` 누락 또는 타입 오류. 비회원 댓글에 `password` 누락 (`PASSWORD_REQUIRED`) |
+| 결과      | 조건                                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 200       | 수정된 Comment 반환                                                                                                                    |
+| 400       | `content` 누락 또는 타입 오류. 비회원 댓글에 `password` 누락 (`PASSWORD_REQUIRED`)                                                     |
 | 401 / 403 | 회원 댓글을 로그인 없이 수정 (401) / 작성자가 아님 (`NOT_AUTHOR`) / 비회원 댓글의 비밀번호 불일치 (403 `INVALID_PASSWORD`) / 정지 계정 |
-| 404 | `Comment not found` |
-| 409 | 삭제된 댓글 (`COMMENT_DELETED`) |
+| 404       | `Comment not found`                                                                                                                    |
+| 409       | 삭제된 댓글 (`COMMENT_DELETED`)                                                                                                        |
 
 > 비회원 댓글은 로그인 여부와 관계없이 `password`로만 판정한다. 회원 댓글에 `password`를 보내도 비회원 댓글이 되지 않는다.
 
@@ -336,13 +343,13 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 비회원 댓글은 본문에 `{ "password": "1234" }`를 보낸다.
 
-| 결과 | 응답 |
-| --- | --- |
-| 200 | `{ "message": "Comment deleted successfully" }`. 비회원 댓글이면 해시와 IP 값은 지우고 닉네임은 남긴다 |
-| 400 | 비회원 댓글에 `password` 누락 (`PASSWORD_REQUIRED`) |
+| 결과      | 응답                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------- |
+| 200       | `{ "message": "Comment deleted successfully" }`. 비회원 댓글이면 해시와 IP 값은 지우고 닉네임은 남긴다            |
+| 400       | 비회원 댓글에 `password` 누락 (`PASSWORD_REQUIRED`)                                                               |
 | 401 / 403 | 회원 댓글을 로그인 없이 삭제 (401) / 작성자가 아님 / 비회원 댓글 비밀번호 불일치 (`INVALID_PASSWORD`) / 정지 계정 |
-| 404 | `{ "error": "Comment not found" }` |
-| 404 | `{ "error": "Comment already deleted", "code": "COMMENT_DELETED" }` (이미 삭제됨) |
+| 404       | `{ "error": "Comment not found" }`                                                                                |
+| 404       | `{ "error": "Comment already deleted", "code": "COMMENT_DELETED" }` (이미 삭제됨)                                 |
 
 > 답글(대댓글)은 4C-3에서 추가했다 (아래 참고).
 >
@@ -355,15 +362,16 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 ### POST /api/users — 회원 가입 (공개)
 
 요청:
+
 ```json
 { "username": "gaji", "email": "gaji@example.com", "password": "plain-text" }
 ```
 
-| 결과 | 조건 |
-| --- | --- |
-| 201 | 생성된 본인 회원 반환 (이메일 포함, 비밀번호 제외) |
-| 400 | `username`, `email`, `password` 중 하나라도 누락, `username` 50자 초과, `email` 100자 초과 또는 형식 오류 |
-| 409 | 아이디 또는 이메일 중복 |
+| 결과 | 조건                                                                                                      |
+| ---- | --------------------------------------------------------------------------------------------------------- |
+| 201  | 생성된 본인 회원 반환 (이메일 포함, 비밀번호 제외)                                                        |
+| 400  | `username`, `email`, `password` 중 하나라도 누락, `username` 50자 초과, `email` 100자 초과 또는 형식 오류 |
+| 409  | 아이디 또는 이메일 중복                                                                                   |
 
 > 공개 가입으로는 `USER` 역할만 만들어진다. `ADMIN`은 지명 또는 운영자 CLI로만 지정된다.
 >
@@ -371,10 +379,10 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 ### GET /api/users/:userId — 공개 회원 프로필 (공개)
 
-| 결과 | 조건 |
-| --- | --- |
-| 200 | `{ "id", "username", "createdAt" }`만 반환. 이메일과 비밀번호 해시는 포함하지 않음 |
-| 404 | `User not found` |
+| 결과 | 조건                                                                               |
+| ---- | ---------------------------------------------------------------------------------- |
+| 200  | `{ "id", "username", "createdAt" }`만 반환. 이메일과 비밀번호 해시는 포함하지 않음 |
+| 404  | `User not found`                                                                   |
 
 > **[구현 2026-12-05, 4C-2]** 공개 프로필 응답은 `id`, `username`, `nickname`, `bio`만 포함한다 (`createdAt` 제거, 가입일 비공개 확정). 탈퇴 회원의 공개 프로필은 404다. 본인 응답에는 `nickname`, `bio`가 추가되고 `createdAt`은 유지한다.
 
@@ -383,33 +391,35 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 ### PUT /api/users/:userId — 회원 정보 수정 (본인만)
 
 요청 (일부만 보내도 됨):
+
 ```json
 { "username": "new-name", "email": "new@example.com", "password": "new-password" }
 ```
 
 - `password`를 보내면 bcrypt로 다시 해싱해 저장하고, `token_version`을 올려 기존 세션을 무효화한다.
 
-| 결과 | 조건 |
-| --- | --- |
-| 200 | 수정된 본인 회원 반환 |
-| 401 | 로그인 필요 |
-| 403 | 다른 회원 대상 (`NOT_SELF`), 정지 계정 |
-| 404 | `User not found` |
-| 409 | 아이디 또는 이메일 중복 |
+| 결과 | 조건                                   |
+| ---- | -------------------------------------- |
+| 200  | 수정된 본인 회원 반환                  |
+| 401  | 로그인 필요                            |
+| 403  | 다른 회원 대상 (`NOT_SELF`), 정지 계정 |
+| 404  | `User not found`                       |
+| 409  | 아이디 또는 이메일 중복                |
 
 > **[구현 2026-12-05]** `nickname`, `bio`를 받는다. 이메일과 아이디를 바꿀 때 탈퇴 차단 기록을 검사한다 (차단 시 일반 409 `Duplicate entry`). 본인 정보 조회는 기존 `GET /api/auth/me`를 쓴다. `/api/me`는 만들지 않는다.
 
 ### DELETE /api/users/:userId — 회원 탈퇴 (본인만)
 
-| 결과 | 응답 |
-| --- | --- |
-| 200 | `{ "message": "User deleted successfully" }` |
-| 401 / 403 | 로그인 필요 / 다른 회원 대상 (`NOT_SELF`) |
-| 404 | `{ "error": "User not found" }` |
+| 결과      | 응답                                         |
+| --------- | -------------------------------------------- |
+| 200       | `{ "message": "User deleted successfully" }` |
+| 401 / 403 | 로그인 필요 / 다른 회원 대상 (`NOT_SELF`)    |
+| 404       | `{ "error": "User not found" }`              |
 
 > 현재 구현: 본인 탈퇴는 `users` 행을 물리 삭제한다. 세션과 지명 요청은 함께 삭제되고, 글과 댓글은 `user_id`가 NULL이 되어 작성자 없는 글로 남는다.
 >
 > **[4C-1 예정, 2026-12-05 확정]** 물리 삭제 대신 `WITHDRAWN` 상태로 바꾼다. 응답 본문과 상태 코드(200)는 유지한다.
+>
 > - `status = WITHDRAWN`, `withdrawn_at` 기록, `token_version` 증가, 세션 삭제
 > - 이메일과 아이디를 NULL로 비우고, 비밀번호 해시를 NULL로 바꾼다
 > - 탈퇴한 이메일과 아이디를 HMAC 값으로 30일간 차단 기록에 남긴다 (3-8절)
@@ -427,15 +437,15 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 ### 대시보드·회원
 
-| 메서드·경로 | 요청 | 응답 |
-| --- | --- | --- |
-| GET `/api/admin/dashboard` | — | 집계, 본인 임기(`adminTerm`), 서버 시각(`serverNow`) |
-| GET `/api/admin/users` | 쿼리 `status`, `role`, `q`, `page`, `limit` | `{ items, total }` |
-| GET `/api/admin/users/:id` | — | 회원 상세 (관리용 필드 포함, 이메일 포함) |
-| POST `/api/admin/users/:id/suspend` | `{ reason, duration }` 또는 `{ reason, until }` | 갱신된 회원 상세. `duration`이 없으면 무기한 |
-| POST `/api/admin/users/:id/unsuspend` | `{ reason }` | 갱신된 회원 상세 |
-| POST `/api/admin/users/:id/demote` | `{ reason }` | 갱신된 회원 상세 (`ADMIN` → `USER`) |
-| GET `/api/admin/nomination-candidates` | 쿼리 `q` | `{ items }` (최대 20명) |
+| 메서드·경로                            | 요청                                            | 응답                                                 |
+| -------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
+| GET `/api/admin/dashboard`             | —                                               | 집계, 본인 임기(`adminTerm`), 서버 시각(`serverNow`) |
+| GET `/api/admin/users`                 | 쿼리 `status`, `role`, `q`, `page`, `limit`     | `{ items, total }`                                   |
+| GET `/api/admin/users/:id`             | —                                               | 회원 상세 (관리용 필드 포함, 이메일 포함)            |
+| POST `/api/admin/users/:id/suspend`    | `{ reason, duration }` 또는 `{ reason, until }` | 갱신된 회원 상세. `duration`이 없으면 무기한         |
+| POST `/api/admin/users/:id/unsuspend`  | `{ reason }`                                    | 갱신된 회원 상세                                     |
+| POST `/api/admin/users/:id/demote`     | `{ reason }`                                    | 갱신된 회원 상세 (`ADMIN` → `USER`)                  |
+| GET `/api/admin/nomination-candidates` | 쿼리 `q`                                        | `{ items }` (최대 20명)                              |
 
 - 정지 기간 `until`은 DB 시각(`NOW()`) 기준으로 미래여야 한다 (400 `until must be in the future`, `code`: `INVALID_UNTIL`). 서버 앱 시각과 DB 시각의 차이는 무시한다.
 - 대시보드 응답의 `serverNow`는 DB 시각이며, 관리자 화면의 "정지 종료 시각" 판단과 임기 경고는 이 값과 서버 응답만 기준으로 한다.
@@ -443,40 +453,40 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 ### 게시글·댓글 관리
 
-| 메서드·경로 | 요청 | 응답 |
-| --- | --- | --- |
-| GET `/api/admin/posts` | 쿼리 `status`(`ALL`·`ACTIVE`·`DELETED`), `q`, `page`, `limit` | `{ items, total }`. 삭제된 글도 본문을 보여 준다. 비회원 글 항목은 `isGuest: true`, `guestNickname`, `guestIpMasked`(부분 IP, 예: `203.0.*.*`)를 추가로 준다. 이 값은 관리자 응답에만 있다 (docs/10 3-10절). `isGuest`는 3-14절 기준이라 삭제된 비회원 글도 `true`다. 모든 항목에 `deleteLog`(삭제된 글의 가장 최근 `POST_DELETE` 감사 로그 `{ actorType, adminUserId, adminUsername, reason, createdAt }`, 로그가 없거나 삭제되지 않은 글은 `null`)를 준다 (2026-12-18 추가, docs/10 3-15절) |
-| POST `/api/admin/posts/:id/delete` | `{ reason }` | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`) |
-| GET `/api/admin/comments` | 쿼리 `status`, `postId`, `page`, `limit` | `{ items, total }`. 항목에 `isGuest`, `guestNickname`, `guestIpMasked`(부분 IP, 관리자 전용), `deleteLog`(`COMMENT_DELETE` 기준, 글과 같은 형식)를 포함한다 |
-| POST `/api/admin/comments/:id/delete` | `{ reason }` | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`) |
+| 메서드·경로                           | 요청                                                          | 응답                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET `/api/admin/posts`                | 쿼리 `status`(`ALL`·`ACTIVE`·`DELETED`), `q`, `page`, `limit` | `{ items, total }`. 삭제된 글도 본문을 보여 준다. 비회원 글 항목은 `isGuest: true`, `guestNickname`, `guestIpMasked`(부분 IP, 예: `203.0.*.*`)를 추가로 준다. 이 값은 관리자 응답에만 있다 (docs/10 3-10절). `isGuest`는 3-14절 기준이라 삭제된 비회원 글도 `true`다. 모든 항목에 `deleteLog`(삭제된 글의 가장 최근 `POST_DELETE` 감사 로그 `{ actorType, adminUserId, adminUsername, reason, createdAt }`, 로그가 없거나 삭제되지 않은 글은 `null`)를 준다 (2026-12-18 추가, docs/10 3-15절) |
+| POST `/api/admin/posts/:id/delete`    | `{ reason }`                                                  | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| GET `/api/admin/comments`             | 쿼리 `status`, `postId`, `page`, `limit`                      | `{ items, total }`. 항목에 `isGuest`, `guestNickname`, `guestIpMasked`(부분 IP, 관리자 전용), `deleteLog`(`COMMENT_DELETE` 기준, 글과 같은 형식)를 포함한다                                                                                                                                                                                                                                                                                                                                   |
+| POST `/api/admin/comments/:id/delete` | `{ reason }`                                                  | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 - 관리자 화면에서는 소프트 삭제만 한다. 물리 삭제 경로는 없다.
 
 ### 지명·갱신 요청
 
-| 메서드·경로 | 요청 | 설명 |
-| --- | --- | --- |
-| POST `/api/admin/admin-nominations` | `{ userId, reason }` | 대상 회원을 관리자로 지명. 대상은 14일 안에 수락해야 한다 |
-| GET `/api/admin/admin-requests` | 쿼리 `type`(`NOMINATION`·`RENEWAL`), `status` | `{ items, total }`. 쿼리 `page`, `limit`(1~100)으로 나눠 받는다. `limit`을 주지 않으면 기존처럼 최대 100건 (2026-12-18 추가). 각 항목에 `targetUser`, `requestedByUser`(`{ id, username }`) 포함. 탈퇴 회원은 `username`이 `null` (2026-12-05 추가) |
-| POST `/api/admin/admin-requests/:id/cancel` | `{ reason }` | 요청자가 대기 중인 요청을 취소 (`NOT_REQUESTER` 가능) |
-| POST `/api/admin/admin-renewals` | `{ reason }` | 본인 임기 갱신 요청. 만료 30일 전부터 가능 (`RENEWAL_WINDOW_CLOSED`) |
-| POST `/api/admin/admin-requests/:id/approve` | `{ reason }` | 다른 관리자가 갱신을 승인. 승인 후 6개월 연장 |
-| POST `/api/admin/admin-requests/:id/reject` | `{ reason }` | 다른 관리자가 갱신을 거절 |
+| 메서드·경로                                  | 요청                                          | 설명                                                                                                                                                                                                                                                |
+| -------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST `/api/admin/admin-nominations`          | `{ userId, reason }`                          | 대상 회원을 관리자로 지명. 대상은 14일 안에 수락해야 한다                                                                                                                                                                                           |
+| GET `/api/admin/admin-requests`              | 쿼리 `type`(`NOMINATION`·`RENEWAL`), `status` | `{ items, total }`. 쿼리 `page`, `limit`(1~100)으로 나눠 받는다. `limit`을 주지 않으면 기존처럼 최대 100건 (2026-12-18 추가). 각 항목에 `targetUser`, `requestedByUser`(`{ id, username }`) 포함. 탈퇴 회원은 `username`이 `null` (2026-12-05 추가) |
+| POST `/api/admin/admin-requests/:id/cancel`  | `{ reason }`                                  | 요청자가 대기 중인 요청을 취소 (`NOT_REQUESTER` 가능)                                                                                                                                                                                               |
+| POST `/api/admin/admin-renewals`             | `{ reason }`                                  | 본인 임기 갱신 요청. 만료 30일 전부터 가능 (`RENEWAL_WINDOW_CLOSED`)                                                                                                                                                                                |
+| POST `/api/admin/admin-requests/:id/approve` | `{ reason }`                                  | 다른 관리자가 갱신을 승인. 승인 후 6개월 연장                                                                                                                                                                                                       |
+| POST `/api/admin/admin-requests/:id/reject`  | `{ reason }`                                  | 다른 관리자가 갱신을 거절                                                                                                                                                                                                                           |
 
 ### 지명 대상자의 응답 (관리자 라우터 밖)
 
-| 메서드·경로 | 요청 | 권한 |
-| --- | --- | --- |
-| POST `/api/admin-nominations/:id/accept` | — | 로그인 필요. 지명 대상 본인만 (`NOT_NOMINATED`) |
-| POST `/api/admin-nominations/:id/reject` | `{ reason }` (선택) | 로그인 필요. 지명 대상 본인만 |
+| 메서드·경로                              | 요청                | 권한                                            |
+| ---------------------------------------- | ------------------- | ----------------------------------------------- |
+| POST `/api/admin-nominations/:id/accept` | —                   | 로그인 필요. 지명 대상 본인만 (`NOT_NOMINATED`) |
+| POST `/api/admin-nominations/:id/reject` | `{ reason }` (선택) | 로그인 필요. 지명 대상 본인만                   |
 
 - 수락 시점에 지명자가 관리자 자격을 잃었으면 409 `NOMINATOR_NOT_ELIGIBLE`이며, 요청은 `CANCELLED`로 무효 처리된다 (되살리지 않는다).
 - 요청 상태: `PENDING`, `ACCEPTED`, `REJECTED`, `APPROVED`, `CANCELLED`, `EXPIRED`.
 
 ### 감사 로그 (조회 전용)
 
-| 메서드·경로 | 요청 | 응답 |
-| --- | --- | --- |
+| 메서드·경로                  | 요청                                                                       | 응답                                          |
+| ---------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
 | GET `/api/admin/action-logs` | 쿼리 `adminId`, `targetType`, `targetId`, `action`, `from`, `to`, `cursor` | `{ items, nextCursor }` (cursor 페이지네이션) |
 
 - `admin_action_logs`는 INSERT와 SELECT만 쓴다. 수정·삭제 API는 없다. IP 주소는 수집하지 않는다.
@@ -487,10 +497,10 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 목록 API (`GET /api/posts`, `GET /api/comments`, `GET /api/admin/users`, `GET /api/admin/posts`, `GET /api/admin/comments`)에 적용한다. offset 방식이다.
 
-| 파라미터 | 기본값 | 범위 | 잘못된 값 |
-| --- | --- | --- | --- |
-| `page` | 1 | 1 이상의 정수 | 400 `INVALID_PAGE` |
-| `limit` | 20 | 1~100 정수 | 400 `INVALID_LIMIT` |
+| 파라미터 | 기본값 | 범위          | 잘못된 값           |
+| -------- | ------ | ------------- | ------------------- |
+| `page`   | 1      | 1 이상의 정수 | 400 `INVALID_PAGE`  |
+| `limit`  | 20     | 1~100 정수    | 400 `INVALID_LIMIT` |
 
 - 공개 목록(`/api/posts`, `/api/comments`)의 응답 본문은 기존과 같은 배열이다. 전체 건수는 `X-Total-Count` 응답 헤더로 제공한다. 게시글은 삭제되지 않은 글만 센다.
 - 관리자 목록은 `{ items, total }` 형식이다.

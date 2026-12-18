@@ -20,7 +20,7 @@ test("본문은 마크다운으로 그리고, HTML 원문은 요소로 만들지
   const post: Post = {
     id: 1,
     title: "마크다운",
-    content: "# 큰 제목\n\n**굵게** 본문\n\n<img src=\"x\" alt=\"위험\">",
+    content: '# 큰 제목\n\n**굵게** 본문\n\n<img src="x" alt="위험">',
     createdAt: "2026-12-17T10:00:00",
     updatedAt: "2026-12-17T10:00:00",
     author: { id: 2, username: "writer", nickname: "작성자" },

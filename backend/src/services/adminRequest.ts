@@ -64,10 +64,7 @@ async function expireRequest(tx: Tx, r: RequestRow): Promise<void> {
 // ---------- 지명 ----------
 
 // 지명 (관리자 → 활성 회원). 자기 지명 금지, 정지 회원 제외 (E5), 대기 중 요청은 하나만.
-export async function nominate(
-  actorId: number,
-  input: { userId: number; reason: string },
-): Promise<RequestRow> {
+export async function nominate(actorId: number, input: { userId: number; reason: string }): Promise<RequestRow> {
   if (input.userId === actorId) {
     throw new AppError(403, "Administrators cannot nominate themselves", "SELF_TARGET_FORBIDDEN");
   }

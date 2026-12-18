@@ -9,7 +9,6 @@ import { env } from "../config/env";
 const SALT_ROUNDS = 10;
 const secureCookie = () => isSecureCookie(env.NODE_ENV);
 
-
 // 회원 가입 기능 (공개). 역할은 요청 본문을 무시하고 항상 USER로 만든다.
 export async function createUser(req: Request, res: Response): Promise<void> {
   // 입력값은 라우트의 trimIdentifierFields와 validateBody에서 검증·정규화됨 (docs/10 3-9절)

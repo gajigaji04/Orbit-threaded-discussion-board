@@ -215,14 +215,7 @@ export const postLikes = mysqlTable(
 // 관리자 지명·갱신 요청 (4B, docs/10 2-9-3절).
 // pending_key: PENDING일 때만 값이 있는 생성 컬럼. UNIQUE로 같은 대상의 대기 요청 중복을 DB에서 막는다.
 export const ADMIN_REQUEST_TYPES = ["NOMINATION", "RENEWAL"] as const;
-export const ADMIN_REQUEST_STATUSES = [
-  "PENDING",
-  "ACCEPTED",
-  "REJECTED",
-  "APPROVED",
-  "CANCELLED",
-  "EXPIRED",
-] as const;
+export const ADMIN_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "APPROVED", "CANCELLED", "EXPIRED"] as const;
 
 export const adminRequests = mysqlTable(
   "admin_requests",
@@ -317,7 +310,9 @@ export const notifications = mysqlTable(
     index("idx_notifications_user_id").on(t.userId, t.id),
     foreignKey({ name: "fk_notifications_user", columns: [t.userId], foreignColumns: [users.id] }).onDelete("cascade"),
     foreignKey({ name: "fk_notifications_post", columns: [t.postId], foreignColumns: [posts.id] }).onDelete("cascade"),
-    foreignKey({ name: "fk_notifications_comment", columns: [t.commentId], foreignColumns: [comments.id] }).onDelete("cascade"),
+    foreignKey({ name: "fk_notifications_comment", columns: [t.commentId], foreignColumns: [comments.id] }).onDelete(
+      "cascade",
+    ),
   ],
 );
 

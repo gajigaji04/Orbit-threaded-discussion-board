@@ -33,7 +33,13 @@ function startServer() {
   return new Promise((resolve, reject) => {
     server = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
       cwd: BACKEND,
-      env: { ...process.env, PORT: String(PORT), DB_NAME: "orbit_test", NODE_ENV: "production", GUEST_WRITE_LIMIT_MAX: "50" },
+      env: {
+        ...process.env,
+        PORT: String(PORT),
+        DB_NAME: "orbit_test",
+        NODE_ENV: "production",
+        GUEST_WRITE_LIMIT_MAX: "50",
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     const timer = setTimeout(() => reject(new Error("서버 기동 시간 초과")), 20000);
@@ -113,7 +119,9 @@ after(async () => {
   // 글이 게시판을 참조하므로 글을 먼저 지운다 (fk_posts_board는 RESTRICT)
   await pool.query("DELETE FROM posts WHERE title LIKE ?", [`${PREFIX}%`]);
   await pool.query("DELETE FROM boards WHERE name LIKE ?", [`${PREFIX}%`]);
-  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM users WHERE username LIKE ?", [`${PREFIX}%`]);
   if (server) server.kill();
   await pool.end();
@@ -139,7 +147,10 @@ test("비회원도 게시판을 만들 수 있다. 응답에는 IP 값이 없고
   assert.equal("guestIpHmac" in r.body, false);
   assert.equal("guestIpMasked" in r.body, false);
   assert.equal("guestNickname" in r.body, false);
-  const row = await dbOne("SELECT creator_user_id, guest_nickname, guest_ip_hmac, guest_ip_masked FROM boards WHERE id = ?", [r.body.id]);
+  const row = await dbOne(
+    "SELECT creator_user_id, guest_nickname, guest_ip_hmac, guest_ip_masked FROM boards WHERE id = ?",
+    [r.body.id],
+  );
   assert.equal(row.creator_user_id, null);
   assert.equal(row.guest_nickname, "익명이");
   assert.match(row.guest_ip_hmac, /^[0-9a-f]{64}$/, "원본 IP가 아니라 HMAC 값이다");
@@ -163,7 +174,12 @@ test("이름 검사: 필수, 공백만 불가, 50자 이하. 소개 200자 이�
 
 test("만든 게시판에 바로 글을 쓸 수 있다", async () => {
   const board = await call("POST", "/boards", { name: `${PREFIX}글쓰기게시판` }, member.session);
-  const post = await call("POST", "/posts", { title: `${PREFIX}새 게시판 글`, content: "본문", boardId: board.body.id }, member.session);
+  const post = await call(
+    "POST",
+    "/posts",
+    { title: `${PREFIX}새 게시판 글`, content: "본문", boardId: board.body.id },
+    member.session,
+  );
   assert.equal(post.status, 201);
   const row = await dbOne("SELECT board_id FROM posts WHERE id = ?", [post.body.id]);
   assert.equal(row.board_id, board.body.id);
@@ -173,7 +189,10 @@ test("정지 회원은 게시판을 만들 수 없다 (403)", async () => {
   const sus = await makeUser("suspended");
   const ok = await call("POST", "/boards", { name: `${PREFIX}정지전` }, sus.session);
   assert.equal(ok.status, 201);
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?", [sus.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?",
+    [sus.id],
+  );
   const r = await call("POST", "/boards", { name: `${PREFIX}정지후` }, sus.session);
   assert.equal(r.status, 403);
 });

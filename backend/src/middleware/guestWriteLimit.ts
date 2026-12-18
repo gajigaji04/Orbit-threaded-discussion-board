@@ -26,4 +26,7 @@ export function createGuestWriteRateLimit(maxPerWindow: number, windowMs: number
 // 글 작성용 (기존 이름 유지)
 export const guestWriteRateLimit = createGuestWriteRateLimit(GUEST_WRITE_LIMITS.maxPosts, GUEST_WRITE_LIMITS.windowMs);
 // 댓글 작성용 (별도 카운터)
-export const guestCommentRateLimit = createGuestWriteRateLimit(GUEST_WRITE_LIMITS.maxPosts, GUEST_WRITE_LIMITS.windowMs);
+export const guestCommentRateLimit = createGuestWriteRateLimit(
+  GUEST_WRITE_LIMITS.maxPosts,
+  GUEST_WRITE_LIMITS.windowMs,
+);

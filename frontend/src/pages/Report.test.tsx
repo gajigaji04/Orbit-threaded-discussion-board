@@ -58,7 +58,12 @@ test("활성 회원은 다른 사람의 글에서 신고 버튼을 보고, 접�
   fireEvent.click(within(form).getByRole("button", { name: "신고 접수" }));
 
   await waitFor(() => expect(screen.getByText("신고가 접수되었습니다. 관리자가 확인합니다.")).toBeInTheDocument());
-  expect(mocked.createReport).toHaveBeenCalledWith({ targetType: "POST", targetId: 1, reason: "ABUSE", detail: undefined });
+  expect(mocked.createReport).toHaveBeenCalledWith({
+    targetType: "POST",
+    targetId: 1,
+    reason: "ABUSE",
+    detail: undefined,
+  });
 });
 
 test("기타 사유는 상세 내용이 없으면 보내지 않는다", async () => {
@@ -100,7 +105,15 @@ test("다른 회원의 댓글에도 신고 버튼이 있고, 신고하면 댓글
   mocked.fetchMe.mockResolvedValue(session("ACTIVE"));
   mocked.getPost.mockResolvedValue(post());
   mocked.getComments.mockResolvedValue({
-    items: [{ id: 5, postId: 1, content: "신고할 댓글", createdAt: "2026-12-17T10:00:00", author: { id: 3, username: "c", nickname: "댓글쓴이" } }],
+    items: [
+      {
+        id: 5,
+        postId: 1,
+        content: "신고할 댓글",
+        createdAt: "2026-12-17T10:00:00",
+        author: { id: 3, username: "c", nickname: "댓글쓴이" },
+      },
+    ],
     total: 1,
   } as never);
   mocked.createReport.mockResolvedValue({ id: 2, status: "OPEN" } as never);
@@ -115,14 +128,24 @@ test("다른 회원의 댓글에도 신고 버튼이 있고, 신고하면 댓글
   const form = screen.getByRole("form", { name: "신고 양식" });
   fireEvent.click(within(form).getByRole("button", { name: "신고 접수" }));
 
-  await waitFor(() => expect(mocked.createReport).toHaveBeenCalledWith(expect.objectContaining({ targetType: "COMMENT", targetId: 5 })));
+  await waitFor(() =>
+    expect(mocked.createReport).toHaveBeenCalledWith(expect.objectContaining({ targetType: "COMMENT", targetId: 5 })),
+  );
 });
 
 test("본인 댓글에는 댓글 신고 버튼이 없다", async () => {
   mocked.fetchMe.mockResolvedValue(session("ACTIVE"));
   mocked.getPost.mockResolvedValue(post());
   mocked.getComments.mockResolvedValue({
-    items: [{ id: 6, postId: 1, content: "내 댓글", createdAt: "2026-12-17T10:00:00", author: { id: 7, username: "me", nickname: "나" } }],
+    items: [
+      {
+        id: 6,
+        postId: 1,
+        content: "내 댓글",
+        createdAt: "2026-12-17T10:00:00",
+        author: { id: 7, username: "me", nickname: "나" },
+      },
+    ],
     total: 1,
   } as never);
   render(<App />);

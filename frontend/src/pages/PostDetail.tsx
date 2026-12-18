@@ -51,7 +51,6 @@ import {
   textarea,
 } from "../ui/classes";
 
-
 function PostDetail() {
   const { postId = "" } = useParams();
   const navigate = useNavigate();
@@ -271,9 +270,7 @@ function PostDetail() {
       closeGuestAction();
       setActionError("");
     } catch (err) {
-      setActionError(
-        getErrorMessage(err, mode === "edit" ? "댓글 수정에 실패했습니다." : "댓글 삭제에 실패했습니다."),
-      );
+      setActionError(getErrorMessage(err, mode === "edit" ? "댓글 수정에 실패했습니다." : "댓글 삭제에 실패했습니다."));
     }
   };
 
@@ -315,7 +312,12 @@ function PostDetail() {
       </div>
     );
   }
-  if (!post) return <p role="status" className={loadingCls}>불러오는 중...</p>;
+  if (!post)
+    return (
+      <p role="status" className={loadingCls}>
+        불러오는 중...
+      </p>
+    );
 
   const isDeleted = Boolean(post.isDeleted);
 
@@ -411,7 +413,11 @@ function PostDetail() {
                   value={guestPassword}
                   onChange={(e) => setGuestPassword(e.target.value)}
                 />
-                <button type="button" className={button({ tone: "secondary", small: true })} onClick={() => startEdit(post)}>
+                <button
+                  type="button"
+                  className={button({ tone: "secondary", small: true })}
+                  onClick={() => startEdit(post)}
+                >
                   수정
                 </button>
                 <button type="button" className={button({ tone: "danger", small: true })} onClick={handleDeletePost}>
@@ -422,7 +428,11 @@ function PostDetail() {
             {/* 회원 글의 수정·삭제는 활성 로그인 회원에게만 보인다. 작성자 본인 확인은 서버가 한다 (관리자 권한도 서버 기준) */}
             {!isGuestPost && canWrite && (
               <div className={`${articleFoot} flex flex-wrap gap-2`}>
-                <button type="button" className={button({ tone: "secondary", small: true })} onClick={() => startEdit(post)}>
+                <button
+                  type="button"
+                  className={button({ tone: "secondary", small: true })}
+                  onClick={() => startEdit(post)}
+                >
                   수정
                 </button>
                 <button type="button" className={button({ tone: "danger", small: true })} onClick={handleDeletePost}>
@@ -449,7 +459,11 @@ function PostDetail() {
               댓글을 불러오지 못했습니다.
             </p>
             <div className={buttonRow}>
-              <button type="button" className={button({ tone: "secondary", small: true })} onClick={() => commentsQuery.refetch()}>
+              <button
+                type="button"
+                className={button({ tone: "secondary", small: true })}
+                onClick={() => commentsQuery.refetch()}
+              >
                 다시 시도
               </button>
             </div>
@@ -478,7 +492,9 @@ function PostDetail() {
                   setReplyText("");
                 }}
                 onDelete={() =>
-                  isGuestComment(comment) ? openGuestAction(comment.id, "delete", null) : handleDeleteComment(comment.id)
+                  isGuestComment(comment)
+                    ? openGuestAction(comment.id, "delete", null)
+                    : handleDeleteComment(comment.id)
                 }
               />
               {renderGuestAction(comment.id)}
@@ -500,7 +516,9 @@ function PostDetail() {
                           setReplyText("");
                         }}
                         onDelete={() =>
-                          isGuestComment(reply) ? openGuestAction(reply.id, "delete", null) : handleDeleteComment(reply.id)
+                          isGuestComment(reply)
+                            ? openGuestAction(reply.id, "delete", null)
+                            : handleDeleteComment(reply.id)
                         }
                       />
                       {renderGuestAction(reply.id)}

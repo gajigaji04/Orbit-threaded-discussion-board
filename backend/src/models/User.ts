@@ -23,7 +23,14 @@ const selfColumns = {
 };
 
 export type PublicUser = { id: number; username: string; nickname: string; bio: string | null };
-export type SelfUser = { id: number; username: string; email: string; nickname: string; bio: string | null; createdAt: string };
+export type SelfUser = {
+  id: number;
+  username: string;
+  email: string;
+  nickname: string;
+  bio: string | null;
+  createdAt: string;
+};
 
 // 트랜잭션 안에서 쓰는 DB 핸들 타입 (services에서 db.transaction의 tx를 넘길 때 쓴다)
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -43,7 +50,11 @@ export async function findPublicById(id: number | string): Promise<PublicUser | 
 }
 
 export async function findSelfById(id: number | string): Promise<SelfUser | null> {
-  const rows = await db.select(selfColumns).from(users).where(eq(users.id, id as number)).limit(1);
+  const rows = await db
+    .select(selfColumns)
+    .from(users)
+    .where(eq(users.id, id as number))
+    .limit(1);
   // 로그인한 회원은 아이디와 이메일이 있다 (chk_users_state). 탈퇴 회원은 세션이 없어 여기까지 오지 않는다
   const row = rows[0];
   if (!row || row.username === null || row.email === null) return null;
@@ -259,7 +270,12 @@ export async function findTermState(exec: Exec, id: number): Promise<TermState |
     .limit(1);
   const row = rows[0];
   if (!row) return null;
-  return { ...row, role: row.role as TermState["role"], status: row.status as TermState["status"], remainingSec: Number(row.remainingSec) };
+  return {
+    ...row,
+    role: row.role as TermState["role"],
+    status: row.status as TermState["status"],
+    remainingSec: Number(row.remainingSec),
+  };
 }
 
 // 회원 행을 id 오름차순으로 한 번에 잠근다 (includeAdmins면 모든 ADMIN 행도 함께).

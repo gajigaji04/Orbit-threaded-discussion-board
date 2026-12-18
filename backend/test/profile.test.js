@@ -214,7 +214,10 @@ test("4C 작성자 표시: 프로필을 수정하면 글의 작성자 닉네임�
   const r = await call("PUT", `/users/${bob.id}`, { nickname: "새닉네임" }, bob.session);
   assert.equal(r.status, 200);
   const posts = await call("GET", `/posts?authorId=${bob.id}`, undefined, null);
-  assert.equal(posts.body.every((p) => p.author.nickname === "새닉네임"), true);
+  assert.equal(
+    posts.body.every((p) => p.author.nickname === "새닉네임"),
+    true,
+  );
 });
 
 test("4C 작성자 표시: 탈퇴한 회원의 글은 author null, authorStatus WITHDRAWN으로 남는다", async () => {
@@ -248,7 +251,10 @@ test("4C 작성자 필터: GET /api/posts?authorId= 는 그 회원의 글만, �
   const r = await call("GET", `/posts?authorId=${carol.id}`, undefined, null);
   assert.equal(r.status, 200);
   assert.equal(r.body.length, 2);
-  assert.equal(r.body.every((p) => p.author.id === carol.id), true);
+  assert.equal(
+    r.body.every((p) => p.author.id === carol.id),
+    true,
+  );
   assert.equal(r.headers.get("X-Total-Count"), "2");
 });
 

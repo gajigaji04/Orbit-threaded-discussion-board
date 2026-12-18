@@ -30,11 +30,6 @@ export async function listReports(req: Request, res: Response): Promise<void> {
 // POST /api/admin/reports/:id/resolve (action, reason 필수)
 export async function resolveReport(req: Request, res: Response): Promise<void> {
   const id = idParam(req);
-  const updated = await reportService.resolve(
-    actorOf(req).userId,
-    id,
-    req.body.action,
-    req.body.reason.trim(),
-  );
+  const updated = await reportService.resolve(actorOf(req).userId, id, req.body.action, req.body.reason.trim());
   res.json(updated);
 }

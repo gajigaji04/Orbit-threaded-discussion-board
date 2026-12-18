@@ -103,7 +103,10 @@ function Write() {
       )}
       {isGuestWriter && (
         <p role="status" className={notice}>
-          로그인하지 않아도 글을 쓸 수 있습니다. 글은 쓸 때 정한 비밀번호로 수정·삭제합니다. <Link to="/login" state={loginState()}>로그인</Link>
+          로그인하지 않아도 글을 쓸 수 있습니다. 글은 쓸 때 정한 비밀번호로 수정·삭제합니다.{" "}
+          <Link to="/login" state={loginState()}>
+            로그인
+          </Link>
           하면 회원 글로 씁니다.
         </p>
       )}
@@ -149,7 +152,12 @@ function Write() {
           />
           <div role="toolbar" aria-label="본문 서식" className={buttonRow}>
             {MARKDOWN_TOOLS.map((tool) => (
-              <button key={tool.label} type="button" className={button({ tone: "tertiary", small: true })} onClick={() => insertTool(tool)}>
+              <button
+                key={tool.label}
+                type="button"
+                className={button({ tone: "tertiary", small: true })}
+                onClick={() => insertTool(tool)}
+              >
                 {tool.label}
               </button>
             ))}

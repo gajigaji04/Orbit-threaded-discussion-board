@@ -18,7 +18,10 @@ export async function findPosts(
   f: { status: DeleteFilter; q?: string },
   { limit, offset }: { limit: number; offset: number },
 ) {
-  const conds: (SQL | undefined)[] = [deletedCond(f.status, posts.deletedAt), f.q ? like(posts.title, `%${escapeLike(f.q)}%`) : undefined];
+  const conds: (SQL | undefined)[] = [
+    deletedCond(f.status, posts.deletedAt),
+    f.q ? like(posts.title, `%${escapeLike(f.q)}%`) : undefined,
+  ];
   const rows = await db
     .select({
       id: posts.id,
@@ -43,8 +46,14 @@ export async function findPosts(
 }
 
 export async function countPosts(f: { status: DeleteFilter; q?: string }): Promise<number> {
-  const conds: (SQL | undefined)[] = [deletedCond(f.status, posts.deletedAt), f.q ? like(posts.title, `%${escapeLike(f.q)}%`) : undefined];
-  const [row] = await db.select({ n: count() }).from(posts).where(and(...conds));
+  const conds: (SQL | undefined)[] = [
+    deletedCond(f.status, posts.deletedAt),
+    f.q ? like(posts.title, `%${escapeLike(f.q)}%`) : undefined,
+  ];
+  const [row] = await db
+    .select({ n: count() })
+    .from(posts)
+    .where(and(...conds));
   return Number(row.n);
 }
 
@@ -84,18 +93,31 @@ export async function countComments(f: { postId?: number; status: DeleteFilter }
     f.postId ? eq(comments.postId, f.postId) : undefined,
     deletedCond(f.status, comments.deletedAt),
   ];
-  const [row] = await db.select({ n: count() }).from(comments).where(and(...conds));
+  const [row] = await db
+    .select({ n: count() })
+    .from(comments)
+    .where(and(...conds));
   return Number(row.n);
 }
 
 // 삭제 대상 행을 잠가 읽는다 (트랜잭션 안에서)
 export async function lockPost(tx: Tx, id: number) {
-  const [row] = await tx.select({ id: posts.id, deletedAt: posts.deletedAt }).from(posts).where(eq(posts.id, id)).limit(1).for("update");
+  const [row] = await tx
+    .select({ id: posts.id, deletedAt: posts.deletedAt })
+    .from(posts)
+    .where(eq(posts.id, id))
+    .limit(1)
+    .for("update");
   return row ?? null;
 }
 
 export async function lockComment(tx: Tx, id: number) {
-  const [row] = await tx.select({ id: comments.id, deletedAt: comments.deletedAt }).from(comments).where(eq(comments.id, id)).limit(1).for("update");
+  const [row] = await tx
+    .select({ id: comments.id, deletedAt: comments.deletedAt })
+    .from(comments)
+    .where(eq(comments.id, id))
+    .limit(1)
+    .for("update");
   return row ?? null;
 }
 
@@ -123,10 +145,7 @@ export type DeleteLog = {
   createdAt: string;
 };
 
-export async function findDeleteLogs(
-  targetType: "POST" | "COMMENT",
-  ids: number[],
-): Promise<Map<number, DeleteLog>> {
+export async function findDeleteLogs(targetType: "POST" | "COMMENT", ids: number[]): Promise<Map<number, DeleteLog>> {
   const out = new Map<number, DeleteLog>();
   if (ids.length === 0) return out;
   const rows = await db

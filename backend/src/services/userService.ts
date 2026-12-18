@@ -29,7 +29,10 @@ export async function assertPasswordPolicy(userId: number, password: string): Pr
 
 // 재가입 차단 검사 (docs/10 3-8절, 3-9절). 차단된 이메일 또는 아이디면 가입·변경을 거부한다.
 // 응답은 일반 중복 오류와 같은 409로 통일해 차단 여부를 드러내지 않는다 (3-9절 확정).
-export async function assertIdentifiersAllowed(input: { username?: string | null; email?: string | null }): Promise<void> {
+export async function assertIdentifiersAllowed(input: {
+  username?: string | null;
+  email?: string | null;
+}): Promise<void> {
   if (input.email) {
     if (await User.hasActiveIdentifierBlock(db, "EMAIL", identifierHmac("EMAIL", input.email))) {
       throw new AppError(409, "Duplicate entry");

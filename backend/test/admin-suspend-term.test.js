@@ -28,7 +28,10 @@ async function mkUser(role = "USER", remainingSql = "INTERVAL 6 MONTH") {
     [username, `${username}@example.com`, FAKE_HASH],
   );
   if (role === "ADMIN") {
-    await pool.query(`UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), ${remainingSql}) WHERE id = ?`, [res.insertId]);
+    await pool.query(
+      `UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), ${remainingSql}) WHERE id = ?`,
+      [res.insertId],
+    );
   }
   return { id: res.insertId };
 }

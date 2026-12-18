@@ -8,14 +8,14 @@
 
 ## 1. 허용 범위와 금지 범위
 
-| 구분 | 내용 |
-| --- | --- |
-| 허용 | 코드, 문서, `package.json`, `package-lock.json`, `README.md`, `.env.example` 수정 |
-| 허용 | `npm uninstall`, `npm run build`, `npm --prefix client test` 실행 |
-| 허용 | 파일 삭제 (지시 목록에 있는 파일만) |
-| **금지** | `git commit`, `git push`, PR 생성, PR 머지 |
-| **금지** | 원격 태그 push, 브랜치 생성 후 push |
-| 보류 | 기준 태그 `v0.1.0-legacy` 생성 (git 기준 작업이므로 별도 지시 후 진행) |
+| 구분     | 내용                                                                              |
+| -------- | --------------------------------------------------------------------------------- |
+| 허용     | 코드, 문서, `package.json`, `package-lock.json`, `README.md`, `.env.example` 수정 |
+| 허용     | `npm uninstall`, `npm run build`, `npm --prefix client test` 실행                 |
+| 허용     | 파일 삭제 (지시 목록에 있는 파일만)                                               |
+| **금지** | `git commit`, `git push`, PR 생성, PR 머지                                        |
+| **금지** | 원격 태그 push, 브랜치 생성 후 push                                               |
+| 보류     | 기준 태그 `v0.1.0-legacy` 생성 (git 기준 작업이므로 별도 지시 후 진행)            |
 
 `.env`는 읽지 않습니다. 설정 키는 `.env.example`을 기준으로 합니다 (CLAUDE.md).
 
@@ -25,14 +25,14 @@
 
 순서대로 진행합니다. 각 단계 뒤에 검증 결과를 기록합니다.
 
-| 번호 | 작업 | 대상 | 근거 |
-| --- | --- | --- | --- |
-| P0-1 | reportWebVitals 제거 | `client/src/index.js`의 import, 호출, 안내 주석 3곳 제거, `client/src/reportWebVitals.js` 삭제 | 09 §2-2, §2-5 |
-| P0-2 | 의존성 제거 | `client/`에서 `npm uninstall styled-components styled-component cors web-vitals @fortawesome/fontawesome-svg-core @fortawesome/free-solid-svg-icons @fortawesome/react-fontawesome` | 09 §2-5 |
-| P0-3 | 프로젝트명 Orbit 변경 (코드) | 아래 3절 목록 | 09 §4-1 |
-| P0-4 | README 정정 | 기술 스택(실제 코드 기준), 프로젝트 구조, 클론 주소 | CLAUDE.md, 09 Phase 0 |
-| P0-5 | `docs/01`~`06` 정정 | 이름, 의존성, reportWebVitals, DB 기본값 등 현재 사실과 어긋난 부분 | 09 Phase 0 |
-| P0-6 | 검증 | `npm run install:all`, `npm run build`, `npm --prefix client test` | 09 §2-5 5~6단계 |
+| 번호 | 작업                         | 대상                                                                                                                                                                                | 근거                  |
+| ---- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| P0-1 | reportWebVitals 제거         | `client/src/index.js`의 import, 호출, 안내 주석 3곳 제거, `client/src/reportWebVitals.js` 삭제                                                                                      | 09 §2-2, §2-5         |
+| P0-2 | 의존성 제거                  | `client/`에서 `npm uninstall styled-components styled-component cors web-vitals @fortawesome/fontawesome-svg-core @fortawesome/free-solid-svg-icons @fortawesome/react-fontawesome` | 09 §2-5               |
+| P0-3 | 프로젝트명 Orbit 변경 (코드) | 아래 3절 목록                                                                                                                                                                       | 09 §4-1               |
+| P0-4 | README 정정                  | 기술 스택(실제 코드 기준), 프로젝트 구조, 클론 주소                                                                                                                                 | CLAUDE.md, 09 Phase 0 |
+| P0-5 | `docs/01`~`06` 정정          | 이름, 의존성, reportWebVitals, DB 기본값 등 현재 사실과 어긋난 부분                                                                                                                 | 09 Phase 0            |
+| P0-6 | 검증                         | `npm run install:all`, `npm run build`, `npm --prefix client test`                                                                                                                  | 09 §2-5 5~6단계       |
 
 ### 2-1. P0-2 주의
 
@@ -42,27 +42,27 @@
 
 ### 2-2. P0-3 변경 목록
 
-| 파일 | 변경 |
-| --- | --- |
-| `package.json` | `"name": "bit-universe"` → `"orbit"` |
-| `client/public/index.html` | `<title>`와 description을 Orbit으로 |
-| `client/src/components/Header.jsx` | 타이틀 텍스트 |
-| `client/src/pages/Home.js` | `Welcome to Orbit` |
-| `client/src/components/Footer.jsx` | 저작권 이름. **연도 2023은 유지** (미결정 7번) |
-| `client/src/App.test.js` | 기대 텍스트를 Orbit으로 |
-| `server/server.js`, `server/db/schema.sql` | 주석 |
-| `server/config/db.js` | `DB_NAME` 기본값 `orbit` |
-| `.env.example` | `DB_NAME=orbit` |
+| 파일                                       | 변경                                           |
+| ------------------------------------------ | ---------------------------------------------- |
+| `package.json`                             | `"name": "bit-universe"` → `"orbit"`           |
+| `client/public/index.html`                 | `<title>`와 description을 Orbit으로            |
+| `client/src/components/Header.jsx`         | 타이틀 텍스트                                  |
+| `client/src/pages/Home.js`                 | `Welcome to Orbit`                             |
+| `client/src/components/Footer.jsx`         | 저작권 이름. **연도 2023은 유지** (미결정 7번) |
+| `client/src/App.test.js`                   | 기대 텍스트를 Orbit으로                        |
+| `server/server.js`, `server/db/schema.sql` | 주석                                           |
+| `server/config/db.js`                      | `DB_NAME` 기본값 `orbit`                       |
+| `.env.example`                             | `DB_NAME=orbit`                                |
 
 ### 2-3. 보류 항목 (이번 실행에서 하지 않음)
 
-| 번호 | 항목 | 이유 |
-| --- | --- | --- |
-| H1 | 푸터 GitHub 링크 주소 | 결정: 저장소 이름은 Orbit으로 변경하되 **저장소 이전은 별도 진행**. 이전 전까지 링크는 `Bit-Universe` 유지 |
-| H2 | 푸터 연도 | 결정: `© 2023–2026`으로 변경 완료 |
-| H3 | 로컬 DB 이름 전환 방식 | 보류: 기존 데이터 확인 후 결정 (재시드 또는 덤프 복원). 코드 기본값만 `orbit`으로 바꿨고 기존 DB는 건드리지 않음 |
-| H4 | 기준 태그 `v0.1.0-legacy` | 완료 (5-2절 참고) |
-| H5 | MySQL 실행 확인 | 완료 (5-4절)
+| 번호 | 항목                      | 이유                                                                                                             |
+| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| H1   | 푸터 GitHub 링크 주소     | 결정: 저장소 이름은 Orbit으로 변경하되 **저장소 이전은 별도 진행**. 이전 전까지 링크는 `Bit-Universe` 유지       |
+| H2   | 푸터 연도                 | 결정: `© 2023–2026`으로 변경 완료                                                                                |
+| H3   | 로컬 DB 이름 전환 방식    | 보류: 기존 데이터 확인 후 결정 (재시드 또는 덤프 복원). 코드 기본값만 `orbit`으로 바꿨고 기존 DB는 건드리지 않음 |
+| H4   | 기준 태그 `v0.1.0-legacy` | 완료 (5-2절 참고)                                                                                                |
+| H5   | MySQL 실행 확인           | 완료 (5-4절)                                                                                                     |
 
 ---
 
@@ -87,14 +87,14 @@
 
 ## 5. 실행 결과
 
-| 번호 | 결과 | 비고 |
-| --- | --- | --- |
-| P0-1 | 완료 | `index.js` 3곳 제거, `reportWebVitals.js` 삭제 |
+| 번호 | 결과 | 비고                                                                                                                                              |
+| ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0-1 | 완료 | `index.js` 3곳 제거, `reportWebVitals.js` 삭제                                                                                                    |
 | P0-2 | 완료 | 6개 패키지 제거. `client/package.json`, `client/package-lock.json`에서 `fortawesome`, `styled-component`, `web-vitals`, `cors` 항목이 모두 사라짐 |
-| P0-3 | 완료 | 2절 목록 + 루트 `package-lock.json`의 이름 (`beat-universe`, 지시 목록에 없던 항목) 함께 정정 |
-| P0-4 | 완료 | 기술 스택 실제 코드 기준으로 정정, 클론 주소를 실제 `origin`으로 변경 |
-| P0-5 | 완료 | `docs/02`, `05`, `06` 정정. `01`, `03`, `04`는 현재 사실과 어긋나는 부분이 없어 변경하지 않음 |
-| P0-6 | 완료 | 아래 검증 결과 |
+| P0-3 | 완료 | 2절 목록 + 루트 `package-lock.json`의 이름 (`beat-universe`, 지시 목록에 없던 항목) 함께 정정                                                     |
+| P0-4 | 완료 | 기술 스택 실제 코드 기준으로 정정, 클론 주소를 실제 `origin`으로 변경                                                                             |
+| P0-5 | 완료 | `docs/02`, `05`, `06` 정정. `01`, `03`, `04`는 현재 사실과 어긋나는 부분이 없어 변경하지 않음                                                     |
+| P0-6 | 완료 | 아래 검증 결과                                                                                                                                    |
 
 ### 5-1. 검증 결과
 
