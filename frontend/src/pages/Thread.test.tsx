@@ -29,10 +29,34 @@ const post: Post = {
 };
 
 const comments: Comment[] = [
-  { id: 1, postId: 5, parentId: null, content: "원댓글", createdAt: "2026-12-05 10:01:00", author: { id: 2, username: "bob", nickname: "밥" }, authorStatus: "ACTIVE" },
-  { id: 2, postId: 5, parentId: 1, content: "대댓글", createdAt: "2026-12-05 10:02:00", author: null, authorStatus: "WITHDRAWN" },
+  {
+    id: 1,
+    postId: 5,
+    parentId: null,
+    content: "원댓글",
+    createdAt: "2026-12-05 10:01:00",
+    author: { id: 2, username: "bob", nickname: "밥" },
+    authorStatus: "ACTIVE",
+  },
+  {
+    id: 2,
+    postId: 5,
+    parentId: 1,
+    content: "대댓글",
+    createdAt: "2026-12-05 10:02:00",
+    author: null,
+    authorStatus: "WITHDRAWN",
+  },
   // 부모 원댓글이 목록에 없는 대댓글 (데이터 이상 상황, orphan)
-  { id: 9, postId: 5, parentId: 99, content: "고아 답글", createdAt: "2026-12-05 10:03:00", author: null, authorStatus: "NONE" },
+  {
+    id: 9,
+    postId: 5,
+    parentId: 99,
+    content: "고아 답글",
+    createdAt: "2026-12-05 10:03:00",
+    author: null,
+    authorStatus: "NONE",
+  },
 ];
 
 const activeSession: AuthSession = {
@@ -157,7 +181,15 @@ test("원댓글 20개 단위로 나누고, 대댓글은 원댓글과 같은 페�
   // 원댓글 25개. 1번 원댓글에만 대댓글을 붙인다
   const many: Comment[] = [
     ...roots(25),
-    { id: 2000, postId: 5, parentId: 1000, content: "첫 원댓글의 답글", createdAt: "2026-12-05 10:00:00", author: null, authorStatus: "NONE" },
+    {
+      id: 2000,
+      postId: 5,
+      parentId: 1000,
+      content: "첫 원댓글의 답글",
+      createdAt: "2026-12-05 10:00:00",
+      author: null,
+      authorStatus: "NONE",
+    },
   ];
   mocked.getComments.mockImplementation(async (_postId, opts) => pageOf(many, opts));
   render(<App />);
@@ -195,7 +227,15 @@ test("새 원댓글을 등록하면 원댓글 기준 마지막 페이지로 이�
   mocked.createComment.mockImplementation(async () => {
     current = [
       ...current,
-      { id: 3000, postId: 5, parentId: null, content: "방금 쓴 원댓글", createdAt: "2026-12-05 11:00:00", author: null, authorStatus: "NONE" },
+      {
+        id: 3000,
+        postId: 5,
+        parentId: null,
+        content: "방금 쓴 원댓글",
+        createdAt: "2026-12-05 11:00:00",
+        author: null,
+        authorStatus: "NONE",
+      },
     ];
     return current[current.length - 1];
   });

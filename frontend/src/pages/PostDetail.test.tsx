@@ -122,7 +122,10 @@ test("댓글 삭제 성공 시 목록에서 사라지지 않고 삭제된 댓글
   mocked.getPost.mockResolvedValue(basePost);
   // 삭제 후 목록을 다시 받으므로 서버 응답 순서를 "삭제 전 → 삭제 후"로 준다
   mocked.getComments
-    .mockResolvedValueOnce({ items: [{ id: 11, postId: 1, content: "댓글", createdAt: "2026-12-01T11:05:00" }], total: 1 })
+    .mockResolvedValueOnce({
+      items: [{ id: 11, postId: 1, content: "댓글", createdAt: "2026-12-01T11:05:00" }],
+      total: 1,
+    })
     .mockResolvedValueOnce({
       items: [{ id: 11, postId: 1, content: null, createdAt: "2026-12-01T11:05:00", isDeleted: true }],
       total: 1,
@@ -206,7 +209,9 @@ test("댓글을 쓰면 새 원댓글이 붙는 마지막 페이지로 옮긴다"
   // 원댓글 20개는 1페이지뿐이다. 등록 후 재조회하면 21개가 되어 2페이지가 생긴다
   let saved = false;
   mocked.getComments.mockImplementation(async () => ({
-    items: saved ? [...makeComments(1, 20), { id: 99, postId: 1, content: "새 댓글", createdAt: "2026-12-01T12:00:00" }] : makeComments(1, 20),
+    items: saved
+      ? [...makeComments(1, 20), { id: 99, postId: 1, content: "새 댓글", createdAt: "2026-12-01T12:00:00" }]
+      : makeComments(1, 20),
     total: saved ? 21 : 20,
   }));
   mocked.createComment.mockImplementation(async () => {
@@ -240,7 +245,9 @@ test("댓글을 불러오지 못해도 글 본문은 보이고, 댓글 영역에
 });
 
 test("글 번호가 숫자가 아니면(400 INVALID_ID) 찾을 수 없다는 안내를 보여 준다", async () => {
-  mocked.getPost.mockRejectedValue({ response: { status: 400, data: { error: "postId must be a positive integer", code: "INVALID_ID" } } });
+  mocked.getPost.mockRejectedValue({
+    response: { status: 400, data: { error: "postId must be a positive integer", code: "INVALID_ID" } },
+  });
   mocked.getComments.mockResolvedValue({ items: [], total: 0 });
   renderPage();
   expect(await screen.findByRole("alert")).toHaveTextContent("게시글을 찾을 수 없습니다.");
@@ -519,7 +526,12 @@ test("비로그인 상태에서 닉네임과 비밀번호를 적어 댓글을 �
   asLoggedOut();
   mocked.getPost.mockResolvedValue(basePost);
   mocked.getComments.mockResolvedValue({ items: [], total: 0 });
-  mocked.createComment.mockResolvedValue({ id: 20, postId: 1, content: "안녕하세요", createdAt: "2026-12-05T10:00:00" });
+  mocked.createComment.mockResolvedValue({
+    id: 20,
+    postId: 1,
+    content: "안녕하세요",
+    createdAt: "2026-12-05T10:00:00",
+  });
 
   renderPage();
   await screen.findByRole("heading", { name: "댓글 0" });

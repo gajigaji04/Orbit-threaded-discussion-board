@@ -124,9 +124,7 @@ export const updatePost = (postId: string | number, post: PostInput & PostPasswo
 
 // 비회원 글 삭제는 body의 password로 판정한다. 회원 글은 password 없이 보낸다
 export const deletePost = (postId: string | number, password?: string): Promise<void> =>
-  api
-    .delete(`/posts/${postId}`, { data: password === undefined ? undefined : { password } })
-    .then(() => undefined);
+  api.delete(`/posts/${postId}`, { data: password === undefined ? undefined : { password } }).then(() => undefined);
 
 export interface CommentsPage {
   items: Comment[];
@@ -213,7 +211,9 @@ export const getMembers = (query: MemberQuery): Promise<ListPage<MemberListItem>
 export const getMember = (id: number): Promise<MemberDetail> =>
   api.get<MemberDetail>(`/admin/users/${id}`).then((res) => res.data);
 
-export type SuspendBody = { reason: string } & ({ duration: string; until?: undefined } | { until: string; duration?: undefined });
+export type SuspendBody = { reason: string } & (
+  { duration: string; until?: undefined } | { until: string; duration?: undefined }
+);
 
 export const suspendMember = (id: number, body: SuspendBody): Promise<MemberDetail> =>
   api.post<MemberDetail>(`/admin/users/${id}/suspend`, body).then((res) => res.data);
@@ -253,7 +253,11 @@ export const createReport = (body: {
   detail?: string;
 }): Promise<ReportItem> => api.post<ReportItem>("/reports", body).then((res) => res.data);
 
-export const getAdminReports = (query: { status: ReportFilter; page: number; limit: number }): Promise<ListPage<ReportItem>> =>
+export const getAdminReports = (query: {
+  status: ReportFilter;
+  page: number;
+  limit: number;
+}): Promise<ListPage<ReportItem>> =>
   api.get<ListPage<ReportItem>>("/admin/reports", { params: query }).then((res) => res.data);
 
 // DELETE_CONTENT: 대상을 소프트 삭제하고 신고를 RESOLVED로. DISMISS: 신고만 DISMISSED로. 둘 다 사유 필수
@@ -269,7 +273,9 @@ export const getAdminRequests = (query: {
   page: number;
   limit: number;
 }): Promise<{ items: AdminRequestItem[]; total: number }> =>
-  api.get<{ items: AdminRequestItem[]; total: number }>("/admin/admin-requests", { params: query }).then((res) => res.data);
+  api
+    .get<{ items: AdminRequestItem[]; total: number }>("/admin/admin-requests", { params: query })
+    .then((res) => res.data);
 
 export const createNomination = (userId: number, reason: string): Promise<AdminRequest> =>
   api.post<AdminRequest>("/admin/admin-nominations", { userId, reason }).then((res) => res.data);

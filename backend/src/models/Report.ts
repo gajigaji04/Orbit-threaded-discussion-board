@@ -30,7 +30,13 @@ export async function findTarget(exec: Exec, type: ReportTargetType, id: number)
 
 export async function insert(
   exec: Exec,
-  input: { targetType: ReportTargetType; targetId: number; reporterId: number; reason: ReportReason; detail: string | null },
+  input: {
+    targetType: ReportTargetType;
+    targetId: number;
+    reporterId: number;
+    reason: ReportReason;
+    detail: string | null;
+  },
 ): Promise<ReportRow> {
   const [result] = await exec.insert(reports).values(input).$returningId();
   const [row] = await exec.select().from(reports).where(eq(reports.id, result.id)).limit(1);

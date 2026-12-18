@@ -5,7 +5,17 @@ import { Link, Navigate } from "react-router-dom";
 import { useAuth, useSignup } from "../queries/auth";
 import { getErrorCode, getErrorStatus, getErrorMessage } from "../utils/apiError";
 import { useDocumentTitle } from "../utils/useDocumentTitle";
-import { button, buttonRow, error as errorCls, field, fieldLabel, formColumn, input, notice, pageTitle } from "../ui/classes";
+import {
+  button,
+  buttonRow,
+  error as errorCls,
+  field,
+  fieldLabel,
+  formColumn,
+  input,
+  notice,
+  pageTitle,
+} from "../ui/classes";
 
 // 서버 규칙과 맞춘다 (아이디·닉네임 50자, 이메일 100자). 길이는 글자 수(코드 포인트) 기준
 const USERNAME_MAX = 50;
@@ -16,7 +26,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const charLength = (s: string) => [...s].length;
 
 // 화면 검사. 통과하면 null, 아니면 안내 문구
-export function validateSignup(v: { username: string; nickname: string; email: string; password: string }): string | null {
+export function validateSignup(v: {
+  username: string;
+  nickname: string;
+  email: string;
+  password: string;
+}): string | null {
   const username = v.username.trim();
   const nickname = v.nickname.trim();
   const email = v.email.trim();
@@ -62,7 +77,8 @@ export default function Signup() {
 
   // 서버 오류 문구는 영어이므로 화면에는 상태와 코드로 고른 한국어만 쓴다
   const serverMessage = (() => {
-    if (code === "USERNAME_BLANK" || code === "EMAIL_BLANK") return getErrorMessage(signup.error, "입력값을 확인하세요.");
+    if (code === "USERNAME_BLANK" || code === "EMAIL_BLANK")
+      return getErrorMessage(signup.error, "입력값을 확인하세요.");
     if (status === 409) return "이미 사용 중이거나 사용할 수 없는 아이디 또는 이메일입니다.";
     if (status === 400) return "입력값을 다시 확인해 주세요.";
     return "가입에 실패했습니다. 잠시 후 다시 시도하세요.";
@@ -90,7 +106,12 @@ export default function Signup() {
       <form className={formColumn} onSubmit={submit} noValidate>
         <label className={field}>
           <span className={fieldLabel}>아이디</span>
-          <input className={input} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+          <input
+            className={input}
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
         </label>
         <label className={field}>
           <span className={fieldLabel}>닉네임 (선택)</span>
@@ -98,7 +119,13 @@ export default function Signup() {
         </label>
         <label className={field}>
           <span className={fieldLabel}>이메일</span>
-          <input className={input} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            className={input}
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
         <label className={field}>
           <span className={fieldLabel}>비밀번호</span>

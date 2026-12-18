@@ -57,13 +57,18 @@ export function toResponse(row: CommentRow): Comment {
   if (row.deletedAt === null) {
     return { id: row.id, postId: row.postId, parentId: row.parentId, content: row.content, createdAt: row.createdAt };
   }
-  return { id: row.id, postId: row.postId, parentId: row.parentId, content: null, createdAt: row.createdAt, isDeleted: true };
+  return {
+    id: row.id,
+    postId: row.postId,
+    parentId: row.parentId,
+    content: null,
+    createdAt: row.createdAt,
+    isDeleted: true,
+  };
 }
 
 // postId를 넘기면 해당 게시글의 댓글만 조회. 삭제된 댓글도 포함한다 (삭제 상태로 표시)
-export async function findPage(
-  { postId, limit, offset }: Pagination & { postId?: unknown },
-): Promise<CommentRow[]> {
+export async function findPage({ postId, limit, offset }: Pagination & { postId?: unknown }): Promise<CommentRow[]> {
   const rows = await db
     .select(columns)
     .from(comments)
@@ -83,7 +88,11 @@ export async function countAll(postId?: unknown): Promise<number> {
 }
 
 export async function findRow(id: number | string): Promise<CommentRow | null> {
-  const rows = await db.select(columns).from(comments).where(eq(comments.id, id as number)).limit(1);
+  const rows = await db
+    .select(columns)
+    .from(comments)
+    .where(eq(comments.id, id as number))
+    .limit(1);
   return rows[0] ? toCommentRow(rows[0]) : null;
 }
 

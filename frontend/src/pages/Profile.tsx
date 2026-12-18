@@ -93,16 +93,26 @@ function ProfileEditForm({ profile }: { profile: PublicProfile }) {
         />
       </label>
       <label className={field}>
-        <span className={fieldLabel}>자기소개 ({charLength(bio)}/{BIO_MAX})</span>
+        <span className={fieldLabel}>
+          자기소개 ({charLength(bio)}/{BIO_MAX})
+        </span>
         <textarea className={textarea} value={bio} onChange={(e) => setBio(e.target.value)} />
       </label>
-      {validation && <p className={errorCls} role="alert">{validation}</p>}
+      {validation && (
+        <p className={errorCls} role="alert">
+          {validation}
+        </p>
+      )}
       {update.isError && (
         <p className={errorCls} role="alert">
           {getErrorMessage(update.error, "프로필을 저장하지 못했습니다. 잠시 후 다시 시도하세요.")}
         </p>
       )}
-      {saved && <p className={success} role="status">프로필을 저장했습니다.</p>}
+      {saved && (
+        <p className={success} role="status">
+          프로필을 저장했습니다.
+        </p>
+      )}
       <div className={buttonRow}>
         <button type="submit" className={button({ tone: "primary" })} disabled={update.isPending}>
           {update.isPending ? "저장 중…" : "저장"}

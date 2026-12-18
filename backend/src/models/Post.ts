@@ -24,7 +24,15 @@ export type PostRow = {
 // 응답: 정상 글은 기존 계약 필드만, 삭제된 글은 본문을 null로 두고 isDeleted, deletedAt을 추가 (docs/13 2-2절)
 export type Post =
   | { id: number; title: string; content: string; createdAt: string; updatedAt: string }
-  | { id: number; title: null; content: null; createdAt: string; updatedAt: string; isDeleted: true; deletedAt: string };
+  | {
+      id: number;
+      title: null;
+      content: null;
+      createdAt: string;
+      updatedAt: string;
+      isDeleted: true;
+      deletedAt: string;
+    };
 
 const columns = {
   id: posts.id,
@@ -110,14 +118,14 @@ function activeCondition(filter: PostFilter) {
 // ESCAPE를 명시한다. 패턴 값은 바인딩으로 넘기므로 SQL 문자열을 이어 붙이지 않는다
 function searchCondition(term: string) {
   const pattern = `%${escapeLike(term)}%`;
-  return or(
-    sql`${posts.title} LIKE ${pattern} ESCAPE '\\\\'`,
-    sql`${posts.content} LIKE ${pattern} ESCAPE '\\\\'`,
-  );
+  return or(sql`${posts.title} LIKE ${pattern} ESCAPE '\\\\'`, sql`${posts.content} LIKE ${pattern} ESCAPE '\\\\'`);
 }
 
 // 좋아요처럼 글 상태와 맞춰야 하는 쓰기용 잠금 조회 (FOR UPDATE). 같은 트랜잭션 안에서 쓴다
-export async function lockRow(exec: Exec, id: number | string): Promise<{ id: number; deletedAt: string | null } | null> {
+export async function lockRow(
+  exec: Exec,
+  id: number | string,
+): Promise<{ id: number; deletedAt: string | null } | null> {
   const rows = await exec
     .select({ id: posts.id, deletedAt: posts.deletedAt })
     .from(posts)
@@ -129,7 +137,11 @@ export async function lockRow(exec: Exec, id: number | string): Promise<{ id: nu
 
 // 삭제 여부와 관계없이 한 건 조회 (없으면 null)
 export async function findRow(id: number | string): Promise<PostRow | null> {
-  const rows = await db.select(columns).from(posts).where(eq(posts.id, id as number)).limit(1);
+  const rows = await db
+    .select(columns)
+    .from(posts)
+    .where(eq(posts.id, id as number))
+    .limit(1);
   return rows[0] ? toPostRow(rows[0]) : null;
 }
 
@@ -156,7 +168,9 @@ export async function create({
   boardId?: number;
 }): Promise<PostRow | null> {
   // boardId가 없으면 DB 기본값(자유 게시판, 1)을 쓴다
-  const result = await db.insert(posts).values({ title, content, userId, ...(boardId === undefined ? {} : { boardId }) });
+  const result = await db
+    .insert(posts)
+    .values({ title, content, userId, ...(boardId === undefined ? {} : { boardId }) });
   return findRow(result[0].insertId);
 }
 

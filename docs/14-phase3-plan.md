@@ -10,19 +10,19 @@
 
 ## 1. 현재 상태 (기준선)
 
-| 항목 | 현재 (`client/`) |
-| --- | --- |
-| 빌드 | CRA (`react-scripts` 5), JavaScript (`.js`/`.jsx` 혼용) |
-| 라우팅 | `App.js`: `/`, `/posts`, `/posts/:postId`, `/about`, `/contact` |
-| 서버 상태 | 컴포넌트마다 `useEffect`로 직접 호출. `client/src/api.js`에 모아 둠 |
-| 게시글 목록 | 배열을 기대함. 서버가 기본 20건만 주므로 **21건 이상이면 뒤쪽 글이 안 보임** (페이지 UI 없음) |
-| 게시글 상세 | 삭제된 글(`isDeleted: true`)을 구분하지 않음. `title`·`content`가 `null`이라 빈 화면이 나옴 |
-| 댓글 | 삭제된 댓글(`content: null`, `isDeleted: true`)을 구분하지 않음. 빈 줄이 남음 |
-| 수정 | 게시글 수정 UI 없음 (`PUT /api/posts/:id`는 서버에 있음) |
-| 에러 처리 | `deletePost`, `createComment`, `deleteComment`는 try/catch 없음. 실패 시 아무 표시 없이 무시되거나 예외가 밖으로 샘 |
-| 스타일 | `App.css`, `index.css`, `styles/Header.css`, `Sidebar.css`, `Footer.css` |
-| 테스트 | `App.test.js` 1건 (`react-scripts test`, Jest). 헤더에 "Orbit" 문구 확인 |
-| 서버 계약 | Phase 2 완료. 삭제 상태 필드와 `code` 필드가 있음 (`docs/13` 2절, 4절) |
+| 항목        | 현재 (`client/`)                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| 빌드        | CRA (`react-scripts` 5), JavaScript (`.js`/`.jsx` 혼용)                                                             |
+| 라우팅      | `App.js`: `/`, `/posts`, `/posts/:postId`, `/about`, `/contact`                                                     |
+| 서버 상태   | 컴포넌트마다 `useEffect`로 직접 호출. `client/src/api.js`에 모아 둠                                                 |
+| 게시글 목록 | 배열을 기대함. 서버가 기본 20건만 주므로 **21건 이상이면 뒤쪽 글이 안 보임** (페이지 UI 없음)                       |
+| 게시글 상세 | 삭제된 글(`isDeleted: true`)을 구분하지 않음. `title`·`content`가 `null`이라 빈 화면이 나옴                         |
+| 댓글        | 삭제된 댓글(`content: null`, `isDeleted: true`)을 구분하지 않음. 빈 줄이 남음                                       |
+| 수정        | 게시글 수정 UI 없음 (`PUT /api/posts/:id`는 서버에 있음)                                                            |
+| 에러 처리   | `deletePost`, `createComment`, `deleteComment`는 try/catch 없음. 실패 시 아무 표시 없이 무시되거나 예외가 밖으로 샘 |
+| 스타일      | `App.css`, `index.css`, `styles/Header.css`, `Sidebar.css`, `Footer.css`                                            |
+| 테스트      | `App.test.js` 1건 (`react-scripts test`, Jest). 헤더에 "Orbit" 문구 확인                                            |
+| 서버 계약   | Phase 2 완료. 삭제 상태 필드와 `code` 필드가 있음 (`docs/13` 2절, 4절)                                              |
 
 ---
 
@@ -30,21 +30,21 @@
 
 `docs/09` Phase 3 목록을 그대로 옮기되, 승인이 필요한 항목은 6절에서 따로 표시합니다.
 
-| 번호 | 항목 | 종류 | 근거 |
-| --- | --- | --- | --- |
-| F1 | 게시글 수정 UI (`PUT /api/posts/:id`) | 기능 | docs/09 |
-| F2 | 삭제된 게시글 화면 ("삭제된 게시글입니다" 표시, 본문 숨김) | 기능 | docs/09, docs/13 2-2 |
-| F3 | 삭제된 댓글 표시 ("삭제된 댓글입니다", `content: null` 처리) | 기능 | docs/13 2-3 (결정 D3) |
-| F4 | 목록 페이지네이션 UI (`page`, `limit`, `X-Total-Count`) | 기능 | docs/13 3절. Phase 2에서 Phase 3으로 넘긴 항목 |
-| F5 | 에러 처리: 댓글 작성·삭제, 게시글 삭제, 수정의 실패 표시 | 기능 | docs/09 (try/catch 누락 해소) |
-| F6 | 409 `POST_DELETED`, `COMMENT_DELETED` 등 `code` 기반 메시지 분기 | 기능 | docs/13 2-2 |
-| F7 | About, Contact 보류 상태 유지 | 범위 제외 | docs/09 3절 |
-| F8 | **대댓글 작성 UI** | **이관 제안 (7절 Q1)** | docs/09 완료 기준에 있으나 `comments.parent_id`는 Phase 4 항목 |
-| S1 | Vite 전환 (CRA 제거) | 스택 | docs/09, docs/12 2절 (Phase 3에서 Vite와 TypeScript) |
-| S2 | 클라이언트 TypeScript 전환 | 스택 | docs/12 2절 |
-| S3 | Tailwind CSS 도입, 기존 CSS 이관 후 삭제 | 스택 | docs/09 (CLAUDE.md 승인 전 금지 목록) |
-| S4 | TanStack Query 도입 | 스택 | docs/09 (CLAUDE.md 승인 전 금지 목록) |
-| S5 | 테스트 러너 (CRA 제거 후 Jest 대체) | 스택 | 7절 Q3 |
+| 번호 | 항목                                                             | 종류                   | 근거                                                           |
+| ---- | ---------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------- |
+| F1   | 게시글 수정 UI (`PUT /api/posts/:id`)                            | 기능                   | docs/09                                                        |
+| F2   | 삭제된 게시글 화면 ("삭제된 게시글입니다" 표시, 본문 숨김)       | 기능                   | docs/09, docs/13 2-2                                           |
+| F3   | 삭제된 댓글 표시 ("삭제된 댓글입니다", `content: null` 처리)     | 기능                   | docs/13 2-3 (결정 D3)                                          |
+| F4   | 목록 페이지네이션 UI (`page`, `limit`, `X-Total-Count`)          | 기능                   | docs/13 3절. Phase 2에서 Phase 3으로 넘긴 항목                 |
+| F5   | 에러 처리: 댓글 작성·삭제, 게시글 삭제, 수정의 실패 표시         | 기능                   | docs/09 (try/catch 누락 해소)                                  |
+| F6   | 409 `POST_DELETED`, `COMMENT_DELETED` 등 `code` 기반 메시지 분기 | 기능                   | docs/13 2-2                                                    |
+| F7   | About, Contact 보류 상태 유지                                    | 범위 제외              | docs/09 3절                                                    |
+| F8   | **대댓글 작성 UI**                                               | **이관 제안 (7절 Q1)** | docs/09 완료 기준에 있으나 `comments.parent_id`는 Phase 4 항목 |
+| S1   | Vite 전환 (CRA 제거)                                             | 스택                   | docs/09, docs/12 2절 (Phase 3에서 Vite와 TypeScript)           |
+| S2   | 클라이언트 TypeScript 전환                                       | 스택                   | docs/12 2절                                                    |
+| S3   | Tailwind CSS 도입, 기존 CSS 이관 후 삭제                         | 스택                   | docs/09 (CLAUDE.md 승인 전 금지 목록)                          |
+| S4   | TanStack Query 도입                                              | 스택                   | docs/09 (CLAUDE.md 승인 전 금지 목록)                          |
+| S5   | 테스트 러너 (CRA 제거 후 Jest 대체)                              | 스택                   | 7절 Q3                                                         |
 
 > 완료 기준 (docs/09): "게시글 수정, 대댓글 작성, 삭제 상태 표시가 화면에서 동작." 대댓글 작성(F8)은 Phase 4 DB 변경(`parent_id`)이 먼저 있어야 하므로, 이 기준은 **F8을 Phase 4로 옮기는 쪽으로 정정**하는 것을 제안합니다 (Q1).
 
@@ -52,15 +52,15 @@
 
 ## 3. 현재 API 계약과 클라이언트 영향
 
-| 요청 | 응답 | 클라이언트 처리 |
-| --- | --- | --- |
-| `GET /api/posts?page=&limit=` | 배열. 헤더 `X-Total-Count` | 헤더를 읽어 페이지 수 계산 (F4) |
-| `GET /api/posts/:id` (삭제됨) | 200, `isDeleted: true`, `title`·`content` `null` | 삭제 안내 화면 (F2) |
-| `PUT /api/posts/:id` | 200 수정된 글. 삭제된 글이면 409 `POST_DELETED` | 수정 폼, 409 메시지 (F1, F6) |
-| `POST /api/comments` (삭제된 글) | 409 `POST_DELETED` | 메시지 표시 (F5, F6) |
-| `GET /api/comments?postId=` | 배열. 삭제된 댓글은 `isDeleted: true`, `content: null` | 문구 치환 (F3) |
-| `DELETE /api/comments/:id` | 200 (소프트 삭제) | 목록의 해당 댓글을 "삭제된 댓글"로 바꿈 (F3) |
-| 에러 응답 | `{ error, code? }` (Phase 2에서 `code`는 새 오류에만 추가) | `code`가 있으면 `code` 기준, 없으면 `error` 문구 사용 |
+| 요청                             | 응답                                                       | 클라이언트 처리                                       |
+| -------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
+| `GET /api/posts?page=&limit=`    | 배열. 헤더 `X-Total-Count`                                 | 헤더를 읽어 페이지 수 계산 (F4)                       |
+| `GET /api/posts/:id` (삭제됨)    | 200, `isDeleted: true`, `title`·`content` `null`           | 삭제 안내 화면 (F2)                                   |
+| `PUT /api/posts/:id`             | 200 수정된 글. 삭제된 글이면 409 `POST_DELETED`            | 수정 폼, 409 메시지 (F1, F6)                          |
+| `POST /api/comments` (삭제된 글) | 409 `POST_DELETED`                                         | 메시지 표시 (F5, F6)                                  |
+| `GET /api/comments?postId=`      | 배열. 삭제된 댓글은 `isDeleted: true`, `content: null`     | 문구 치환 (F3)                                        |
+| `DELETE /api/comments/:id`       | 200 (소프트 삭제)                                          | 목록의 해당 댓글을 "삭제된 댓글"로 바꿈 (F3)          |
+| 에러 응답                        | `{ error, code? }` (Phase 2에서 `code`는 새 오류에만 추가) | `code`가 있으면 `code` 기준, 없으면 `error` 문구 사용 |
 
 > 확인 필요: 현재 서버 에러 응답이 `{ error: "..." }` 문자열인지, `{ error: { code, message } }`인지 **구현 전에 `orbit_test` 특성 테스트 기준으로 다시 확인**한다. `docs/13` D5 결정(에러 형식 전환)은 CLAUDE.md상 승인 범위 밖이었으므로, 실제 응답 형식에 맞춰 클라이언트를 짠다.
 
@@ -70,18 +70,18 @@
 
 변경 폭을 줄이기 위해 **기능을 먼저 CRA에서 만들고, 도구 교체는 나중에** 합니다. 기능 단계에서 화면이 바뀌지 않는 것을 기준으로 삼습니다.
 
-| 단계 | 내용 | 승인 항목 | 검증 |
-| --- | --- | --- | --- |
-| 3-0 | 이 계획 승인. CLAUDE.md의 "승인 전 금지" 목록 갱신 | Q1~Q5 | 문서 |
-| 3-1 | `api.js` 정리 (헤더 읽기, 에러 `code` 추출, 수정 함수 추가). 컴포넌트 직접 axios 호출 제거 | 없음 | `npm run build`, 기존 테스트 |
-| 3-2 | F5, F6: 실패 처리와 메시지 (댓글, 삭제, 수정) | 없음 | 수동 확인 (서버 실행) |
-| 3-3 | F2, F3: 삭제 상태 표시 | 없음 | 수동 확인 |
-| 3-4 | F1: 게시글 수정 UI | 없음 | 수동 확인 |
-| 3-5 | F4: 페이지네이션 UI | 없음 | 수동 확인 (21건 이상 데이터는 `orbit_verify`에서 만든 뒤 삭제) |
-| 3-6 | S1, S2: Vite + TypeScript 전환. 기존 화면 동일성 확인 | Q2, Q3, Q5 | `npm run build`, 화면 비교 |
-| 3-7 | S4: TanStack Query로 서버 상태 교체 (`useEffect` 호출 제거) | Q4 | 화면 비교, 캐시 무효화 확인 |
-| 3-8 | S3: Tailwind 이관, 기존 CSS 파일 삭제 | Q5 | 화면 비교 (헤더, 사이드바, 푸터 포함) |
-| 3-9 | 문서 갱신: CLAUDE.md 클라이언트 규칙, README 기술 스택 표, docs 06 명령어 | 없음 | 문서 |
+| 단계 | 내용                                                                                       | 승인 항목  | 검증                                                           |
+| ---- | ------------------------------------------------------------------------------------------ | ---------- | -------------------------------------------------------------- |
+| 3-0  | 이 계획 승인. CLAUDE.md의 "승인 전 금지" 목록 갱신                                         | Q1~Q5      | 문서                                                           |
+| 3-1  | `api.js` 정리 (헤더 읽기, 에러 `code` 추출, 수정 함수 추가). 컴포넌트 직접 axios 호출 제거 | 없음       | `npm run build`, 기존 테스트                                   |
+| 3-2  | F5, F6: 실패 처리와 메시지 (댓글, 삭제, 수정)                                              | 없음       | 수동 확인 (서버 실행)                                          |
+| 3-3  | F2, F3: 삭제 상태 표시                                                                     | 없음       | 수동 확인                                                      |
+| 3-4  | F1: 게시글 수정 UI                                                                         | 없음       | 수동 확인                                                      |
+| 3-5  | F4: 페이지네이션 UI                                                                        | 없음       | 수동 확인 (21건 이상 데이터는 `orbit_verify`에서 만든 뒤 삭제) |
+| 3-6  | S1, S2: Vite + TypeScript 전환. 기존 화면 동일성 확인                                      | Q2, Q3, Q5 | `npm run build`, 화면 비교                                     |
+| 3-7  | S4: TanStack Query로 서버 상태 교체 (`useEffect` 호출 제거)                                | Q4         | 화면 비교, 캐시 무효화 확인                                    |
+| 3-8  | S3: Tailwind 이관, 기존 CSS 파일 삭제                                                      | Q5         | 화면 비교 (헤더, 사이드바, 푸터 포함)                          |
+| 3-9  | 문서 갱신: CLAUDE.md 클라이언트 규칙, README 기술 스택 표, docs 06 명령어                  | 없음       | 문서                                                           |
 
 - 각 단계는 별도 커밋 후보로 나눈다 (커밋은 사용자 지시 후에만 수행).
 - 테스트 데이터는 `orbit_verify`에서만 만들고, 검증 후 삭제. `orbit`과 `bit_universe`에는 쓰지 않는다.
@@ -98,26 +98,26 @@
 
 ## 6. 위험과 대응
 
-| 위험 | 대응 |
-| --- | --- |
-| 목록이 배열이라 페이지 UI 추가 시 `X-Total-Count` 누락 | 헤더를 CORS 노출 없이 같은 출처에서 읽는지 먼저 확인 (CRA proxy와 프로덕션 모두 같은 출처) |
-| CRA 제거 중 기존 테스트 깨짐 | 3-6 전에 `App.test.js`를 새 러너로 옮겨 1건 통과 확인 |
-| Tailwind 이관 중 화면이 달라짐 | 3-8 전에 화면 스크린샷 기준을 만든다 (브라우저에서 헤더, 사이드바, 게시글 목록, 상세 화면 캡처) |
-| 수정 기능으로 `updated_at` 표시 혼동 | 수정 여부는 목록에 표시하지 않음 (범위 밖). 상세에서 `updatedAt`이 있을 때만 표시 |
-| 기존 로컬 DB `bit_universe` 데이터 | 이 단계에서 건드리지 않음 (TODO 4번 미결정 유지) |
+| 위험                                                   | 대응                                                                                            |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| 목록이 배열이라 페이지 UI 추가 시 `X-Total-Count` 누락 | 헤더를 CORS 노출 없이 같은 출처에서 읽는지 먼저 확인 (CRA proxy와 프로덕션 모두 같은 출처)      |
+| CRA 제거 중 기존 테스트 깨짐                           | 3-6 전에 `App.test.js`를 새 러너로 옮겨 1건 통과 확인                                           |
+| Tailwind 이관 중 화면이 달라짐                         | 3-8 전에 화면 스크린샷 기준을 만든다 (브라우저에서 헤더, 사이드바, 게시글 목록, 상세 화면 캡처) |
+| 수정 기능으로 `updated_at` 표시 혼동                   | 수정 여부는 목록에 표시하지 않음 (범위 밖). 상세에서 `updatedAt`이 있을 때만 표시               |
+| 기존 로컬 DB `bit_universe` 데이터                     | 이 단계에서 건드리지 않음 (TODO 4번 미결정 유지)                                                |
 
 ---
 
 ## 7. 승인 요청 항목
 
-| 번호 | 항목 | 제안 | 이유 |
-| --- | --- | --- | --- |
-| **Q1** | 대댓글 작성 UI (F8) | **Phase 4로 이관**. Phase 3 완료 기준은 "게시글 수정, 삭제 상태 표시, 페이지 이동"으로 정정 | `parent_id` 마이그레이션이 Phase 4에 있음. Phase 3에서 만들면 DB 없는 UI가 됨 |
-| **Q2** | Vite + TypeScript 전환 (S1, S2) | **승인** (docs/09, docs/12 2절에 이미 기록됨) | 이미 계획된 전환. 추가 라이브러리: `vite`, `@vitejs/plugin-react`, `typescript`, React 타입 패키지. 제거: `react-scripts` |
-| **Q3** | 테스트 러너 | **Vitest + @testing-library/react 유지**. 새 패키지: `vitest`, `jsdom`. 서버의 `node:test`와 분리 | CRA의 Jest 설정을 Vite에서 그대로 쓸 수 없음. CLAUDE.md의 "추가 테스트 패키지 없음"은 **서버 테스트** 규칙이므로 클라이언트에 별도 승인이 필요함 |
-| **Q4** | TanStack Query (S4) | **승인**. 추가 라이브러리: `@tanstack/react-query` | docs/09에 있음. 수정·삭제 후 목록 갱신에 캐시 무효화가 필요함. 대안: 직접 `useState`로 구현 (승인 없이 가능하지만 중복 코드가 늘어남) |
-| **Q5** | Tailwind CSS (S3), 디렉토리 구조 | **승인**. 추가: `tailwindcss`, `postcss`, `autoprefixer` (Vite 설정 기준). 기존 CSS 5개 파일은 3-8에서 삭제 | docs/09 결정 (v2 확정). CLAUDE.md 승인 목록에 추가 필요 |
-| **Q6** | `client/src/components/Footer.jsx` 디스크 변경 (TODO 3번) | 구현 전에 값을 확인하고 커밋 범위에 포함할지 결정 | 현재 워킹 트리에 미커밋 변경이 있음. Phase 3 작업과 섞이지 않게 먼저 정리 |
+| 번호   | 항목                                                      | 제안                                                                                                        | 이유                                                                                                                                             |
+| ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Q1** | 대댓글 작성 UI (F8)                                       | **Phase 4로 이관**. Phase 3 완료 기준은 "게시글 수정, 삭제 상태 표시, 페이지 이동"으로 정정                 | `parent_id` 마이그레이션이 Phase 4에 있음. Phase 3에서 만들면 DB 없는 UI가 됨                                                                    |
+| **Q2** | Vite + TypeScript 전환 (S1, S2)                           | **승인** (docs/09, docs/12 2절에 이미 기록됨)                                                               | 이미 계획된 전환. 추가 라이브러리: `vite`, `@vitejs/plugin-react`, `typescript`, React 타입 패키지. 제거: `react-scripts`                        |
+| **Q3** | 테스트 러너                                               | **Vitest + @testing-library/react 유지**. 새 패키지: `vitest`, `jsdom`. 서버의 `node:test`와 분리           | CRA의 Jest 설정을 Vite에서 그대로 쓸 수 없음. CLAUDE.md의 "추가 테스트 패키지 없음"은 **서버 테스트** 규칙이므로 클라이언트에 별도 승인이 필요함 |
+| **Q4** | TanStack Query (S4)                                       | **승인**. 추가 라이브러리: `@tanstack/react-query`                                                          | docs/09에 있음. 수정·삭제 후 목록 갱신에 캐시 무효화가 필요함. 대안: 직접 `useState`로 구현 (승인 없이 가능하지만 중복 코드가 늘어남)            |
+| **Q5** | Tailwind CSS (S3), 디렉토리 구조                          | **승인**. 추가: `tailwindcss`, `postcss`, `autoprefixer` (Vite 설정 기준). 기존 CSS 5개 파일은 3-8에서 삭제 | docs/09 결정 (v2 확정). CLAUDE.md 승인 목록에 추가 필요                                                                                          |
+| **Q6** | `client/src/components/Footer.jsx` 디스크 변경 (TODO 3번) | 구현 전에 값을 확인하고 커밋 범위에 포함할지 결정                                                           | 현재 워킹 트리에 미커밋 변경이 있음. Phase 3 작업과 섞이지 않게 먼저 정리                                                                        |
 
 > Q1~Q5의 승인 범위: 승인 시 CLAUDE.md "기술 스택" 섹션에 Phase 3 승인 스택을 기록하고, 승인되지 않은 항목은 사용하지 않는다.
 
@@ -125,10 +125,10 @@
 
 ## 8. 변경 이력
 
-| 날짜 | 내용 |
-| --- | --- |
-| 2026-12-04 | 최초 작성. 현재 클라이언트 상태 기준선 기록. Q1~Q6 승인 대기 |
-| 2026-12-04 | 사용자 승인으로 3-6~3-9 구현 (Vite+TS, Vitest, TanStack Query, Tailwind). 결과는 10절
+| 날짜       | 내용                                                                                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-04 | 최초 작성. 현재 클라이언트 상태 기준선 기록. Q1~Q6 승인 대기                                                                                                                                                                                                        |
+| 2026-12-04 | 사용자 승인으로 3-6~3-9 구현 (Vite+TS, Vitest, TanStack Query, Tailwind). 결과는 10절                                                                                                                                                                               |
 | 2026-12-04 | 사용자 "시작" 지시로 3-1~3-5 구현. F1(수정 UI), F2·F3(삭제 상태), F4(페이지네이션), F5·F6(오류 처리). 테스트 10건 추가. Q1은 권장안대로 F8을 Phase 4로 옮기는 것으로 진행 (docs/09 완료 기준 정정은 승인 후 반영). Q6: `Footer.jsx`는 `git diff` 변경 없음 (정리됨) |
 
 ---
@@ -144,14 +144,14 @@
 
 ### 승인 결과
 
-| 번호 | 항목 | 결과 | 구현 메모 |
-| --- | --- | --- | --- |
-| Q1 | 대댓글 UI를 Phase 4로 이관 | 승인 (권장안) | docs/09 Phase 3 체크리스트와 완료 기준 정정 |
-| Q2 | Vite + TypeScript | 승인 | Vite 8, TypeScript 6 (strict). 루트 서버와 같은 주 버전 |
-| Q3 | Vitest | 승인 | Vitest 5 + jsdom. jest-dom은 Vitest용 진입점이 있는 6으로 올림 |
-| Q4 | TanStack Query | 승인 | 5.x. 서버 상태 훅은 `client/src/queries/posts.ts` |
-| Q5 | Tailwind CSS | 승인 | **Tailwind 4**. v3의 postcss·autoprefixer 대신 `@tailwindcss/vite` 사용 (v4 방식) |
-| Q6 | Footer.jsx 미커밋 변경 | 정리됨 | `git diff`에 변경 없음 |
+| 번호 | 항목                       | 결과          | 구현 메모                                                                         |
+| ---- | -------------------------- | ------------- | --------------------------------------------------------------------------------- |
+| Q1   | 대댓글 UI를 Phase 4로 이관 | 승인 (권장안) | docs/09 Phase 3 체크리스트와 완료 기준 정정                                       |
+| Q2   | Vite + TypeScript          | 승인          | Vite 8, TypeScript 6 (strict). 루트 서버와 같은 주 버전                           |
+| Q3   | Vitest                     | 승인          | Vitest 5 + jsdom. jest-dom은 Vitest용 진입점이 있는 6으로 올림                    |
+| Q4   | TanStack Query             | 승인          | 5.x. 서버 상태 훅은 `client/src/queries/posts.ts`                                 |
+| Q5   | Tailwind CSS               | 승인          | **Tailwind 4**. v3의 postcss·autoprefixer 대신 `@tailwindcss/vite` 사용 (v4 방식) |
+| Q6   | Footer.jsx 미커밋 변경     | 정리됨        | `git diff`에 변경 없음                                                            |
 
 ### 추가로 바뀐 의존성 (승인 범위 안의 부속)
 
@@ -162,13 +162,13 @@
 
 ### 단계별 결과
 
-| 단계 | 내용 | 검증 |
-| --- | --- | --- |
-| 3-1~3-5 | 수정 UI, 삭제 상태, 페이지네이션, 오류 처리 (CRA 위) | 테스트 10건, 빌드 성공 |
-| 3-6 | Vite + TypeScript, Vitest 전환. 파일을 `.ts`/`.tsx`로 변경 | 타입 검사 0건 오류, 테스트 11건, 빌드 성공, dev 프록시 `/api` → :5000 확인 |
-| 3-7 | TanStack Query 전환. `useEffect` 호출 제거 | 테스트 15건, 브라우저 시나리오 23/23, 회귀 7/7 |
-| 3-8 | Tailwind 전환. `App.css`, `styles/*.css` 삭제 | 스냅샷 11장 픽셀 비교 **전부 동일**, 시나리오 23/23, 회귀 7/7 |
-| 3-9 | 문서 갱신 (CLAUDE.md, README, docs 05·06·09·14) | — |
+| 단계    | 내용                                                       | 검증                                                                       |
+| ------- | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 3-1~3-5 | 수정 UI, 삭제 상태, 페이지네이션, 오류 처리 (CRA 위)       | 테스트 10건, 빌드 성공                                                     |
+| 3-6     | Vite + TypeScript, Vitest 전환. 파일을 `.ts`/`.tsx`로 변경 | 타입 검사 0건 오류, 테스트 11건, 빌드 성공, dev 프록시 `/api` → :5000 확인 |
+| 3-7     | TanStack Query 전환. `useEffect` 호출 제거                 | 테스트 15건, 브라우저 시나리오 23/23, 회귀 7/7                             |
+| 3-8     | Tailwind 전환. `App.css`, `styles/*.css` 삭제              | 스냅샷 11장 픽셀 비교 **전부 동일**, 시나리오 23/23, 회귀 7/7              |
+| 3-9     | 문서 갱신 (CLAUDE.md, README, docs 05·06·09·14)            | —                                                                          |
 
 ### 구현 중 발견하고 고친 것
 
@@ -233,14 +233,14 @@
 
 실행: `npm audit --omit=dev --json` (client). `npm audit fix`와 버전 변경은 하지 않음. 합계: critical 1, high 4, moderate 2.
 
-| 패키지 | 심각도 | 설치 버전 | 경로 | 브라우저 번들 포함 | 이 앱에서의 영향 |
-| --- | --- | --- | --- | --- | --- |
-| `axios` | high | 1.6.2 (직접, `^1.6.2`) | 직접 의존 | 포함 (XHR 어댑터) | 낮음. 요청 URL은 `/api` 고정 + 사용자 값 치환만 쓰며 외부 호스트로 가지 않음. SSRF·Node http 어댑터 항목은 번들에 `http: null`이라 해당 없음. 다만 버전이 오래되어 advisory가 많음 (prototype pollution, header injection 등) |
-| `react-router-dom` | high | 6.20.0 (직접, `^6.20.0`) | 직접 의존 | 포함 | 낮음. `navigate("/posts")`는 고정 경로, `Link`는 고정 경로 또는 서버가 준 숫자 id, `useSearchParams`의 page는 `parsePage`로 숫자 변환. 사용자 입력이 이동 목적지나 redirect로 가지 않아 open redirect·XSS 항목은 도달하지 않음. matchPath ReDoS(high)는 긴 URL 입력에서 이론상 가능하나 본인 탭에만 영향 |
-| `react-router` 6.20.0, `@remix-run/router` 1.13.0 | high, moderate | — | `react-router-dom` 하위 | 포함 | 위와 같음 |
-| `form-data` 4.0.0 | critical | — | `axios/node_modules/form-data` | **미포함** (번들 안에는 `'multipart/form-data'` 문자열만 있음) | 없음. Node 전용 경로. 브라우저에서는 쓰이지 않음 |
-| `follow-redirects` 1.15.3 | moderate | — | `axios` 하위 | **미포함** | 없음. Node http 어댑터 전용 |
-| `@babel/runtime` 7.23.4 | moderate | — | `@testing-library/react` 하위 | **미포함** | 없음. 테스트 도구 경로이며 `dependencies`에 잘못 들어 있는 문제 |
+| 패키지                                            | 심각도         | 설치 버전                | 경로                           | 브라우저 번들 포함                                             | 이 앱에서의 영향                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------- | -------------- | ------------------------ | ------------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `axios`                                           | high           | 1.6.2 (직접, `^1.6.2`)   | 직접 의존                      | 포함 (XHR 어댑터)                                              | 낮음. 요청 URL은 `/api` 고정 + 사용자 값 치환만 쓰며 외부 호스트로 가지 않음. SSRF·Node http 어댑터 항목은 번들에 `http: null`이라 해당 없음. 다만 버전이 오래되어 advisory가 많음 (prototype pollution, header injection 등)                                                                            |
+| `react-router-dom`                                | high           | 6.20.0 (직접, `^6.20.0`) | 직접 의존                      | 포함                                                           | 낮음. `navigate("/posts")`는 고정 경로, `Link`는 고정 경로 또는 서버가 준 숫자 id, `useSearchParams`의 page는 `parsePage`로 숫자 변환. 사용자 입력이 이동 목적지나 redirect로 가지 않아 open redirect·XSS 항목은 도달하지 않음. matchPath ReDoS(high)는 긴 URL 입력에서 이론상 가능하나 본인 탭에만 영향 |
+| `react-router` 6.20.0, `@remix-run/router` 1.13.0 | high, moderate | —                        | `react-router-dom` 하위        | 포함                                                           | 위와 같음                                                                                                                                                                                                                                                                                                |
+| `form-data` 4.0.0                                 | critical       | —                        | `axios/node_modules/form-data` | **미포함** (번들 안에는 `'multipart/form-data'` 문자열만 있음) | 없음. Node 전용 경로. 브라우저에서는 쓰이지 않음                                                                                                                                                                                                                                                         |
+| `follow-redirects` 1.15.3                         | moderate       | —                        | `axios` 하위                   | **미포함**                                                     | 없음. Node http 어댑터 전용                                                                                                                                                                                                                                                                              |
+| `@babel/runtime` 7.23.4                           | moderate       | —                        | `@testing-library/react` 하위  | **미포함**                                                     | 없음. 테스트 도구 경로이며 `dependencies`에 잘못 들어 있는 문제                                                                                                                                                                                                                                          |
 
 **결론:** 이 앱의 실제 노출은 낮다. 번들에 실제로 들어가는 것은 `axios`와 `react-router-dom`이고, 그 advisory 대부분은 이 앱의 사용 경로(고정 URL, 상대 `/api`, 숫자 id)에서 도달하지 않는다. 그래도 두 패키지 모두 버전이 오래되어 업그레이드가 필요하다. `form-data`(critical)는 `axios`를 올리면 같이 정리된다. audit은 모든 항목에 수정 버전이 있다고 표시하지만, 구체 버전은 이번 조사에서 정하지 않았다.
 

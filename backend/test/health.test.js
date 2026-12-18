@@ -48,9 +48,28 @@ test("findMissing: 테이블 누락과 컬럼 누락을 구분해 알려준다",
     ["posts", ["id", "board_id"]],
     ["post_likes", ["post_id"]],
   ]);
-  assert.deepEqual(hs.findMissing(required, [{ t: "posts", c: "id" }, { t: "posts", c: "board_id" }, { t: "post_likes", c: "post_id" }]), []);
-  assert.deepEqual(hs.findMissing(required, [{ t: "posts", c: "id" }, { t: "post_likes", c: "post_id" }]), ["posts.board_id"]);
-  assert.deepEqual(hs.findMissing(required, [{ t: "posts", c: "id" }, { t: "posts", c: "board_id" }]), ["post_likes"]);
+  assert.deepEqual(
+    hs.findMissing(required, [
+      { t: "posts", c: "id" },
+      { t: "posts", c: "board_id" },
+      { t: "post_likes", c: "post_id" },
+    ]),
+    [],
+  );
+  assert.deepEqual(
+    hs.findMissing(required, [
+      { t: "posts", c: "id" },
+      { t: "post_likes", c: "post_id" },
+    ]),
+    ["posts.board_id"],
+  );
+  assert.deepEqual(
+    hs.findMissing(required, [
+      { t: "posts", c: "id" },
+      { t: "posts", c: "board_id" },
+    ]),
+    ["post_likes"],
+  );
 });
 
 test("checkReady 정상: 200 대응 상태 ok, 응답 키는 외부 공개 항목만", async () => {
@@ -79,7 +98,10 @@ test("checkReady DB 연결 실패: unavailable, 스키마는 건너뜀, 응답�
   for (const secret of ["10.9.8.7", "3306", "root", "ECONNREFUSED", "connect"]) {
     assert.ok(!body.includes(secret), `응답에 ${secret} 없음`);
   }
-  assert.ok(notes.some((note) => note.includes("ECONNREFUSED")), "로그에는 오류 코드가 남는다");
+  assert.ok(
+    notes.some((note) => note.includes("ECONNREFUSED")),
+    "로그에는 오류 코드가 남는다",
+  );
 });
 
 test("checkReady 응답 지연: 제한 시간 안에 timeout으로 판정한다", async () => {
@@ -141,8 +163,16 @@ test("checkHealth는 DB와 무관하게 ok이고 공개 항목만 준다", () =>
 
 const realDbHost = process.env.DB_HOST || "127.0.0.1";
 const realDbPort = Number(process.env.DB_PORT || 3306);
-const SECRETS = [process.env.DB_USER, process.env.DB_PASSWORD, process.env.IDENTIFIER_HMAC_KEY, "orbit_test", "SELECT", "information_schema", "ECONNREFUSED", "Access denied"]
-  .filter((value) => typeof value === "string" && value.length >= 4);
+const SECRETS = [
+  process.env.DB_USER,
+  process.env.DB_PASSWORD,
+  process.env.IDENTIFIER_HMAC_KEY,
+  "orbit_test",
+  "SELECT",
+  "information_schema",
+  "ECONNREFUSED",
+  "Access denied",
+].filter((value) => typeof value === "string" && value.length >= 4);
 
 function assertNoSecrets(text) {
   for (const secret of SECRETS) {

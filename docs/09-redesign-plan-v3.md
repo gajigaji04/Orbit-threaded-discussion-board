@@ -9,18 +9,18 @@
 
 ## 1. 결정 기록
 
-| 항목 | 결정 | 상태 |
-| --- | --- | --- |
-| 스타일 | Tailwind CSS | 확정 (v2) |
-| ORM | Drizzle | 확정 (v2) |
-| About, Contact | 보류 | 확정 (v2) |
-| 댓글 단건 API | 보류 | 확정 (v2) |
-| 게시글 수정 API | 유지 | 확정 (v2) |
-| 회원 API | **A 선택** (공개 프로필과 본인 개인정보 API 분리, 공개 회원 목록·이메일 공개 불허) | 확정 (10번 4절) |
-| 의존성 제거 | 승인 목록 5개 (2절) | 승인 완료, 실행은 별도 지시 후 |
-| 프로젝트명 | **Orbit** | 확정 (4절) |
-| 대댓글 깊이 | **최대 2단계** (댓글 + 대댓글) | 확정 (6절) |
-| 게시글 삭제 | **소프트 삭제**, 댓글과 대댓글 유지 | 확정 (6절). 세부 정책은 제안 포함 |
+| 항목            | 결정                                                                               | 상태                              |
+| --------------- | ---------------------------------------------------------------------------------- | --------------------------------- |
+| 스타일          | Tailwind CSS                                                                       | 확정 (v2)                         |
+| ORM             | Drizzle                                                                            | 확정 (v2)                         |
+| About, Contact  | 보류                                                                               | 확정 (v2)                         |
+| 댓글 단건 API   | 보류                                                                               | 확정 (v2)                         |
+| 게시글 수정 API | 유지                                                                               | 확정 (v2)                         |
+| 회원 API        | **A 선택** (공개 프로필과 본인 개인정보 API 분리, 공개 회원 목록·이메일 공개 불허) | 확정 (10번 4절)                   |
+| 의존성 제거     | 승인 목록 5개 (2절)                                                                | 승인 완료, 실행은 별도 지시 후    |
+| 프로젝트명      | **Orbit**                                                                          | 확정 (4절)                        |
+| 대댓글 깊이     | **최대 2단계** (댓글 + 대댓글)                                                     | 확정 (6절)                        |
+| 게시글 삭제     | **소프트 삭제**, 댓글과 대댓글 유지                                                | 확정 (6절). 세부 정책은 제안 포함 |
 
 ---
 
@@ -30,18 +30,19 @@
 
 `client/src` 전체를 대상으로 import와 참조를 다시 검색했습니다 (`node_modules` 제외).
 
-| 패키지 | 소스 내 사용처 | 판단 | 조치 |
-| --- | --- | --- | --- |
-| `styled-components` | 0건 | 미사용 | `client/package.json`에서 제거 |
-| `styled-component` (오타, 2.8.0) | 0건 | 미사용 | 제거 |
-| `cors` (client) | 0건 | 미사용. 서버에는 별도로 있음 | `client/package.json`에서만 제거. 루트 `package.json`의 `cors`는 유지 |
-| `web-vitals` | `reportWebVitals.js` 한 곳 | 해당 파일과 함께 제거 | 아래 2-2 참고 |
-| `reportWebVitals.js` | `index.js`에서 import 후 호출 | 측정 결과를 사용하지 않음 | `index.js`의 import, 호출, 주석 함께 제거 후 파일 삭제 |
-| `@fortawesome/*` (3종) | **0건** | 미사용 | 대체 아이콘 불필요. 아래 2-3 참고 |
+| 패키지                           | 소스 내 사용처                | 판단                         | 조치                                                                  |
+| -------------------------------- | ----------------------------- | ---------------------------- | --------------------------------------------------------------------- |
+| `styled-components`              | 0건                           | 미사용                       | `client/package.json`에서 제거                                        |
+| `styled-component` (오타, 2.8.0) | 0건                           | 미사용                       | 제거                                                                  |
+| `cors` (client)                  | 0건                           | 미사용. 서버에는 별도로 있음 | `client/package.json`에서만 제거. 루트 `package.json`의 `cors`는 유지 |
+| `web-vitals`                     | `reportWebVitals.js` 한 곳    | 해당 파일과 함께 제거        | 아래 2-2 참고                                                         |
+| `reportWebVitals.js`             | `index.js`에서 import 후 호출 | 측정 결과를 사용하지 않음    | `index.js`의 import, 호출, 주석 함께 제거 후 파일 삭제                |
+| `@fortawesome/*` (3종)           | **0건**                       | 미사용                       | 대체 아이콘 불필요. 아래 2-3 참고                                     |
 
 ### 2-2. reportWebVitals 제거 시 함께 바뀌는 코드
 
 `client/src/index.js`에서 아래 세 부분을 제거합니다.
+
 - `import reportWebVitals from './reportWebVitals';`
 - `reportWebVitals();` 호출
 - 그 위의 안내 주석 (`// If you want to start measuring performance...`)
@@ -76,11 +77,11 @@
 
 ## 3. 대상 제외 항목
 
-| 항목 | 상태 |
-| --- | --- |
-| 회원 API | 확정 (A). 10번 문서 4절 참고 |
-| About, Contact | 보류 |
-| 댓글 단건 API (`GET/PUT /api/comments/:id`) | 보류. 대댓글 도입 후 재검토 |
+| 항목                                        | 상태                         |
+| ------------------------------------------- | ---------------------------- |
+| 회원 API                                    | 확정 (A). 10번 문서 4절 참고 |
+| About, Contact                              | 보류                         |
+| 댓글 단건 API (`GET/PUT /api/comments/:id`) | 보류. 대댓글 도입 후 재검토  |
 
 ---
 
@@ -88,18 +89,18 @@
 
 ### 4-1. 변경 대상
 
-| 파일 | 현재 값 | 변경 후 |
-| --- | --- | --- |
-| `package.json` | `"name": "bit-universe"` | `"name": "orbit"` |
-| `client/public/index.html` | `<title>Bit-Universe</title>`, description에 `Bit-Universe 커뮤니티 게시판` | `Orbit` |
-| `client/src/components/Header.jsx` | `Bit-Universe` | `Orbit` |
-| `client/src/pages/Home.js` | `Welcome to Bit-Universe` | `Welcome to Orbit` |
-| `client/src/components/Footer.jsx` | `© 2023 Bit-Universe`, GitHub 링크 `…/Bit-Universe` | 이름 변경, 링크는 실제 저장소 주소로 교체 |
-| `client/src/App.test.js` | `getByText("Bit-Universe")` | 변경된 이름으로 수정 (테스트와 함께 바꿔야 실패하지 않음) |
-| `server/server.js`, `server/db/schema.sql` | 주석 `Bit-Universe` | `Orbit` |
-| `server/config/db.js` | `DB_NAME` 기본값 `bit_universe` | `orbit` |
-| `.env.example` | `DB_NAME=bit_universe` | `DB_NAME=orbit` |
-| `docs/*` | 여러 곳 | 신규 문서부터 Orbit으로 작성, 기존 문서는 Phase 0에서 일괄 정정 |
+| 파일                                       | 현재 값                                                                     | 변경 후                                                         |
+| ------------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `package.json`                             | `"name": "bit-universe"`                                                    | `"name": "orbit"`                                               |
+| `client/public/index.html`                 | `<title>Bit-Universe</title>`, description에 `Bit-Universe 커뮤니티 게시판` | `Orbit`                                                         |
+| `client/src/components/Header.jsx`         | `Bit-Universe`                                                              | `Orbit`                                                         |
+| `client/src/pages/Home.js`                 | `Welcome to Bit-Universe`                                                   | `Welcome to Orbit`                                              |
+| `client/src/components/Footer.jsx`         | `© 2023 Bit-Universe`, GitHub 링크 `…/Bit-Universe`                         | 이름 변경, 링크는 실제 저장소 주소로 교체                       |
+| `client/src/App.test.js`                   | `getByText("Bit-Universe")`                                                 | 변경된 이름으로 수정 (테스트와 함께 바꿔야 실패하지 않음)       |
+| `server/server.js`, `server/db/schema.sql` | 주석 `Bit-Universe`                                                         | `Orbit`                                                         |
+| `server/config/db.js`                      | `DB_NAME` 기본값 `bit_universe`                                             | `orbit`                                                         |
+| `.env.example`                             | `DB_NAME=bit_universe`                                                      | `DB_NAME=orbit`                                                 |
+| `docs/*`                                   | 여러 곳                                                                     | 신규 문서부터 Orbit으로 작성, 기존 문서는 Phase 0에서 일괄 정정 |
 
 ### 4-2. 주의 사항
 
@@ -117,35 +118,35 @@
 
 ### 5-1. 엔드포인트 비교
 
-| 기능 | 현재 | A. 최소 구성 | B. 공개 프로필 | C. 현 구조 + 권한 |
-| --- | --- | --- | --- | --- |
-| 가입 | `POST /api/users` | `POST /api/users` | `POST /api/users` | 동일 |
-| 로그인 | 없음 | `POST /api/auth/login` | 동일 | 동일 |
-| 로그아웃 | 없음 | `POST /api/auth/logout` | 동일 | 동일 |
-| 내 정보 조회 | 없음 | `GET /api/me` | `GET /api/me` | `GET /api/me` (추가 시) |
-| 내 정보 수정 | `PUT /api/users/:id` | `PATCH /api/me` | `PATCH /api/me` | `PUT /api/users/:id` (본인만) |
-| 탈퇴 | `DELETE /api/users/:id` | `DELETE /api/me` | `DELETE /api/me` | `DELETE /api/users/:id` (본인만) |
-| 전체 목록 | `GET /api/users` | **제거** | **제거** | 유지 |
-| 단건 조회 | `GET /api/users/:id` | **제거** | `GET /api/users/:id` (닉네임만) | 유지 |
+| 기능         | 현재                    | A. 최소 구성            | B. 공개 프로필                  | C. 현 구조 + 권한                |
+| ------------ | ----------------------- | ----------------------- | ------------------------------- | -------------------------------- |
+| 가입         | `POST /api/users`       | `POST /api/users`       | `POST /api/users`               | 동일                             |
+| 로그인       | 없음                    | `POST /api/auth/login`  | 동일                            | 동일                             |
+| 로그아웃     | 없음                    | `POST /api/auth/logout` | 동일                            | 동일                             |
+| 내 정보 조회 | 없음                    | `GET /api/me`           | `GET /api/me`                   | `GET /api/me` (추가 시)          |
+| 내 정보 수정 | `PUT /api/users/:id`    | `PATCH /api/me`         | `PATCH /api/me`                 | `PUT /api/users/:id` (본인만)    |
+| 탈퇴         | `DELETE /api/users/:id` | `DELETE /api/me`        | `DELETE /api/me`                | `DELETE /api/users/:id` (본인만) |
+| 전체 목록    | `GET /api/users`        | **제거**                | **제거**                        | 유지                             |
+| 단건 조회    | `GET /api/users/:id`    | **제거**                | `GET /api/users/:id` (닉네임만) | 유지                             |
 
 ### 5-2. 노출되는 정보 비교
 
-| 정보 | A | B | C |
-| --- | --- | --- | --- |
-| 이메일 | 본인에게만 | 본인에게만 | **목록과 단건에서 누구에게나 노출** (권한 추가만으로는 해결되지 않음) |
-| 아이디 | 게시글 작성자 표시를 위해 공개 | 공개 | 공개 |
-| 가입일 | 본인에게만 | 공개 여부 선택 | 목록과 단건에서 노출 |
+| 정보   | A                              | B              | C                                                                     |
+| ------ | ------------------------------ | -------------- | --------------------------------------------------------------------- |
+| 이메일 | 본인에게만                     | 본인에게만     | **목록과 단건에서 누구에게나 노출** (권한 추가만으로는 해결되지 않음) |
+| 아이디 | 게시글 작성자 표시를 위해 공개 | 공개           | 공개                                                                  |
+| 가입일 | 본인에게만                     | 공개 여부 선택 | 목록과 단건에서 노출                                                  |
 
 > **중요한 점**: A를 골라도 아이디는 게시글과 댓글의 작성자 이름으로 어차피 보입니다. A와 B의 실제 차이는 "회원 목록 전체"와 "이메일"을 공개할지에 있습니다.
 
 ### 5-3. 구현 난이도와 영향
 
-| 항목 | A | B | C |
-| --- | --- | --- | --- |
-| 추가 코드 | 인증 미들웨어, `/me` 라우트 | A와 동일 + 공개 프로필 응답 필터 | 권한 확인 로직을 모든 수정·삭제에 추가 |
-| 관리자 개념 | 불필요 | 불필요 | **필요** (목록 조회를 관리자에게만 허용하려면) |
-| 보안 위험 | 낮음 | 낮음 | 중간 (목록 공개가 남음) |
-| 나중에 목록이 필요해질 때 | 다시 추가 | 다시 추가 | 이미 있음 |
+| 항목                      | A                           | B                                | C                                              |
+| ------------------------- | --------------------------- | -------------------------------- | ---------------------------------------------- |
+| 추가 코드                 | 인증 미들웨어, `/me` 라우트 | A와 동일 + 공개 프로필 응답 필터 | 권한 확인 로직을 모든 수정·삭제에 추가         |
+| 관리자 개념               | 불필요                      | 불필요                           | **필요** (목록 조회를 관리자에게만 허용하려면) |
+| 보안 위험                 | 낮음                        | 낮음                             | 중간 (목록 공개가 남음)                        |
+| 나중에 목록이 필요해질 때 | 다시 추가                   | 다시 추가                        | 이미 있음                                      |
 
 ### 5-4. 제 의견
 
@@ -174,15 +175,15 @@
 
 **API 동작 (제안)**
 
-| 요청 | 삭제 전 | 삭제 후 |
-| --- | --- | --- |
-| `GET /api/posts` (목록) | 포함 | **제외** (`deleted_at IS NULL`) |
-| `GET /api/posts/:id` (상세) | 정상 응답 | **200**, `isDeleted: true`, `title`과 `content`는 `null`, `deletedAt` 포함 |
-| `GET /api/comments?postId=` | 정상 응답 | **정상 응답 유지** (댓글은 계속 보임) |
-| `PUT /api/posts/:id` (수정) | 정상 | **409** `POST_DELETED` |
-| `DELETE /api/posts/:id` | 정상 | 삭제 완료 |
-| `DELETE /api/posts/:id` (이미 삭제됨) | - | **404** `POST_NOT_FOUND` |
-| `POST /api/comments` (삭제된 글에 댓글) | 정상 | **409** `POST_DELETED` (제안) |
+| 요청                                    | 삭제 전   | 삭제 후                                                                    |
+| --------------------------------------- | --------- | -------------------------------------------------------------------------- |
+| `GET /api/posts` (목록)                 | 포함      | **제외** (`deleted_at IS NULL`)                                            |
+| `GET /api/posts/:id` (상세)             | 정상 응답 | **200**, `isDeleted: true`, `title`과 `content`는 `null`, `deletedAt` 포함 |
+| `GET /api/comments?postId=`             | 정상 응답 | **정상 응답 유지** (댓글은 계속 보임)                                      |
+| `PUT /api/posts/:id` (수정)             | 정상      | **409** `POST_DELETED`                                                     |
+| `DELETE /api/posts/:id`                 | 정상      | 삭제 완료                                                                  |
+| `DELETE /api/posts/:id` (이미 삭제됨)   | -         | **404** `POST_NOT_FOUND`                                                   |
+| `POST /api/comments` (삭제된 글에 댓글) | 정상      | **409** `POST_DELETED` (제안)                                              |
 
 **상세 응답 예시 (삭제된 글)**
 
@@ -225,13 +226,13 @@
 
 **API 동작 (제안)**
 
-| 요청 | 조건 | 응답 |
-| --- | --- | --- |
-| `POST /api/comments` | `parentId` 없음 | 일반 댓글 생성 |
-| `POST /api/comments` | `parentId`가 일반 댓글 | 대댓글 생성 (201) |
-| `POST /api/comments` | `parentId`가 대댓글 | **400** `COMMENT_DEPTH_EXCEEDED` |
-| `POST /api/comments` | `parentId`가 다른 게시글의 댓글 | **400** `INVALID_PARENT` |
-| `GET /api/comments?postId=` | - | **중첩 구조로 반환** (`replies` 배열) |
+| 요청                        | 조건                            | 응답                                  |
+| --------------------------- | ------------------------------- | ------------------------------------- |
+| `POST /api/comments`        | `parentId` 없음                 | 일반 댓글 생성                        |
+| `POST /api/comments`        | `parentId`가 일반 댓글          | 대댓글 생성 (201)                     |
+| `POST /api/comments`        | `parentId`가 대댓글             | **400** `COMMENT_DEPTH_EXCEEDED`      |
+| `POST /api/comments`        | `parentId`가 다른 게시글의 댓글 | **400** `INVALID_PARENT`              |
+| `GET /api/comments?postId=` | -                               | **중첩 구조로 반환** (`replies` 배열) |
 
 **응답 예시 (제안)**
 
@@ -242,9 +243,7 @@
     "postId": 12,
     "content": "좋은 글이네요",
     "createdAt": "2026-12-03 09:10:00",
-    "replies": [
-      { "id": 2, "postId": 12, "parentId": 1, "content": "동의합니다", "createdAt": "2026-12-03 09:12:00" }
-    ]
+    "replies": [{ "id": 2, "postId": 12, "parentId": 1, "content": "동의합니다", "createdAt": "2026-12-03 09:12:00" }]
   }
 ]
 ```
@@ -353,18 +352,18 @@
 
 ## 8. 남은 결정 항목
 
-| 번호 | 항목 | 선택지 |
-| --- | --- | --- |
-| 1 | 회원 API | **해결됨: A** (10번 4절) |
-| 2 | 프로필 페이지 필요 여부 | **해결됨: 필요** (10번 4절) |
-| 3 | 삭제된 글에 댓글 허용 여부 | **결정: 막음 (Phase 2 승인)** |
-| 4 | 삭제된 글 상세 상태 코드 | **결정: 200 (Phase 2 승인)** |
-| 5 | 댓글 삭제 방식 | **결정: 소프트 삭제 (Phase 2 승인)** |
-| 6 | GitHub 저장소 이름 | **결정: Orbit으로 변경. 저장소 이전은 별도 진행** (이전 전까지 푸터 링크와 `origin`은 `Bit-Universe` 유지) |
-| 7 | 푸터 연도 표기 | **결정: `2023–2026`** |
-| 8 | DB 이름 변경 시 기존 로컬 데이터 | **보류: 데이터 확인 후 결정** (재시드 / 덤프 복원) |
-| 9 | 정지 중 프로필 수정 차단 (Q15) | **결정: 차단 (4A 승인)** |
-| 10 | 관리자 비밀번호 최소 길이 (Q17) | **결정: 12자 (4A 승인)** |
+| 번호 | 항목                             | 선택지                                                                                                     |
+| ---- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1    | 회원 API                         | **해결됨: A** (10번 4절)                                                                                   |
+| 2    | 프로필 페이지 필요 여부          | **해결됨: 필요** (10번 4절)                                                                                |
+| 3    | 삭제된 글에 댓글 허용 여부       | **결정: 막음 (Phase 2 승인)**                                                                              |
+| 4    | 삭제된 글 상세 상태 코드         | **결정: 200 (Phase 2 승인)**                                                                               |
+| 5    | 댓글 삭제 방식                   | **결정: 소프트 삭제 (Phase 2 승인)**                                                                       |
+| 6    | GitHub 저장소 이름               | **결정: Orbit으로 변경. 저장소 이전은 별도 진행** (이전 전까지 푸터 링크와 `origin`은 `Bit-Universe` 유지) |
+| 7    | 푸터 연도 표기                   | **결정: `2023–2026`**                                                                                      |
+| 8    | DB 이름 변경 시 기존 로컬 데이터 | **보류: 데이터 확인 후 결정** (재시드 / 덤프 복원)                                                         |
+| 9    | 정지 중 프로필 수정 차단 (Q15)   | **결정: 차단 (4A 승인)**                                                                                   |
+| 10   | 관리자 비밀번호 최소 길이 (Q17)  | **결정: 12자 (4A 승인)**                                                                                   |
 
 ---
 

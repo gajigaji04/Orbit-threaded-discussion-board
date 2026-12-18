@@ -2,12 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { ErrorText, Pager, ReasonForm } from "../../components/admin/AdminUi";
 import { useAuth } from "../../queries/auth";
-import {
-  useAdminRequests,
-  useCancelRequest,
-  useCreateNomination,
-  useNominationCandidates,
-} from "../../queries/admin";
+import { useAdminRequests, useCancelRequest, useCreateNomination, useNominationCandidates } from "../../queries/admin";
 import { memberLabel, REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
 import { PAGE_SIZE } from "../../utils/pagination";
@@ -77,9 +72,15 @@ export default function NominationsPage() {
         {candidates.data && candidates.data.items.length > 0 && (
           <ul className={postList}>
             {candidates.data.items.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-dotted border-rule py-2">
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-dotted border-rule py-2"
+              >
                 <span>{c.username}</span>
-                <button className={button({ tone: "secondary", small: true })} onClick={() => setPicked({ id: c.id, username: c.username })}>
+                <button
+                  className={button({ tone: "secondary", small: true })}
+                  onClick={() => setPicked({ id: c.id, username: c.username })}
+                >
                   지명
                 </button>
               </li>
@@ -121,10 +122,14 @@ export default function NominationsPage() {
         <div className={filterRow}>
           <label className={field}>
             <span className={fieldLabel}>상태</span>
-            <select className={select} value={statusFilter} onChange={(e) => {
+            <select
+              className={select}
+              value={statusFilter}
+              onChange={(e) => {
                 setStatusFilter(e.target.value);
                 setPage(1);
-              }}>
+              }}
+            >
               <option value="">전체</option>
               {Object.entries(REQUEST_STATUS_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -147,10 +152,13 @@ export default function NominationsPage() {
                 <li key={r.id} className="border-b border-dotted border-rule py-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span>
-                      대상 회원 {memberLabel(r.targetUser)} · 지명자 {mine ? "나" : memberLabel(r.requestedByUser)} · {REQUEST_STATUS_LABEL[r.status]}
+                      대상 회원 {memberLabel(r.targetUser)} · 지명자 {mine ? "나" : memberLabel(r.requestedByUser)} ·{" "}
+                      {REQUEST_STATUS_LABEL[r.status]}
                     </span>
                     <span className={rowSub}>
-                      {r.status === "PENDING" ? `응답 기한 ${shortDateTime(r.expiresAt)}` : `처리 ${shortDateTime(r.decidedAt ?? r.createdAt)}`}
+                      {r.status === "PENDING"
+                        ? `응답 기한 ${shortDateTime(r.expiresAt)}`
+                        : `처리 ${shortDateTime(r.decidedAt ?? r.createdAt)}`}
                     </span>
                   </div>
                   <p className={`m-0 mt-1 ${rowSub}`}>사유: {r.reason}</p>

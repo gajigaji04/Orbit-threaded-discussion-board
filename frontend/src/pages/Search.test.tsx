@@ -74,7 +74,9 @@ test("인기순 탭은 검색어를 유지한 채 sort=popular로 다시 조회�
   fireEvent.click(tab);
 
   await waitFor(() =>
-    expect(mocked.getPostsPage).toHaveBeenLastCalledWith(expect.objectContaining({ q: "테스트", sort: "popular", page: 1 })),
+    expect(mocked.getPostsPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "테스트", sort: "popular", page: 1 }),
+    ),
   );
 });
 

@@ -37,11 +37,6 @@ router.put(
 );
 
 // DELETE /api/users/:userId (본인만)
-router.delete(
-  "/users/:userId",
-  requireAuth,
-  requireActive,
-  asyncHandler(userController.deleteUser),
-);
+router.delete("/users/:userId", requireAuth, requireActive, asyncHandler(userController.deleteUser));
 
 export default router;

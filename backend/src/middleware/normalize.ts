@@ -28,7 +28,9 @@ export function trimIdentifierFields(req: Request, _res: Response, next: NextFun
     if (typeof value !== "string" || value === "") continue; // 빈 값은 필수값 검사가 처리한다
     const trimmed = value.trim();
     if (trimmed === "") {
-      return next(new AppError(400, `${field} must not be blank`, field === "username" ? "USERNAME_BLANK" : "EMAIL_BLANK"));
+      return next(
+        new AppError(400, `${field} must not be blank`, field === "username" ? "USERNAME_BLANK" : "EMAIL_BLANK"),
+      );
     }
     body[field] = trimmed;
   }

@@ -51,7 +51,8 @@ export const postKeys = {
 export function usePostsPage(params: PostListParams, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: postKeys.list(params),
-    queryFn: () => getPostsPage({ page: params.page, limit: PAGE_SIZE, sort: params.sort, q: params.q, boardId: params.boardId }),
+    queryFn: () =>
+      getPostsPage({ page: params.page, limit: PAGE_SIZE, sort: params.sort, q: params.q, boardId: params.boardId }),
     placeholderData: keepPreviousData,
     enabled: options.enabled ?? true,
   });

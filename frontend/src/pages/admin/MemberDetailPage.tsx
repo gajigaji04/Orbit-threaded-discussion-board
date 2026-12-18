@@ -4,13 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ErrorText, ReasonForm } from "../../components/admin/AdminUi";
 import { useAuth } from "../../queries/auth";
-import {
-  useDashboard,
-  useDemoteMember,
-  useMember,
-  useSuspendMember,
-  useUnsuspendMember,
-} from "../../queries/admin";
+import { useDashboard, useDemoteMember, useMember, useSuspendMember, useUnsuspendMember } from "../../queries/admin";
 import type { SuspendBody } from "../../api";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
 import { DATETIME_PATTERN, ROLE_LABEL, STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
@@ -47,7 +41,12 @@ export default function MemberDetailPage() {
   const [done, setDone] = useState<string | null>(null);
   useDocumentTitle(member.data?.username ?? "회원 상세");
 
-  if (!validId) return <p role="alert" className={notice}>잘못된 회원 번호입니다.</p>;
+  if (!validId)
+    return (
+      <p role="alert" className={notice}>
+        잘못된 회원 번호입니다.
+      </p>
+    );
   if (member.isPending) return <p className={loading}>불러오는 중</p>;
   if (member.isError) {
     return (
@@ -104,9 +103,7 @@ export default function MemberDetailPage() {
       {done && <p className={success}>{done}</p>}
 
       <fieldset disabled={isSelf} className="m-0 mt-6 border-0 p-0">
-        {m.status === "ACTIVE" && (
-          <SuspendPanel memberId={m.id} serverNow={serverNow} onDone={setDone} />
-        )}
+        {m.status === "ACTIVE" && <SuspendPanel memberId={m.id} serverNow={serverNow} onDone={setDone} />}
         {m.status === "SUSPENDED" && <UnsuspendPanel memberId={m.id} onDone={setDone} />}
         {m.role === "ADMIN" && <DemotePanel memberId={m.id} onDone={setDone} />}
       </fieldset>
@@ -167,10 +164,21 @@ function SuspendPanel({
         <fieldset className="m-0 flex flex-wrap items-end gap-3 border-0 p-0">
           <legend className={fieldLabel}>정지 기간</legend>
           <label className="flex items-center gap-1.5">
-            <input type="radio" name="suspend-mode" checked={mode === "duration"} onChange={() => setMode("duration")} />
+            <input
+              type="radio"
+              name="suspend-mode"
+              checked={mode === "duration"}
+              onChange={() => setMode("duration")}
+            />
             프리셋
           </label>
-          <select className={select} aria-label="프리셋 기간" disabled={mode !== "duration"} value={duration} onChange={(e) => setDuration(e.target.value)}>
+          <select
+            className={select}
+            aria-label="프리셋 기간"
+            disabled={mode !== "duration"}
+            value={duration}
+            onChange={(e) => setDuration(e.target.value)}
+          >
             {Object.entries(DURATION_LABEL).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}

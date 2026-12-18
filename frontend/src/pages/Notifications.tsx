@@ -33,7 +33,10 @@ function Notifications() {
       <div>
         <h2 className={pageTitle}>알림</h2>
         <p className={notice}>
-          알림은 로그인한 회원에게만 보입니다. <Link to="/login" state={loginState()}>로그인</Link>
+          알림은 로그인한 회원에게만 보입니다.{" "}
+          <Link to="/login" state={loginState()}>
+            로그인
+          </Link>
         </p>
       </div>
     );

@@ -4,28 +4,34 @@ import { z } from "zod";
 
 const POSITIVE_INT = /^[1-9]\d*$/;
 
-const pageParam = z.unknown().optional().superRefine((v, ctx) => {
-  if (v === undefined) return;
-  if (typeof v !== "string" || !POSITIVE_INT.test(v)) {
-    ctx.addIssue({
-      code: "custom",
-      message: "page must be a positive integer",
-      params: { code: "INVALID_PAGE" },
-    });
-  }
-});
+const pageParam = z
+  .unknown()
+  .optional()
+  .superRefine((v, ctx) => {
+    if (v === undefined) return;
+    if (typeof v !== "string" || !POSITIVE_INT.test(v)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "page must be a positive integer",
+        params: { code: "INVALID_PAGE" },
+      });
+    }
+  });
 
-const limitParam = z.unknown().optional().superRefine((v, ctx) => {
-  if (v === undefined) return;
-  const ok = typeof v === "string" && POSITIVE_INT.test(v) && Number(v) <= 100;
-  if (!ok) {
-    ctx.addIssue({
-      code: "custom",
-      message: "limit must be between 1 and 100",
-      params: { code: "INVALID_LIMIT" },
-    });
-  }
-});
+const limitParam = z
+  .unknown()
+  .optional()
+  .superRefine((v, ctx) => {
+    if (v === undefined) return;
+    const ok = typeof v === "string" && POSITIVE_INT.test(v) && Number(v) <= 100;
+    if (!ok) {
+      ctx.addIssue({
+        code: "custom",
+        message: "limit must be between 1 and 100",
+        params: { code: "INVALID_LIMIT" },
+      });
+    }
+  });
 
 export const paginationQuery = z.object({
   page: pageParam,

@@ -145,12 +145,12 @@ erDiagram
 
 ## 4. 마이그레이션 이력
 
-| 파일 | 내용 |
-| --- | --- |
-| `0000_init.sql` | 기존 `users`, `posts`, `comments` 테이블 기준선 (Drizzle 도입) |
-| `0001_phase2_soft_delete_index.sql` | `posts.deleted_at`, `comments.deleted_at`, `idx_posts_deleted_at_id` |
-| `0002_auth_roles.sql` | `users`의 역할·상태·토큰 버전·정지 컬럼, `sessions` 테이블, `posts.user_id`, `comments.user_id` |
-| `0003_admin_term_and_logs.sql` | `users.admin_expires_at`, `admin_requests`, `admin_action_logs` |
+| 파일                                | 내용                                                                                            |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `0000_init.sql`                     | 기존 `users`, `posts`, `comments` 테이블 기준선 (Drizzle 도입)                                  |
+| `0001_phase2_soft_delete_index.sql` | `posts.deleted_at`, `comments.deleted_at`, `idx_posts_deleted_at_id`                            |
+| `0002_auth_roles.sql`               | `users`의 역할·상태·토큰 버전·정지 컬럼, `sessions` 테이블, `posts.user_id`, `comments.user_id` |
+| `0003_admin_term_and_logs.sql`      | `users.admin_expires_at`, `admin_requests`, `admin_action_logs`                                 |
 
 - 스키마 기준은 `backend/src/db/schema.ts`이고, 실제 DDL은 `backend/drizzle/` 마이그레이션 파일이다.
 - 서버는 스키마를 만들지 않는다. `npm run db:migrate`로 명시적으로 적용한다.

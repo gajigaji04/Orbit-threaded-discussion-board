@@ -7,20 +7,25 @@ import { db } from "../db/client";
 import type { Pagination } from "../schemas/pagination";
 import { AppError } from "../utils/AppError";
 import { Actor, assertCanModify } from "./ownership";
-import { GUEST_DEFAULT_NICKNAME, guestInfoOf, withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
+import {
+  GUEST_DEFAULT_NICKNAME,
+  guestInfoOf,
+  withAuthor,
+  withAuthors,
+  type AuthorFields,
+  type GuestOf,
+} from "./authorView";
 
 type CommentWithAuthor = Comment.Comment & AuthorFields;
 
 // 비회원 댓글에만 닉네임을 붙인다 (회원 댓글은 작성자 정보에서 표시한다)
 const guestOf: GuestOf<Comment.CommentRow> = guestInfoOf;
 
-export async function list(
-  { postId, ...page }: Pagination & { postId?: unknown },
-): Promise<{ items: CommentWithAuthor[]; total: number }> {
-  const [rows, total] = await Promise.all([
-    Comment.findPage({ postId, ...page }),
-    Comment.countAll(postId),
-  ]);
+export async function list({
+  postId,
+  ...page
+}: Pagination & { postId?: unknown }): Promise<{ items: CommentWithAuthor[]; total: number }> {
+  const [rows, total] = await Promise.all([Comment.findPage({ postId, ...page }), Comment.countAll(postId)]);
   return { items: await withAuthors(rows, Comment.toResponse, guestOf), total };
 }
 
@@ -65,10 +70,20 @@ async function writeComment(
       if (parentId !== null) {
         const parent = await Comment.lockRow(tx, parentId);
         if (parent?.userId && parent.userId !== actorId) {
-          await Notification.insert(tx, { userId: parent.userId, type: "REPLY_TO_COMMENT", postId: post.id, commentId: created.id });
+          await Notification.insert(tx, {
+            userId: parent.userId,
+            type: "REPLY_TO_COMMENT",
+            postId: post.id,
+            commentId: created.id,
+          });
         }
       } else if (post.userId && post.userId !== actorId) {
-        await Notification.insert(tx, { userId: post.userId, type: "COMMENT_ON_POST", postId: post.id, commentId: created.id });
+        await Notification.insert(tx, {
+          userId: post.userId,
+          type: "COMMENT_ON_POST",
+          postId: post.id,
+          commentId: created.id,
+        });
       }
     }
     return created;
@@ -103,7 +118,11 @@ export async function createGuest(
 // 수정·삭제 권한 (docs/10 3-11절)
 // - 비회원 댓글: 작성 때의 비밀번호가 맞아야 한다. 로그인 여부와 관계없이 비밀번호로 판정한다.
 // - 회원 댓글: 기존 규칙 (로그인 필요, 작성자 본인)
-async function assertChangeAllowed(row: Comment.CommentRow, actor: Actor | null, password: string | undefined): Promise<void> {
+async function assertChangeAllowed(
+  row: Comment.CommentRow,
+  actor: Actor | null,
+  password: string | undefined,
+): Promise<void> {
   if (row.isGuest) {
     if (password === undefined || password === "") {
       throw new AppError(400, "password is required", "PASSWORD_REQUIRED");
