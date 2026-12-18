@@ -14,6 +14,8 @@ import type {
   MemberDetail,
   MemberListItem,
   NominationCandidate,
+  PublicProfile,
+  ProfileUpdateInput,
   GuestPostInput,
   LikeResult,
   Post,
@@ -179,6 +181,16 @@ export interface SignupInput {
 // 공개 회원가입. 서버는 세션을 만들지 않으므로 응답으로 로그인 상태가 바뀌지 않는다
 export const signup = (input: SignupInput): Promise<SignupResult> =>
   api.post<SignupResult>("/users", input).then((res) => res.data);
+
+// ───────── 프로필 (docs/10 4절) ─────────
+
+// 공개 프로필. 탈퇴 회원이나 없는 회원은 404
+export const getUserProfile = (userId: number): Promise<PublicProfile> =>
+  api.get<PublicProfile>(`/users/${userId}`).then((res) => res.data);
+
+// 본인 프로필 수정 (닉네임·자기소개). 정지 중이면 서버가 403으로 막는다
+export const updateProfile = (userId: number, input: ProfileUpdateInput): Promise<PublicProfile> =>
+  api.put<PublicProfile>(`/users/${userId}`, input).then((res) => res.data);
 
 // ───────── 관리자: 대시보드·회원 (docs/10 2-10절) ─────────
 

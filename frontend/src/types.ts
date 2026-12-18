@@ -238,6 +238,20 @@ export interface SignupResult {
   createdAt: string;
 }
 
+// 공개 프로필 (GET /api/users/:userId). 이메일·가입일·역할은 없다 (docs/10 4-2절)
+export interface PublicProfile {
+  id: number;
+  username: string;
+  nickname: string;
+  bio: string | null;
+}
+
+// 본인 프로필 수정 입력 (PUT /api/users/:userId). 보낸 필드만 바뀐다. 빈 닉네임은 아이디로 되돌아간다
+export interface ProfileUpdateInput {
+  nickname?: string;
+  bio?: string;
+}
+
 export interface ListPage<T> {
   items: T[];
   total: number;
