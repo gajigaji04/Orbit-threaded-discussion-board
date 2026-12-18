@@ -1,6 +1,6 @@
 // 임기와 갱신 (/admin/term). 갱신 가능 여부는 서버의 warnings.renewalAvailable을 따른다 (docs/10 2-9-7절).
 import { useState } from "react";
-import { ErrorText, ReasonForm } from "../../components/admin/AdminUi";
+import { ErrorText, Pager, ReasonForm } from "../../components/admin/AdminUi";
 import { useAuth } from "../../queries/auth";
 import {
   useAdminRequests,
@@ -13,6 +13,7 @@ import {
 import type { AdminRequest } from "../../types";
 import { memberLabel, REQUEST_STATUS_LABEL, shortDateTime } from "../../utils/adminFormat";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
+import { PAGE_SIZE } from "../../utils/pagination";
 import {
   button,
   buttonRow,
@@ -40,7 +41,8 @@ export default function TermPage() {
   const session = useAuth().data;
   const myId = session?.user.id;
 
-  const renewals = useAdminRequests({ type: "RENEWAL" });
+  const [page, setPage] = useState(1);
+  const renewals = useAdminRequests({ type: "RENEWAL", page, limit: PAGE_SIZE });
   const renewRequest = useRequestRenewal();
   const approve = useApproveRenewal();
   const reject = useRejectRenewal();
@@ -161,6 +163,7 @@ export default function TermPage() {
           </ul>
         )}
         <ErrorText error={approve.error ?? reject.error ?? cancel.error} fallback="요청 처리에 실패했습니다." />
+        {renewals.data && <Pager page={page} limit={PAGE_SIZE} total={renewals.data.total} onPage={setPage} />}
       </section>
     </div>
   );

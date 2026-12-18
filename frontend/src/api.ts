@@ -262,8 +262,14 @@ export const resolveReport = (id: number, action: "DELETE_CONTENT" | "DISMISS", 
 
 // ───────── 관리자: 지명·갱신 요청 (docs/10 2-9절) ─────────
 
-export const getAdminRequests = (query: { type?: string; status?: string }): Promise<{ items: AdminRequestItem[] }> =>
-  api.get<{ items: AdminRequestItem[] }>("/admin/admin-requests", { params: query }).then((res) => res.data);
+// page·limit로 나눠 받는다. total은 조건에 맞는 전체 건수 (2026-12-18 추가)
+export const getAdminRequests = (query: {
+  type?: string;
+  status?: string;
+  page: number;
+  limit: number;
+}): Promise<{ items: AdminRequestItem[]; total: number }> =>
+  api.get<{ items: AdminRequestItem[]; total: number }>("/admin/admin-requests", { params: query }).then((res) => res.data);
 
 export const createNomination = (userId: number, reason: string): Promise<AdminRequest> =>
   api.post<AdminRequest>("/admin/admin-nominations", { userId, reason }).then((res) => res.data);

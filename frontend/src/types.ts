@@ -3,7 +3,8 @@
 
 // 작성자 정보 (4C-2). 탈퇴 회원은 author가 null, authorStatus "WITHDRAWN". 작성자 연결이 없는 이전 글은 "NONE".
 // 비회원 글은 "GUEST" (docs/10 3-10절): author는 null이고 guestNickname(없으면 null)만 있다.
-export type AuthorStatus = "ACTIVE" | "WITHDRAWN" | "NONE" | "GUEST";
+// 삭제된 비회원 글·댓글은 "GUEST_DELETED" (docs/10 3-14절): 닉네임 없이 "삭제된 비회원 글"로 표시한다.
+export type AuthorStatus = "ACTIVE" | "WITHDRAWN" | "NONE" | "GUEST" | "GUEST_DELETED";
 export interface PostAuthor {
   id: number;
   username: string;
@@ -155,6 +156,15 @@ export interface NominationCandidate {
   username: string;
 }
 
+// 관리자 삭제 기록 (docs/10 3-15절). 감사 로그의 가장 최근 삭제 기록이며, 로그가 없으면 null이다
+export interface AdminDeleteLog {
+  actorType: "USER" | "CLI" | "SYSTEM";
+  adminUserId: number | null;
+  adminUsername: string | null;
+  reason: string;
+  createdAt: string;
+}
+
 export interface AdminPost {
   id: number;
   title: string;
@@ -167,6 +177,7 @@ export interface AdminPost {
   isGuest?: boolean;
   guestNickname?: string | null;
   guestIpMasked?: string | null;
+  deleteLog?: AdminDeleteLog | null;
 }
 
 export interface AdminComment {
@@ -181,6 +192,7 @@ export interface AdminComment {
   isGuest?: boolean;
   guestNickname?: string | null;
   guestIpMasked?: string | null;
+  deleteLog?: AdminDeleteLog | null;
 }
 
 export type RequestType = "NOMINATION" | "RENEWAL";
