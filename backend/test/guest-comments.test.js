@@ -112,14 +112,15 @@ before(async () => {
 
 after(async () => {
   await pool.query("DELETE FROM posts WHERE title LIKE ?", [`${PREFIX}%`]);
-  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM users WHERE username LIKE ?", [`${PREFIX}%`]);
   if (server) server.kill();
   await pool.end();
 });
 
 // ---------- 작성: 정상 ----------
-
 
 // 비회원 댓글 한 건 작성 (세션 없음)
 const guestComment = (extra = {}) => ({
@@ -146,10 +147,23 @@ test("비회원 댓글 작성: 201, 작성자는 GUEST이고 응답에는 비밀
   assert.equal(r.body.authorStatus, "GUEST");
   assert.equal(r.body.guestNickname, "익명이");
   assert.equal(r.body.author, null);
-  for (const forbidden of ["password", "passwordHash", "guestPasswordHash", "guestIpHmac", "hmac", "userId", "$2", "127.0.0.1", "cmt-pass-1"]) {
+  for (const forbidden of [
+    "password",
+    "passwordHash",
+    "guestPasswordHash",
+    "guestIpHmac",
+    "hmac",
+    "userId",
+    "$2",
+    "127.0.0.1",
+    "cmt-pass-1",
+  ]) {
     assert.equal(r.text.includes(forbidden), false, `응답에 ${forbidden}가 있으면 안 된다`);
   }
-  const row = await dbOne("SELECT user_id, guest_nickname, guest_password_hash, guest_ip_hmac, guest_ip_masked FROM comments WHERE id = ?", [r.body.id]);
+  const row = await dbOne(
+    "SELECT user_id, guest_nickname, guest_password_hash, guest_ip_hmac, guest_ip_masked FROM comments WHERE id = ?",
+    [r.body.id],
+  );
   assert.equal(row.user_id, null);
   assert.equal(row.guest_nickname, "익명이");
   assert.match(row.guest_password_hash, /^\$2[aby]\$10\$/);
@@ -202,7 +216,12 @@ test("비회원 댓글: 글이 없으면 404, 다른 기존 검증(내용 누락
 test("로그인 회원이 같은 요청을 하면 회원 댓글이 된다 (비밀번호·닉네임은 무시)", async () => {
   const postId = await makePost("회원댓글대상");
   const u = await makeMember("cmt_member");
-  const r = await call("POST", "/comments", { postId, content: "회원 댓글", nickname: "무시", password: "ignored-1" }, u.session);
+  const r = await call(
+    "POST",
+    "/comments",
+    { postId, content: "회원 댓글", nickname: "무시", password: "ignored-1" },
+    u.session,
+  );
   assert.equal(r.status, 201);
   assert.equal(r.body.authorStatus, "ACTIVE");
   assert.equal(r.body.guestNickname, undefined);
@@ -215,7 +234,12 @@ test("정지된 회원은 로그인 상태에서 댓글을 쓸 수 없다 (비�
   const postId = await makePost("정지대상");
   const u = await makeMember("cmt_suspended");
   await pool.query("UPDATE users SET status = 'SUSPENDED' WHERE id = ?", [u.id]);
-  const r = await call("POST", "/comments", { postId, content: "정지 중", nickname: "x", password: "cmt-pass-1" }, u.session);
+  const r = await call(
+    "POST",
+    "/comments",
+    { postId, content: "정지 중", nickname: "x", password: "cmt-pass-1" },
+    u.session,
+  );
   assert.equal(r.status, 403);
   assert.equal(r.body.code, "ACCOUNT_SUSPENDED");
 });
@@ -226,7 +250,11 @@ test("비회원 대댓글: 최상위 비회원 댓글에 답글 허용, 대댓�
   const postId = await makePost("대댓글대상");
   const top = await call("POST", "/comments", guestComment({ postId, nickname: "원댓글" }));
   assert.equal(top.status, 201);
-  const reply = await call("POST", "/comments", guestComment({ postId, nickname: "답글러", parentId: top.body.id, content: "답글" }));
+  const reply = await call(
+    "POST",
+    "/comments",
+    guestComment({ postId, nickname: "답글러", parentId: top.body.id, content: "답글" }),
+  );
   assert.equal(reply.status, 201);
   assert.equal(reply.body.parentId, top.body.id);
   assert.equal(reply.body.authorStatus, "GUEST");
@@ -254,7 +282,11 @@ test("비회원 대댓글: 삭제된 부모에는 409 PARENT_DELETED, 다른 글
 
 test("비회원 댓글 수정: 비밀번호 누락 400, 불일치 403, 일치하면 내용이 바뀐다", async () => {
   const postId = await makePost("수정대상");
-  const created = await call("POST", "/comments", guestComment({ postId, content: "수정 전", password: "edit-pass-1" }));
+  const created = await call(
+    "POST",
+    "/comments",
+    guestComment({ postId, content: "수정 전", password: "edit-pass-1" }),
+  );
   const id = created.body.id;
 
   const none = await call("PUT", `/comments/${id}`, { content: "수정 후" });
@@ -277,13 +309,22 @@ test("비회원 댓글은 로그인 회원도 비밀번호 없이 수정·삭제
   const noPw = await call("PUT", `/comments/${created.body.id}`, { content: "바꿈" }, member.session);
   assert.equal(noPw.status, 400);
   assert.equal(noPw.body.code, "PASSWORD_REQUIRED");
-  const withPw = await call("PUT", `/comments/${created.body.id}`, { content: "바꿈", password: "owner-pass-1" }, member.session);
+  const withPw = await call(
+    "PUT",
+    `/comments/${created.body.id}`,
+    { content: "바꿈", password: "owner-pass-1" },
+    member.session,
+  );
   assert.equal(withPw.status, 200);
 });
 
 test("비회원 댓글 삭제: 불일치 403, 일치하면 삭제되고 해시와 IP 값이 지워지며 닉네임은 남는다", async () => {
   const postId = await makePost("삭제대상");
-  const created = await call("POST", "/comments", guestComment({ postId, nickname: "지워질이", password: "del-pass-1" }));
+  const created = await call(
+    "POST",
+    "/comments",
+    guestComment({ postId, nickname: "지워질이", password: "del-pass-1" }),
+  );
   const id = created.body.id;
 
   const wrong = await call("DELETE", `/comments/${id}`, { password: "del-pass-2" });
@@ -324,7 +365,11 @@ test("비회원 댓글 삭제: 불일치 403, 일치하면 삭제되고 해시�
 
 test("공개 댓글 목록과 단건에는 부분 IP가 없고, 관리자 댓글 목록에는 같은 값이 보인다", async () => {
   const postId = await makePost("관리자대상");
-  const created = await call("POST", "/comments", guestComment({ postId, content: `${PREFIX}관리자댓글`, nickname: "관리자확인" }));
+  const created = await call(
+    "POST",
+    "/comments",
+    guestComment({ postId, content: `${PREFIX}관리자댓글`, nickname: "관리자확인" }),
+  );
   const row = await dbOne("SELECT guest_ip_masked FROM comments WHERE id = ?", [created.body.id]);
 
   const list = await call("GET", `/comments?postId=${postId}`);
@@ -334,7 +379,10 @@ test("공개 댓글 목록과 단건에는 부분 IP가 없고, 관리자 댓글
   assert.equal("guestIpMasked" in single.body, false, "공개 단건에 부분 IP가 없어야 한다");
 
   const admin = await makeMember("cmt_admin");
-  await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [admin.id]);
+  await pool.query(
+    "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+    [admin.id],
+  );
   const adminSession = await loginAs(admin.email, PASSWORD);
   const adminList = await call("GET", `/admin/comments?postId=${postId}`, undefined, adminSession);
   assert.equal(adminList.status, 200);
@@ -353,10 +401,12 @@ test("공개 댓글 목록과 단건에는 부분 IP가 없고, 관리자 댓글
 test("DB 제약: 회원 댓글과 비밀번호 해시가 함께 있는 행은 저장되지 않는다 (chk_comments_author)", async () => {
   const postId = await makePost("제약대상");
   await assert.rejects(
-    pool.query(
-      "INSERT INTO comments (post_id, content, user_id, guest_password_hash) VALUES (?, ?, ?, ?)",
-      [postId, "x", member.id, "$2a$10$abcdefghijklmnopqrstuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"],
-    ),
+    pool.query("INSERT INTO comments (post_id, content, user_id, guest_password_hash) VALUES (?, ?, ?, ?)", [
+      postId,
+      "x",
+      member.id,
+      "$2a$10$abcdefghijklmnopqrstuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu",
+    ]),
   );
 });
 
@@ -380,7 +430,11 @@ test("도배 방지: 비회원 댓글은 1분에 3회까지, 4번째는 429와 R
   assert.ok(retry >= 1 && retry <= 60, `Retry-After ${retry}`);
 
   // 글 작성 카운터는 따로 세므로 비회원 글은 아직 쓸 수 있다
-  const guestPostAfter = await call("POST", "/posts", { title: `${PREFIX}도배글`, content: "c", password: "post-pass-1" });
+  const guestPostAfter = await call("POST", "/posts", {
+    title: `${PREFIX}도배글`,
+    content: "c",
+    password: "post-pass-1",
+  });
   assert.equal(guestPostAfter.status, 201);
 
   // 회원 댓글은 이 제한을 받지 않는다

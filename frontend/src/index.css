@@ -60,10 +60,14 @@
   /* 불러오는 중: 픽셀 점 세 개가 차례로 깜빡임 */
   @keyframes loading-dots {
     33% {
-      box-shadow: 8px 0 0 transparent, 16px 0 0 transparent;
+      box-shadow:
+        8px 0 0 transparent,
+        16px 0 0 transparent;
     }
     66% {
-      box-shadow: 8px 0 0 currentColor, 16px 0 0 transparent;
+      box-shadow:
+        8px 0 0 currentColor,
+        16px 0 0 transparent;
     }
   }
 }
@@ -114,7 +118,9 @@
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    transition: background-color var(--duration-fast) var(--ease-std), color var(--duration-fast) var(--ease-std);
+    transition:
+      background-color var(--duration-fast) var(--ease-std),
+      color var(--duration-fast) var(--ease-std);
   }
 
   a:visited {

@@ -26,30 +26,30 @@ orbit/
 
 ### 1-2. 구현 상태
 
-| 영역 | 구현 상태 | 비고 |
-| --- | --- | --- |
-| 게시글 목록/상세/작성/삭제 | ✅ UI + API | |
-| 게시글 수정 | ⚠️ API만 존재 | 화면 없음, `api.js`에 `updatePost`만 있고 호출처 없음 |
-| 댓글 작성/목록/삭제 | ✅ UI + API | |
-| 댓글 단건 조회·수정 | ⚠️ API만 존재 | 클라이언트 함수 없음 |
-| 회원 CRUD | ⚠️ API만 존재 | 클라이언트 연동 없음, 로그인 없음 |
-| 인증/인가 | ❌ 없음 | README의 JWT 항목은 미구현 |
-| 작성자 개념 | ❌ 없음 | posts/comments ↔ users 연결 없음 |
-| About / Contact | ❌ placeholder | 실제 내용 없음 |
-| 테스트 | ❌ 사실상 없음 | 클라 테스트 1건(헤더 렌더링), 서버 테스트 0건 |
+| 영역                       | 구현 상태      | 비고                                                  |
+| -------------------------- | -------------- | ----------------------------------------------------- |
+| 게시글 목록/상세/작성/삭제 | ✅ UI + API    |                                                       |
+| 게시글 수정                | ⚠️ API만 존재  | 화면 없음, `api.js`에 `updatePost`만 있고 호출처 없음 |
+| 댓글 작성/목록/삭제        | ✅ UI + API    |                                                       |
+| 댓글 단건 조회·수정        | ⚠️ API만 존재  | 클라이언트 함수 없음                                  |
+| 회원 CRUD                  | ⚠️ API만 존재  | 클라이언트 연동 없음, 로그인 없음                     |
+| 인증/인가                  | ❌ 없음        | README의 JWT 항목은 미구현                            |
+| 작성자 개념                | ❌ 없음        | posts/comments ↔ users 연결 없음                      |
+| About / Contact            | ❌ placeholder | 실제 내용 없음                                        |
+| 테스트                     | ❌ 사실상 없음 | 클라 테스트 1건(헤더 렌더링), 서버 테스트 0건         |
 
 ### 1-3. 기술 스택 실제 값 (의존성 확인)
 
-| 구분 | 실제 사용 | README 기재 | 차이 |
-| --- | --- | --- | --- |
-| 프론트 빌드 | CRA `react-scripts 5.0.1` | Vite | **불일치** |
-| 언어 | JavaScript (`.js`/`.jsx`) | TypeScript | **불일치** |
-| 서버 언어 | JavaScript (CommonJS) | TypeScript | **불일치** |
+| 구분        | 실제 사용                     | README 기재    | 차이       |
+| ----------- | ----------------------------- | -------------- | ---------- |
+| 프론트 빌드 | CRA `react-scripts 5.0.1`     | Vite           | **불일치** |
+| 언어        | JavaScript (`.js`/`.jsx`)     | TypeScript     | **불일치** |
+| 서버 언어   | JavaScript (CommonJS)         | TypeScript     | **불일치** |
 | 데이터 패칭 | axios 직접 호출 + `useEffect` | TanStack Query | **불일치** |
-| 검증 | 수동 `if (!x)` | Zod | **불일치** |
-| 인증 | 없음 | JWT | **불일치** |
-| DB 드라이버 | mysql2 | mysql2 | 일치 |
-| 보안 | helmet, cors, bcryptjs | 동일 | 일치 |
+| 검증        | 수동 `if (!x)`                | Zod            | **불일치** |
+| 인증        | 없음                          | JWT            | **불일치** |
+| DB 드라이버 | mysql2                        | mysql2         | 일치       |
+| 보안        | helmet, cors, bcryptjs        | 동일           | 일치       |
 
 ### 1-4. 환경설정 현황
 
@@ -66,70 +66,70 @@ orbit/
 
 ### 2-1. 보안
 
-| 심각도 | 문제 | 근거 |
-| --- | --- | --- |
-| 🔴 | 인증·인가가 없어 누구나 모든 게시글, 댓글, 회원을 수정·삭제할 수 있음 | `postRoutes.js`, `userRoutes.js` 전체 |
-| 🔴 | `GET /api/users`가 회원 목록(이메일 포함)을 공개 | `userController.getUsers` |
-| 🟠 | 회원 수정·탈퇴에 본인 확인 없음 | `userController.updateUser/deleteUser` |
-| 🟠 | 비밀번호 최소 길이·형식 검증 없음 | `createUser`는 존재 여부만 확인 |
-| 🟠 | 이메일 형식 검증 없음 | `createUser` |
-| 🟠 | 요청 속도 제한 없음 (로그인 도입 시 필수) | 전역 |
-| 🟡 | `cors()` 기본값으로 모든 출처 허용 | `server.js` |
+| 심각도 | 문제                                                                  | 근거                                   |
+| ------ | --------------------------------------------------------------------- | -------------------------------------- |
+| 🔴     | 인증·인가가 없어 누구나 모든 게시글, 댓글, 회원을 수정·삭제할 수 있음 | `postRoutes.js`, `userRoutes.js` 전체  |
+| 🔴     | `GET /api/users`가 회원 목록(이메일 포함)을 공개                      | `userController.getUsers`              |
+| 🟠     | 회원 수정·탈퇴에 본인 확인 없음                                       | `userController.updateUser/deleteUser` |
+| 🟠     | 비밀번호 최소 길이·형식 검증 없음                                     | `createUser`는 존재 여부만 확인        |
+| 🟠     | 이메일 형식 검증 없음                                                 | `createUser`                           |
+| 🟠     | 요청 속도 제한 없음 (로그인 도입 시 필수)                             | 전역                                   |
+| 🟡     | `cors()` 기본값으로 모든 출처 허용                                    | `server.js`                            |
 
 ### 2-2. 백엔드 로직
 
-| 심각도 | 문제 | 근거 |
-| --- | --- | --- |
-| 🟠 | **입력 검증 부재**: 게시글 수정(`PUT`)에서 `title: ""`을 보내면 빈 제목이 저장됨 (작성 API는 막고 수정 API는 막지 않음) | `postController.updatePost`, `Post.update`의 `COALESCE` |
-| 🟠 | 길이 제한 미검증: `title`은 VARCHAR(200)인데 서버에서 길이를 확인하지 않음. strict 모드에서는 DB 에러가 500으로 떨어짐 | `schema.sql`, 컨트롤러 |
-| 🟠 | 숫자 ID 검증 없음: `:postId` 등을 그대로 SQL 파라미터로 넘김 | 모든 `:id` 라우트 |
-| 🟠 | 검증 로직이 컨트롤러마다 수동 반복 | `if (!title || !content)` 류 |
-| 🟠 | 에러 응답 형식은 통일되어 있으나, 에러 코드 체계가 없음 (`{ error: "문자열" }`만 존재) | `server.js` |
-| 🟡 | `GET /api/data` 샘플 엔드포인트가 남아 있음 | `server.js` |
-| 🟡 | 댓글 `post_id`를 확인하는 `Post.findById`를 댓글 생성에서만 호출. 게시글 삭제 시 CASCADE는 DB에 의존 | `commentController.createComment` |
-| 🟡 | `Post.update`의 `title ?? null`과 `COALESCE` 조합은 "일부 수정" 의도지만, 빈 문자열과 `null`의 의미가 구분되지 않음 | `Post.js` |
+| 심각도 | 문제                                                                                                                    | 근거                                                    |
+| ------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 🟠     | **입력 검증 부재**: 게시글 수정(`PUT`)에서 `title: ""`을 보내면 빈 제목이 저장됨 (작성 API는 막고 수정 API는 막지 않음) | `postController.updatePost`, `Post.update`의 `COALESCE` |
+| 🟠     | 길이 제한 미검증: `title`은 VARCHAR(200)인데 서버에서 길이를 확인하지 않음. strict 모드에서는 DB 에러가 500으로 떨어짐  | `schema.sql`, 컨트롤러                                  |
+| 🟠     | 숫자 ID 검증 없음: `:postId` 등을 그대로 SQL 파라미터로 넘김                                                            | 모든 `:id` 라우트                                       |
+| 🟠     | 검증 로직이 컨트롤러마다 수동 반복                                                                                      | `if (!title                                             |     | !content)` 류 |
+| 🟠     | 에러 응답 형식은 통일되어 있으나, 에러 코드 체계가 없음 (`{ error: "문자열" }`만 존재)                                  | `server.js`                                             |
+| 🟡     | `GET /api/data` 샘플 엔드포인트가 남아 있음                                                                             | `server.js`                                             |
+| 🟡     | 댓글 `post_id`를 확인하는 `Post.findById`를 댓글 생성에서만 호출. 게시글 삭제 시 CASCADE는 DB에 의존                    | `commentController.createComment`                       |
+| 🟡     | `Post.update`의 `title ?? null`과 `COALESCE` 조합은 "일부 수정" 의도지만, 빈 문자열과 `null`의 의미가 구분되지 않음     | `Post.js`                                               |
 
 ### 2-3. 데이터베이스
 
-| 심각도 | 문제 | 근거 |
-| --- | --- | --- |
-| 🟠 | **마이그레이션 체계 없음**: `CREATE TABLE IF NOT EXISTS`라서 컬럼을 추가·변경해도 기존 DB에 반영되지 않음 | `schema.sql`, `initDatabase()` |
-| 🟠 | 시작 시마다 DB 생성과 스키마 실행을 수행. 운영 DB에서 위험한 구조 | `db.js` |
-| 🟠 | 도메인 모델이 평면적: 댓글에 대댓글(부모 ID)이 없음. "스레드 플랫폼"이라는 이름과 맞지 않음 | `comments` 테이블 |
-| 🟠 | 작성자 개념 없음 (`user_id` 없음) | `schema.sql` |
-| 🟡 | `users.password` 컬럼명이 모호함 (`password_hash`가 더 명확) | `schema.sql` |
-| 🟡 | 날짜 컬럼이 `DATETIME`, 타임존 정책 없음 | `schema.sql` |
-| 🟡 | `dateStrings: true`로 날짜를 문자열로 받음. 프론트마다 포맷이 달라질 수 있음 | `db.js` |
-| 🟡 | 목록 조회에 페이지네이션 없음 (`SELECT ... ` 전체) | `Post.findAll`, `Comment.findAll` |
+| 심각도 | 문제                                                                                                      | 근거                              |
+| ------ | --------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 🟠     | **마이그레이션 체계 없음**: `CREATE TABLE IF NOT EXISTS`라서 컬럼을 추가·변경해도 기존 DB에 반영되지 않음 | `schema.sql`, `initDatabase()`    |
+| 🟠     | 시작 시마다 DB 생성과 스키마 실행을 수행. 운영 DB에서 위험한 구조                                         | `db.js`                           |
+| 🟠     | 도메인 모델이 평면적: 댓글에 대댓글(부모 ID)이 없음. "스레드 플랫폼"이라는 이름과 맞지 않음               | `comments` 테이블                 |
+| 🟠     | 작성자 개념 없음 (`user_id` 없음)                                                                         | `schema.sql`                      |
+| 🟡     | `users.password` 컬럼명이 모호함 (`password_hash`가 더 명확)                                              | `schema.sql`                      |
+| 🟡     | 날짜 컬럼이 `DATETIME`, 타임존 정책 없음                                                                  | `schema.sql`                      |
+| 🟡     | `dateStrings: true`로 날짜를 문자열로 받음. 프론트마다 포맷이 달라질 수 있음                              | `db.js`                           |
+| 🟡     | 목록 조회에 페이지네이션 없음 (`SELECT ... ` 전체)                                                        | `Post.findAll`, `Comment.findAll` |
 
 ### 2-4. 프론트엔드
 
-| 심각도 | 문제 | 근거 |
-| --- | --- | --- |
-| 🟠 | 서버 상태를 `useEffect` + `useState`로 직접 관리. 로딩·에러·캐시·재요청 로직이 페이지마다 반복 | `Posts.js`, `PostDetail.js` |
-| 🟠 | 댓글 작성·삭제는 `try/catch`가 없음. 실패 시 unhandled promise rejection | `PostDetail.js` `handleAddComment`, `handleDeleteComment`, `handleDeletePost` |
-| 🟠 | 게시글 상세 로딩 시 `getPost`와 `getComments`를 `Promise.all`로 묶어 한쪽이 실패하면 둘 다 "찾을 수 없음"으로 표시 | `PostDetail.js` |
-| 🟠 | 라우트 경로 문자열이 `Sidebar`, `App`, `Link`에 흩어져 있음 | 여러 파일 |
-| 🟠 | TypeScript 없음. API 응답 형태가 코드에 드러나지 않음 | 전체 |
-| 🟡 | 스타일 방식 혼재: 전역 CSS(`App.css`, `index.css`), 컴포넌트별 CSS(`styles/*.css`), `styled-components`는 의존성만 있고 미사용 | 아래 2-5 참고 |
-| 🟡 | 게시글 수정 화면과 회원 화면이 없음 (API만 존재) | |
-| 🟡 | About/Contact는 내용 없는 placeholder | |
-| 🟡 | Footer 저작권 `© 2023`, GitHub 링크가 `Bit-Universe` 저장소를 가리킴 | `Footer.jsx` |
+| 심각도 | 문제                                                                                                                           | 근거                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| 🟠     | 서버 상태를 `useEffect` + `useState`로 직접 관리. 로딩·에러·캐시·재요청 로직이 페이지마다 반복                                 | `Posts.js`, `PostDetail.js`                                                   |
+| 🟠     | 댓글 작성·삭제는 `try/catch`가 없음. 실패 시 unhandled promise rejection                                                       | `PostDetail.js` `handleAddComment`, `handleDeleteComment`, `handleDeletePost` |
+| 🟠     | 게시글 상세 로딩 시 `getPost`와 `getComments`를 `Promise.all`로 묶어 한쪽이 실패하면 둘 다 "찾을 수 없음"으로 표시             | `PostDetail.js`                                                               |
+| 🟠     | 라우트 경로 문자열이 `Sidebar`, `App`, `Link`에 흩어져 있음                                                                    | 여러 파일                                                                     |
+| 🟠     | TypeScript 없음. API 응답 형태가 코드에 드러나지 않음                                                                          | 전체                                                                          |
+| 🟡     | 스타일 방식 혼재: 전역 CSS(`App.css`, `index.css`), 컴포넌트별 CSS(`styles/*.css`), `styled-components`는 의존성만 있고 미사용 | 아래 2-5 참고                                                                 |
+| 🟡     | 게시글 수정 화면과 회원 화면이 없음 (API만 존재)                                                                               |                                                                               |
+| 🟡     | About/Contact는 내용 없는 placeholder                                                                                          |                                                                               |
+| 🟡     | Footer 저작권 `© 2023`, GitHub 링크가 `Bit-Universe` 저장소를 가리킴                                                           | `Footer.jsx`                                                                  |
 
 ### 2-5. 불필요 의존성 및 중복
 
 `client/src` 전체에서 import를 검색한 결과입니다.
 
-| 의존성 | 상태 | 판단 |
-| --- | --- | --- |
-| `styled-components` | import 0건 | 미사용. 제거 후보 |
-| `styled-component` (오타, v2.8.0) | import 0건 | 오타로 잘못 들어간 패키지. 제거 후보 |
-| `@fortawesome/*` (3종) | import 0건 | 미사용. `react-icons`와 아이콘 라이브러리가 중복 |
-| `react-icons` | Header, Footer, Sidebar에서 사용 | 유지 (아이콘 라이브러리를 하나로 통일) |
-| `cors` (client `package.json`) | import 0건 | 프론트에서 쓸 일 없음. 제거 후보 (서버에만 있으면 됨) |
-| `web-vitals`, `reportWebVitals.js` | CRA 기본 파일 | 측정을 실제로 보지 않는다면 제거 가능 |
-| `@testing-library/user-event` | 확인 필요 | 테스트 작성 시 쓰이는지 판단 |
-| `client/README.md` | CRA 기본 템플릿 | 프로젝트 설명으로 교체 필요 |
+| 의존성                             | 상태                             | 판단                                                  |
+| ---------------------------------- | -------------------------------- | ----------------------------------------------------- |
+| `styled-components`                | import 0건                       | 미사용. 제거 후보                                     |
+| `styled-component` (오타, v2.8.0)  | import 0건                       | 오타로 잘못 들어간 패키지. 제거 후보                  |
+| `@fortawesome/*` (3종)             | import 0건                       | 미사용. `react-icons`와 아이콘 라이브러리가 중복      |
+| `react-icons`                      | Header, Footer, Sidebar에서 사용 | 유지 (아이콘 라이브러리를 하나로 통일)                |
+| `cors` (client `package.json`)     | import 0건                       | 프론트에서 쓸 일 없음. 제거 후보 (서버에만 있으면 됨) |
+| `web-vitals`, `reportWebVitals.js` | CRA 기본 파일                    | 측정을 실제로 보지 않는다면 제거 가능                 |
+| `@testing-library/user-event`      | 확인 필요                        | 테스트 작성 시 쓰이는지 판단                          |
+| `client/README.md`                 | CRA 기본 템플릿                  | 프로젝트 설명으로 교체 필요                           |
 
 > 중복 구현: 아이콘 라이브러리 3종(`react-icons` 외에 `@fortawesome` 포함), 스타일 방식 3종(전역 CSS, 컴포넌트 CSS, styled-components 의존성).
 
@@ -149,37 +149,37 @@ orbit/
 
 ### 3-1. 유지 (근거와 함께)
 
-| 항목 | 근거 |
-| --- | --- |
-| 3계층 구조 (routes/controllers/models) | 책임 분리가 명확하고 기능 추가 시 위치가 분명함. 방식은 유지하고 TypeScript로 옮긴다 |
-| 응답 필드 camelCase 변환 (`AS createdAt`) | API 소비자 입장에서 일관성 있음. 유지 |
-| 파라미터 바인딩(`?`) | SQL 인젝션 방어가 되어 있음. 유지 |
-| bcrypt 해싱 + 응답에서 password 제외 | 올바르게 구현됨. 해시 알고리즘 유지 여부만 검토 (argon2 전환은 선택) |
-| helmet, dotenv, cors(서버) | 기본 보안·설정 도구로 적절. 옵션만 정리 |
-| `asyncHandler` 패턴 | Express 4의 한계를 보완하는 역할. **Express 5 도입 시 불필요해지므로 그때 제거** |
-| 게시글 목록·상세·작성·삭제 UI | 핵심 흐름이 동작함 |
-| React Router 구조, `api.js` 집중 관리 패턴 | 구조가 단순하고 적절함. 유지하고 TanStack Query로 보강 |
-| Git 커밋 컨벤션 (`feat:`, `docs:`) | 유지 |
+| 항목                                       | 근거                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| 3계층 구조 (routes/controllers/models)     | 책임 분리가 명확하고 기능 추가 시 위치가 분명함. 방식은 유지하고 TypeScript로 옮긴다 |
+| 응답 필드 camelCase 변환 (`AS createdAt`)  | API 소비자 입장에서 일관성 있음. 유지                                                |
+| 파라미터 바인딩(`?`)                       | SQL 인젝션 방어가 되어 있음. 유지                                                    |
+| bcrypt 해싱 + 응답에서 password 제외       | 올바르게 구현됨. 해시 알고리즘 유지 여부만 검토 (argon2 전환은 선택)                 |
+| helmet, dotenv, cors(서버)                 | 기본 보안·설정 도구로 적절. 옵션만 정리                                              |
+| `asyncHandler` 패턴                        | Express 4의 한계를 보완하는 역할. **Express 5 도입 시 불필요해지므로 그때 제거**     |
+| 게시글 목록·상세·작성·삭제 UI              | 핵심 흐름이 동작함                                                                   |
+| React Router 구조, `api.js` 집중 관리 패턴 | 구조가 단순하고 적절함. 유지하고 TanStack Query로 보강                               |
+| Git 커밋 컨벤션 (`feat:`, `docs:`)         | 유지                                                                                 |
 
 ### 3-2. 제거 후보 (근거와 함께)
 
-| 항목 | 제거 근거 | 제거 전 확인 |
-| --- | --- | --- |
-| `styled-component`(오타), `styled-components` | import 0건 | 향후 CSS-in-JS 계획이 있는지 |
-| `@fortawesome/*` | import 0건, 아이콘 중복 | 없음 |
-| client의 `cors` | 브라우저에서 불필요 | 없음 |
-| `GET /api/data` | 연결 확인용 샘플, 서비스 기능 아님 | 헬스체크 용도로 바꿀지 결정 |
-| CRA 기본 `client/README.md` | 프로젝트 설명 아님 | 없음 |
-| `reportWebVitals`, `web-vitals` | 측정 결과를 보지 않음 | 성능 측정 계획 여부 |
+| 항목                                          | 제거 근거                          | 제거 전 확인                 |
+| --------------------------------------------- | ---------------------------------- | ---------------------------- |
+| `styled-component`(오타), `styled-components` | import 0건                         | 향후 CSS-in-JS 계획이 있는지 |
+| `@fortawesome/*`                              | import 0건, 아이콘 중복            | 없음                         |
+| client의 `cors`                               | 브라우저에서 불필요                | 없음                         |
+| `GET /api/data`                               | 연결 확인용 샘플, 서비스 기능 아님 | 헬스체크 용도로 바꿀지 결정  |
+| CRA 기본 `client/README.md`                   | 프로젝트 설명 아님                 | 없음                         |
+| `reportWebVitals`, `web-vitals`               | 측정 결과를 보지 않음              | 성능 측정 계획 여부          |
 
 ### 3-3. 보류 (결정 필요)
 
-| 항목 | 이유 |
-| --- | --- |
-| About / Contact 페이지 | 내용 확정 전까지 유지할지, 삭제할지 정해야 함 |
-| 회원 API | 로그인 설계와 같이 결정해야 함. 인증 없이 회원 공개 조회는 위험하므로 설계 후 재정의 |
-| 게시글 수정 API | 수정 UI를 만들지, 권한 모델을 먼저 정할지에 따라 달라짐 |
-| 댓글 단건 API (`GET/PUT /comments/:id`) | 프론트에서 쓰지 않음. 대댓글 도입 시 구조가 바뀔 가능성 큼 |
+| 항목                                    | 이유                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| About / Contact 페이지                  | 내용 확정 전까지 유지할지, 삭제할지 정해야 함                                        |
+| 회원 API                                | 로그인 설계와 같이 결정해야 함. 인증 없이 회원 공개 조회는 위험하므로 설계 후 재정의 |
+| 게시글 수정 API                         | 수정 UI를 만들지, 권한 모델을 먼저 정할지에 따라 달라짐                              |
+| 댓글 단건 API (`GET/PUT /comments/:id`) | 프론트에서 쓰지 않음. 대댓글 도입 시 구조가 바뀔 가능성 큼                           |
 
 ---
 
@@ -227,12 +227,12 @@ orbit/
 
 ### 4-3. 레이어 책임
 
-| 레이어 | 책임 | 하지 않는 것 |
-| --- | --- | --- |
-| router | 경로, 미들웨어 연결 | 비즈니스 로직 |
-| controller | 요청 파싱, 응답 코드 결정 | SQL |
-| service | 규칙 (권한, 중복, 존재 확인) | HTTP 객체 접근 |
-| repository | SQL, 쿼리 빌더 호출 | 권한 판단 |
+| 레이어     | 책임                         | 하지 않는 것   |
+| ---------- | ---------------------------- | -------------- |
+| router     | 경로, 미들웨어 연결          | 비즈니스 로직  |
+| controller | 요청 파싱, 응답 코드 결정    | SQL            |
+| service    | 규칙 (권한, 중복, 존재 확인) | HTTP 객체 접근 |
+| repository | SQL, 쿼리 빌더 호출          | 권한 판단      |
 
 현재 구조는 controller가 `Post`, `Comment` 모델을 직접 호출하고 있어서 service 계층이 없습니다. 규칙이 늘어나면 controller가 비대해지므로 service를 추가합니다.
 
@@ -257,6 +257,7 @@ users ──1:N── posts ──1:N── comments ──(parent_id)── com
 ```
 
 **결정이 필요한 질문**
+
 - 대댓글 깊이 제한이 있는가? (예: 1단계 또는 무제한)
 - 게시글 삭제 시 댓글을 지울지, "삭제된 글입니다"로 남길지?
 - 회원 탈퇴 시 작성한 글을 어떻게 할지?
@@ -281,25 +282,25 @@ users ──1:N── posts ──1:N── comments ──(parent_id)── com
 
 ## 5. 기술 스택 제안
 
-| 영역 | 현재 | 제안 | 이유 |
-| --- | --- | --- | --- |
-| 프론트 빌드 | CRA | **Vite** | CRA 지원 중단, 개발 서버 속도 |
-| 프론트 언어 | JavaScript | **TypeScript** | API 타입 공유, 리팩터링 안전성 |
-| 서버 프레임워크 | Express 4 | **Express 5** (또는 Fastify) | `async` 에러 자동 전달로 `asyncHandler` 제거 가능. 기존 지식 재사용 |
-| 서버 언어 | JavaScript | **TypeScript** | 동일 |
-| 검증 | 수동 | **Zod** (공유 패키지) | 요청·응답·환경변수 검증을 한곳에서 |
-| 서버 상태 | useEffect | **TanStack Query** | 캐시, 재요청, 로딩·에러 상태 표준화 |
-| 라우팅 | react-router-dom 6 | react-router 7 또는 유지 | 현재 사용 방식은 그대로 옮겨도 됨 |
-| DB 접근 | mysql2 raw SQL | **Drizzle ORM** (mysql2 드라이버) | 타입 안전 쿼리, 마이그레이션 내장. SQL에 가까워 학습 부담이 작음. Prisma도 가능하나 엔진 의존성이 큼 |
-| 마이그레이션 | 자동 CREATE | **drizzle-kit** | 버전 관리되는 스키마 변경 |
-| 인증 | 없음 | JWT(httpOnly 쿠키) + bcrypt | README 계획과 일치 |
-| 보안 | helmet, cors | helmet, cors(화이트리스트), rate-limit | 로그인 도입 시 필요 |
-| 로깅 | console | **pino** | 구조화 로그, 요청 ID |
-| 테스트 | Jest(CRA) 1건 | **Vitest**(web), **Vitest + supertest**(api) | 서버 API 통합 테스트 |
-| 린트·포맷 | 없음 | **ESLint (flat config) + Prettier** | 규칙 자동화 |
-| 로컬 DB | 수동 MySQL 설치 | **Docker Compose (MySQL 8)** | 환경 재현성, 팀원 온보딩 |
-| 아이콘 | react-icons + fontawesome | react-icons 하나로 통일 | 중복 제거 |
-| 스타일 | 전역 CSS + 컴포넌트 CSS | CSS Modules 또는 Tailwind 중 하나 선택 | 방식 하나로 통일 |
+| 영역            | 현재                      | 제안                                         | 이유                                                                                                 |
+| --------------- | ------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 프론트 빌드     | CRA                       | **Vite**                                     | CRA 지원 중단, 개발 서버 속도                                                                        |
+| 프론트 언어     | JavaScript                | **TypeScript**                               | API 타입 공유, 리팩터링 안전성                                                                       |
+| 서버 프레임워크 | Express 4                 | **Express 5** (또는 Fastify)                 | `async` 에러 자동 전달로 `asyncHandler` 제거 가능. 기존 지식 재사용                                  |
+| 서버 언어       | JavaScript                | **TypeScript**                               | 동일                                                                                                 |
+| 검증            | 수동                      | **Zod** (공유 패키지)                        | 요청·응답·환경변수 검증을 한곳에서                                                                   |
+| 서버 상태       | useEffect                 | **TanStack Query**                           | 캐시, 재요청, 로딩·에러 상태 표준화                                                                  |
+| 라우팅          | react-router-dom 6        | react-router 7 또는 유지                     | 현재 사용 방식은 그대로 옮겨도 됨                                                                    |
+| DB 접근         | mysql2 raw SQL            | **Drizzle ORM** (mysql2 드라이버)            | 타입 안전 쿼리, 마이그레이션 내장. SQL에 가까워 학습 부담이 작음. Prisma도 가능하나 엔진 의존성이 큼 |
+| 마이그레이션    | 자동 CREATE               | **drizzle-kit**                              | 버전 관리되는 스키마 변경                                                                            |
+| 인증            | 없음                      | JWT(httpOnly 쿠키) + bcrypt                  | README 계획과 일치                                                                                   |
+| 보안            | helmet, cors              | helmet, cors(화이트리스트), rate-limit       | 로그인 도입 시 필요                                                                                  |
+| 로깅            | console                   | **pino**                                     | 구조화 로그, 요청 ID                                                                                 |
+| 테스트          | Jest(CRA) 1건             | **Vitest**(web), **Vitest + supertest**(api) | 서버 API 통합 테스트                                                                                 |
+| 린트·포맷       | 없음                      | **ESLint (flat config) + Prettier**          | 규칙 자동화                                                                                          |
+| 로컬 DB         | 수동 MySQL 설치           | **Docker Compose (MySQL 8)**                 | 환경 재현성, 팀원 온보딩                                                                             |
+| 아이콘          | react-icons + fontawesome | react-icons 하나로 통일                      | 중복 제거                                                                                            |
+| 스타일          | 전역 CSS + 컴포넌트 CSS   | CSS Modules 또는 Tailwind 중 하나 선택       | 방식 하나로 통일                                                                                     |
 
 > 스타일 방식과 ORM은 취향 차이가 큰 영역입니다. 제안은 근거를 붙였지만 **최종 선택은 사용자 판단**입니다.
 
@@ -318,20 +319,20 @@ users ──1:N── posts ──1:N── comments ──(parent_id)── com
 
 ### 6-2. 재구성 항목
 
-| 항목 | 계획 |
-| --- | --- |
-| Node 버전 | `.nvmrc` + `package.json`의 `engines` (Node 22 LTS 권장) |
+| 항목          | 계획                                                                     |
+| ------------- | ------------------------------------------------------------------------ |
+| Node 버전     | `.nvmrc` + `package.json`의 `engines` (Node 22 LTS 권장)                 |
 | 패키지 매니저 | npm workspaces 유지 (기존 `package-lock.json` 흐름 보존). pnpm은 필요 시 |
 | 공통 스크립트 | `npm run dev` 하나로 api와 web을 동시에 실행 (`concurrently` 또는 turbo) |
-| DB | `docker-compose.yml`로 MySQL 8 실행, 볼륨 분리 |
-| 환경변수 | `apps/api/src/config/env.ts`에서 zod로 검증. 누락 시 기동 실패 |
-| 환경변수 파일 | `.env.example`을 단일 원본으로 두고 README와 값 일치 |
-| 마이그레이션 | `npm run db:migrate` (앱 기동 시 자동 실행하지 않음) |
-| 시드 데이터 | `npm run db:seed` (개발용 샘플 글, 회원) |
-| 빌드 | `npm run build` = web 빌드 + api 타입체크·빌드 |
-| 린트·테스트 | `npm run lint`, `npm run test` 루트에서 실행 |
-| CI | GitHub Actions: install → lint → typecheck → test → build |
-| 환경 분리 | `development`, `test`(별도 DB), `production` |
+| DB            | `docker-compose.yml`로 MySQL 8 실행, 볼륨 분리                           |
+| 환경변수      | `apps/api/src/config/env.ts`에서 zod로 검증. 누락 시 기동 실패           |
+| 환경변수 파일 | `.env.example`을 단일 원본으로 두고 README와 값 일치                     |
+| 마이그레이션  | `npm run db:migrate` (앱 기동 시 자동 실행하지 않음)                     |
+| 시드 데이터   | `npm run db:seed` (개발용 샘플 글, 회원)                                 |
+| 빌드          | `npm run build` = web 빌드 + api 타입체크·빌드                           |
+| 린트·테스트   | `npm run lint`, `npm run test` 루트에서 실행                             |
+| CI            | GitHub Actions: install → lint → typecheck → test → build                |
+| 환경 분리     | `development`, `test`(별도 DB), `production`                             |
 
 ### 6-3. 테스트용 DB 분리
 
@@ -419,11 +420,13 @@ users ──1:N── posts ──1:N── comments ──(parent_id)── com
 **Phase 0의 "문서와 코드 일치" + "미사용 의존성 정리"를 먼저 진행합니다.**
 
 이유:
+
 1. 이후 모든 리팩터링의 기준선이 필요합니다. 기준이 흔들린 상태에서 구조를 바꾸면 "무엇이 바뀌었는지"를 검증할 수 없습니다.
 2. 미사용 의존성 제거는 동작 변화가 없어서 위험이 가장 낮습니다.
 3. README와 `.env.example`의 불일치는 새 팀원이 가장 먼저 부딪히는 문제입니다.
 
 구체적 첫 작업 순서:
+
 1. 현재 상태에서 `npm run install:all`, `npm run build`, `npm start`가 실제로 되는지 확인 (MySQL 필요)
 2. 기준 태그 `v0.1.0-legacy` 생성
 3. 미사용 의존성 제거 (3-2절 목록 중 사용자 승인 항목)
@@ -434,13 +437,13 @@ users ──1:N── posts ──1:N── comments ──(parent_id)── com
 
 현재 브랜치는 `develop`이고, 기존 PR은 `frontend`, `backend`, `beakend`, `BackUp` 같은 이름을 썼습니다. 커밋 메시지는 `feat:`, `docs:` 규칙입니다.
 
-| 용도 | 브랜치명 | 기준 |
-| --- | --- | --- |
-| 첫 작업 (Phase 0) | `chore/project-baseline` | `develop` |
-| 모노레포·TS 전환 (Phase 1) | `refactor/monorepo-setup` | `develop` |
-| 백엔드 품질 (Phase 2) | `refactor/api-service-layer` | `develop` |
-| 프론트 재구성 (Phase 3) | `refactor/web-vite-query` | `develop` |
-| 인증·도메인 확장 (Phase 4) | `feat/auth-and-threads` | `develop` |
+| 용도                       | 브랜치명                     | 기준      |
+| -------------------------- | ---------------------------- | --------- |
+| 첫 작업 (Phase 0)          | `chore/project-baseline`     | `develop` |
+| 모노레포·TS 전환 (Phase 1) | `refactor/monorepo-setup`    | `develop` |
+| 백엔드 품질 (Phase 2)      | `refactor/api-service-layer` | `develop` |
+| 프론트 재구성 (Phase 3)    | `refactor/web-vite-query`    | `develop` |
+| 인증·도메인 확장 (Phase 4) | `feat/auth-and-threads`      | `develop` |
 
 > 브랜치 이름을 `refactor/...`로 시작하면 기능 변화가 없는 작업임을 드러냅니다. Phase 0에 `chore/`를 쓰는 이유는 문서와 설정 정리이기 때문입니다.
 

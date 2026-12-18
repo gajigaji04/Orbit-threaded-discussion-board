@@ -4,7 +4,17 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "../queries/auth";
 import { useCreateBoard } from "../queries/boards";
 import { getErrorMessage } from "../utils/apiError";
-import { button, buttonRow, error as errorCls, field, fieldLabel, formColumn, input, success, textarea } from "../ui/classes";
+import {
+  button,
+  buttonRow,
+  error as errorCls,
+  field,
+  fieldLabel,
+  formColumn,
+  input,
+  success,
+  textarea,
+} from "../ui/classes";
 
 function BoardCreateForm() {
   const auth = useAuth();
@@ -65,7 +75,12 @@ function BoardCreateForm() {
       </label>
       <label className={field}>
         <span className={fieldLabel}>소개 (선택, 200자 이하)</span>
-        <textarea className={textarea} value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />
+        <textarea
+          className={textarea}
+          value={description}
+          maxLength={200}
+          onChange={(e) => setDescription(e.target.value)}
+        />
       </label>
       {isGuest && (
         <label className={field}>

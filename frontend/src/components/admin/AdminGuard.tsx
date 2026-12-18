@@ -10,7 +10,17 @@ import { useAcceptNomination, useRejectNomination } from "../../queries/admin";
 import type { AuthSession } from "../../types";
 import { ROLE_LABEL, shortDateTime } from "../../utils/adminFormat";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
-import { adminNav, adminNavLink, button, buttonRow, card, error as errorCls, loading, notice, pageTitle } from "../../ui/classes";
+import {
+  adminNav,
+  adminNavLink,
+  button,
+  buttonRow,
+  card,
+  error as errorCls,
+  loading,
+  notice,
+  pageTitle,
+} from "../../ui/classes";
 import { ErrorText } from "./AdminUi";
 
 // 가드 상태별 문서 제목. null이면 하위 관리자 화면이 제목을 정한다 (자식 effect가 먼저 실행되므로 덮어쓰지 않도록)
@@ -95,7 +105,11 @@ function NomineeNotice({ session }: { session: AuthSession }) {
         <section className={card} aria-label="관리자 지명">
           <p className="m-0">관리자 지명을 받았습니다. 응답 기한: {shortDateTime(pending.expiresAt)}</p>
           <div className={buttonRow}>
-            <button className={button()} disabled={accept.isPending || reject.isPending} onClick={() => accept.mutate(pending.id)}>
+            <button
+              className={button()}
+              disabled={accept.isPending || reject.isPending}
+              onClick={() => accept.mutate(pending.id)}
+            >
               수락
             </button>
             <button

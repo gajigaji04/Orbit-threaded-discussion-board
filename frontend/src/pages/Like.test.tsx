@@ -83,7 +83,9 @@ test("좋아요를 이미 누른 상태에서 누르면 취소를 보내고 수�
 
   fireEvent.click(button);
 
-  await waitFor(() => expect(screen.getByRole("button", { name: "좋아요 3" })).toHaveAttribute("aria-pressed", "false"));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "좋아요 3" })).toHaveAttribute("aria-pressed", "false"),
+  );
   expect(mocked.unlikePost).toHaveBeenCalledWith("1");
   expect(mocked.likePost).not.toHaveBeenCalled();
 });

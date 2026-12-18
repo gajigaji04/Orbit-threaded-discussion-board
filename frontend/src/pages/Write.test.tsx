@@ -47,7 +47,12 @@ test("비회원 글쓰기는 닉네임과 비밀번호를 함께 보내고, 쓴 
   fireEvent.click(screen.getByRole("button", { name: "글쓰기" }));
 
   await waitFor(() =>
-    expect(mocked.createPost).toHaveBeenCalledWith({ title: "익명 글", content: "본문", password: "pw-1234", nickname: "익명이" }),
+    expect(mocked.createPost).toHaveBeenCalledWith({
+      title: "익명 글",
+      content: "본문",
+      password: "pw-1234",
+      nickname: "익명이",
+    }),
   );
   await waitFor(() => expect(screen.getByRole("textbox", { name: "제목" })).toHaveValue(""));
   expect(screen.getByLabelText("비밀번호")).toHaveValue("");

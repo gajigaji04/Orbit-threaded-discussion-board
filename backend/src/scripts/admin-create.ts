@@ -35,7 +35,9 @@ async function main(): Promise<void> {
   if (setPassword) {
     const password = process.env.ORBIT_ADMIN_PASSWORD ?? "";
     if (charCount(password) < ADMIN_MIN_PASSWORD_LENGTH) {
-      throw new Error(`--set-password를 쓰려면 ORBIT_ADMIN_PASSWORD가 ${ADMIN_MIN_PASSWORD_LENGTH}자 이상이어야 합니다`);
+      throw new Error(
+        `--set-password를 쓰려면 ORBIT_ADMIN_PASSWORD가 ${ADMIN_MIN_PASSWORD_LENGTH}자 이상이어야 합니다`,
+      );
     }
     passwordHash = await bcrypt.hash(password, 10);
   }

@@ -124,7 +124,9 @@ before(async () => {
 after(async () => {
   await pool.query("DELETE FROM post_likes WHERE post_id IN (SELECT id FROM posts WHERE title LIKE ?)", [`${PREFIX}%`]);
   await pool.query("DELETE FROM posts WHERE title LIKE ?", [`${PREFIX}%`]);
-  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM users WHERE username LIKE ?", [`${PREFIX}%`]);
   if (server) server.kill();
   await pool.end();
@@ -266,7 +268,10 @@ test("sort=popular에서 좋아요가 같은 글은 최신(id가 큰) 글이 먼
 test("기본 정렬은 기존처럼 최신순이다", async () => {
   const latest = await call("GET", `/posts?authorId=${author.id}&limit=100`);
   const ids = latest.body.map((p) => p.id);
-  assert.deepEqual(ids, [...ids].sort((a, b) => b - a));
+  assert.deepEqual(
+    ids,
+    [...ids].sort((a, b) => b - a),
+  );
 });
 
 test("sort에 다른 값을 주면 400 INVALID_SORT", async () => {

@@ -5,7 +5,11 @@ import type { ReportItem, ReportReason, ReportTargetType } from "../types";
 
 export function useCreateReport() {
   return useMutation({
-    mutationFn: (body: { targetType: ReportTargetType; targetId: number; reason: ReportReason; detail?: string }): Promise<ReportItem> =>
-      createReport(body),
+    mutationFn: (body: {
+      targetType: ReportTargetType;
+      targetId: number;
+      reason: ReportReason;
+      detail?: string;
+    }): Promise<ReportItem> => createReport(body),
   });
 }

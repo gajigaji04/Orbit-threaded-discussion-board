@@ -33,7 +33,8 @@ export const pageTitleInline = `${pageTitleBase} text-[1.6rem] max-[720px]:text-
 export const articleTitle = `${pageTitleBase} mb-1 text-[1.8rem] leading-[1.3] max-[720px]:text-[1.4rem]`;
 
 // 구획 머리글 (댓글 목록, 관리자 섹션)
-export const sectionTitle = "mb-3 flex items-center gap-2 font-pixel text-[1.05rem] font-bold tracking-[0.04em] text-brand";
+export const sectionTitle =
+  "mb-3 flex items-center gap-2 font-pixel text-[1.05rem] font-bold tracking-[0.04em] text-brand";
 
 // ───────── 카드와 폼 ─────────
 // 얇은 실선 상자 (정보 묶음)
@@ -64,7 +65,6 @@ const BTN_PRIMARY =
 // 위험 동작은 채우지 않고 붉은 선으로만 (hover에서만 채움)
 const BTN_DANGER =
   "border-accent bg-transparent text-accent hover:bg-accent hover:text-paper-light hover:shadow-[2px_2px_0_var(--color-rule)] active:shadow-none";
-
 
 // 보조 동작: 종이색 면에 잉크색 외곽선 (기본 버튼은 채움이다)
 const BTN_SECONDARY =
@@ -135,7 +135,8 @@ export const postList = "m-0 list-none border-t-2 border-brand p-0";
 export const postItem =
   "relative m-0 flex items-center justify-between gap-4 border-b border-dotted border-rule bg-transparent py-3 pr-2 pl-[26px] transition-colors duration-(--duration-fast) ease-std hover:bg-paper-light max-[720px]:flex-col max-[720px]:items-start max-[720px]:gap-0.5 before:absolute before:top-1/2 before:left-2 before:-mt-[3px] before:size-1.5 before:bg-rule before:content-[''] before:transition-[background-color,transform] before:duration-(--duration-fast) before:ease-std hover:before:translate-x-[2px] hover:before:bg-brand max-[720px]:before:top-[1.45em] last:border-solid last:border-brand";
 // 목록의 빈 상태 문구
-export const postListEmpty = "m-0 border-b border-brand px-4 py-10 text-center font-pixel text-[0.85rem] text-ink-faint";
+export const postListEmpty =
+  "m-0 border-b border-brand px-4 py-10 text-center font-pixel text-[0.85rem] text-ink-faint";
 // 글 제목 링크. 호버 시 아래 밑줄이 그어진다
 export const postLink =
   "group min-w-0 text-link no-underline visited:text-link-visited hover:bg-transparent hover:bg-none";
@@ -162,11 +163,13 @@ export const commentList = "mb-5 list-none border-t border-dotted border-rule p-
 // 댓글 작성자·날짜 줄 (본문 위)
 export const commentMeta = "mb-0.5 flex flex-wrap items-center gap-x-2 text-[0.8rem] text-ink-soft";
 // 최상위 댓글 한 줄 (가지 기호 없이 얇은 점선 구분)
-export const commentRoot = "relative m-0 flex items-start justify-between gap-4 border-b border-dotted border-rule py-3 pr-2";
+export const commentRoot =
+  "relative m-0 flex items-start justify-between gap-4 border-b border-dotted border-rule py-3 pr-2";
 // 대댓글 묶음: 원댓글 아래에 들여쓰기와 세로 줄기
 export const replyList = "m-0 mb-1 ml-5 list-none border-l border-dotted border-rule p-0 max-[720px]:ml-2";
 // 대댓글 한 줄 (가지 기호 없이 들여쓰기만)
-export const replyItem = "relative m-0 flex items-start justify-between gap-4 border-b border-dotted border-rule py-2.5 pr-2 pl-4";
+export const replyItem =
+  "relative m-0 flex items-start justify-between gap-4 border-b border-dotted border-rule py-2.5 pr-2 pl-4";
 // 답글 입력 칸 (원댓글 아래 또는 대댓글 묶음 아래)
 export const replyForm = "mt-2 mb-3 ml-5 flex flex-row items-stretch gap-2.5 max-[720px]:ml-2 max-[720px]:flex-wrap";
 // 댓글 한 줄: 왼쪽 화살표 가지 (원글에서 이어짐)

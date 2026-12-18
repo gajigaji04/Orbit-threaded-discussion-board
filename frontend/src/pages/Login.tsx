@@ -7,7 +7,17 @@ import { getErrorBody, getErrorCode, getErrorMessage } from "../utils/apiError";
 import { fromState } from "../utils/returnTo";
 import { shortDateTime } from "../utils/adminFormat";
 import { useDocumentTitle } from "../utils/useDocumentTitle";
-import { button, buttonRow, error as errorCls, field, fieldLabel, formColumn, input, notice, pageTitle } from "../ui/classes";
+import {
+  button,
+  buttonRow,
+  error as errorCls,
+  field,
+  fieldLabel,
+  formColumn,
+  input,
+  notice,
+  pageTitle,
+} from "../ui/classes";
 
 export default function Login() {
   useDocumentTitle("로그인");
@@ -41,7 +51,13 @@ export default function Login() {
       <form className={formColumn} onSubmit={submit} noValidate>
         <label className={field}>
           <span className={fieldLabel}>이메일</span>
-          <input className={input} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            className={input}
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
         <label className={field}>
           <span className={fieldLabel}>비밀번호</span>

@@ -8,7 +8,18 @@ describe("safeReturnPath", () => {
   });
 
   it("외부 주소, 빈 값, 숫자, 로그인 화면으로 가는 값은 버린다 (순환 방지)", () => {
-    for (const bad of ["//evil.example", "https://evil.example", "posts/1", "", null, 3, "/login", "/login?x=1", "/signup", "/admin/login"]) {
+    for (const bad of [
+      "//evil.example",
+      "https://evil.example",
+      "posts/1",
+      "",
+      null,
+      3,
+      "/login",
+      "/login?x=1",
+      "/signup",
+      "/admin/login",
+    ]) {
       expect(safeReturnPath(bad)).toBeNull();
     }
   });

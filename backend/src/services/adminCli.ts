@@ -26,7 +26,11 @@ export async function cliGrant(input: CliGrantInput): Promise<number> {
     await User.lockUsersForUpdate(tx, [], true);
     const active = await User.lockActiveAdminIds(tx);
     if (active.length > 0) {
-      throw new AppError(409, "An active administrator exists. Use nomination instead of CLI recovery", "CLI_NOT_ALLOWED");
+      throw new AppError(
+        409,
+        "An active administrator exists. Use nomination instead of CLI recovery",
+        "CLI_NOT_ALLOWED",
+      );
     }
 
     const [found] = await tx.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1);

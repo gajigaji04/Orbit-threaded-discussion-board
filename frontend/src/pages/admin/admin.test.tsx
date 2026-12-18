@@ -36,7 +36,11 @@ const mocked = vi.mocked(api);
 function session(overrides: { user?: Partial<CurrentUser>; adminTerm?: AdminTerm } = {}): AuthSession {
   return {
     csrfToken: "csrf-test",
-    adminTerm: overrides.adminTerm ?? { adminExpiresAt: "2027-06-01 00:00:00", remainingDays: 180, pendingNomination: null },
+    adminTerm: overrides.adminTerm ?? {
+      adminExpiresAt: "2027-06-01 00:00:00",
+      remainingDays: 180,
+      pendingNomination: null,
+    },
     user: { id: 1, username: "boss", email: "boss@example.com", role: "ADMIN", status: "ACTIVE", ...overrides.user },
   };
 }
@@ -142,7 +146,11 @@ test("관리자가 아닌 로그인 회원은 지명 수락 안내를 보고 수
   mocked.fetchMe.mockResolvedValue(
     session({
       user: { id: 9, role: "USER" },
-      adminTerm: { adminExpiresAt: null, remainingDays: null, pendingNomination: { id: 7, expiresAt: "2026-12-18 00:00:00" } },
+      adminTerm: {
+        adminExpiresAt: null,
+        remainingDays: null,
+        pendingNomination: { id: 7, expiresAt: "2026-12-18 00:00:00" },
+      },
     }),
   );
   mocked.acceptNomination.mockResolvedValue({} as never);
@@ -169,7 +177,15 @@ test("대시보드는 서버가 준 경고와 집계를 그대로 보여 준다"
 test("본인 계정 상세에서는 정지 등 작업이 모두 비활성화된다", async () => {
   mocked.fetchMe.mockResolvedValue(session());
   mocked.getDashboard.mockResolvedValue(dashboard);
-  mocked.getMember.mockResolvedValue(member({ id: 1, username: "boss", email: "boss@example.com", role: "ADMIN", adminExpiresAt: "2027-06-01 00:00:00" }));
+  mocked.getMember.mockResolvedValue(
+    member({
+      id: 1,
+      username: "boss",
+      email: "boss@example.com",
+      role: "ADMIN",
+      adminExpiresAt: "2027-06-01 00:00:00",
+    }),
+  );
 
   renderAt("/admin/members/1");
 
@@ -250,7 +266,13 @@ test("삭제된 비회원 글은 닉네임 대신 '삭제된 비회원 글'로, 
         isGuest: true,
         guestNickname: "남은닉",
         guestIpMasked: null,
-        deleteLog: { actorType: "USER", adminUserId: 6, adminUsername: "관리자1", reason: "광고 글", createdAt: "2026-12-18 09:00:00" },
+        deleteLog: {
+          actorType: "USER",
+          adminUserId: 6,
+          adminUsername: "관리자1",
+          reason: "광고 글",
+          createdAt: "2026-12-18 09:00:00",
+        },
       },
       {
         id: 8,
@@ -282,7 +304,15 @@ test("게시글 삭제는 사유를 적어야 제출되고, 사유와 함께 서
   mocked.fetchMe.mockResolvedValue(session());
   mocked.getAdminPosts.mockResolvedValue({
     items: [
-      { id: 4, title: "욕설 글", content: "본문", createdAt: "2026-12-01 10:00:00", deletedAt: null, authorId: 2, authorUsername: "writer" },
+      {
+        id: 4,
+        title: "욕설 글",
+        content: "본문",
+        createdAt: "2026-12-01 10:00:00",
+        deletedAt: null,
+        authorId: 2,
+        authorUsername: "writer",
+      },
     ],
     total: 1,
   });

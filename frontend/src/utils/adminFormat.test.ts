@@ -13,13 +13,15 @@ describe("memberLabel", () => {
 
 describe("postAuthorLabel", () => {
   it("비회원 글은 닉네임과 부분 IP를 함께 보여 준다", () => {
-    expect(postAuthorLabel({ authorUsername: null, isGuest: true, guestNickname: "익명이", guestIpMasked: "203.0.*.*" })).toBe(
-      "익명이 (비회원) · 203.0.*.*",
-    );
+    expect(
+      postAuthorLabel({ authorUsername: null, isGuest: true, guestNickname: "익명이", guestIpMasked: "203.0.*.*" }),
+    ).toBe("익명이 (비회원) · 203.0.*.*");
   });
 
   it("닉네임이 없으면 '비회원', 부분 IP가 없으면 IP를 붙이지 않는다", () => {
-    expect(postAuthorLabel({ authorUsername: null, isGuest: true, guestNickname: null, guestIpMasked: null })).toBe("비회원");
+    expect(postAuthorLabel({ authorUsername: null, isGuest: true, guestNickname: null, guestIpMasked: null })).toBe(
+      "비회원",
+    );
   });
 
   it("회원 글은 아이디를, 작성자는 있는데 아이디가 없으면 '탈퇴한 회원'을 쓴다", () => {
@@ -33,7 +35,13 @@ describe("postAuthorLabel", () => {
 
   it("삭제된 비회원 글은 닉네임을 보이지 않는다", () => {
     expect(
-      postAuthorLabel({ authorUsername: null, authorId: null, isGuest: true, guestNickname: "남은닉", deletedAt: "2026-12-18 10:00:00" }),
+      postAuthorLabel({
+        authorUsername: null,
+        authorId: null,
+        isGuest: true,
+        guestNickname: "남은닉",
+        deletedAt: "2026-12-18 10:00:00",
+      }),
     ).toBe("삭제된 비회원 글");
   });
 });
@@ -45,16 +53,34 @@ describe("deleteLogLabel", () => {
 
   it("관리자 삭제는 아이디, 사유, 시각을 보인다", () => {
     expect(
-      deleteLogLabel({ actorType: "USER", adminUserId: 6, adminUsername: "관리자1", reason: "광고", createdAt: "2026-12-18 10:20:30" }),
+      deleteLogLabel({
+        actorType: "USER",
+        adminUserId: 6,
+        adminUsername: "관리자1",
+        reason: "광고",
+        createdAt: "2026-12-18 10:20:30",
+      }),
     ).toBe("삭제: 관리자1 · 사유: 광고 · 2026-12-18 10:20");
   });
 
   it("탈퇴한 관리자는 번호로, CLI·시스템은 행위자 이름으로 보인다", () => {
     expect(
-      deleteLogLabel({ actorType: "USER", adminUserId: 9, adminUsername: null, reason: "r", createdAt: "2026-12-18 10:20:30" }),
+      deleteLogLabel({
+        actorType: "USER",
+        adminUserId: 9,
+        adminUsername: null,
+        reason: "r",
+        createdAt: "2026-12-18 10:20:30",
+      }),
     ).toBe("삭제: 탈퇴한 회원 (#9) · 사유: r · 2026-12-18 10:20");
     expect(
-      deleteLogLabel({ actorType: "CLI", adminUserId: null, adminUsername: null, reason: "r", createdAt: "2026-12-18 10:20:30" }),
+      deleteLogLabel({
+        actorType: "CLI",
+        adminUserId: null,
+        adminUsername: null,
+        reason: "r",
+        createdAt: "2026-12-18 10:20:30",
+      }),
     ).toBe("삭제: CLI · 사유: r · 2026-12-18 10:20");
   });
 });

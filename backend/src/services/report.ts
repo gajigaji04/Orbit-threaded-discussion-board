@@ -65,7 +65,8 @@ export async function create(
     return toView(row);
   } catch (e) {
     // 동시에 같은 신고가 들어온 경우 유니크 키가 막는다
-    const code = (e as { code?: string; cause?: { code?: string } }).code ?? (e as { cause?: { code?: string } }).cause?.code;
+    const code =
+      (e as { code?: string; cause?: { code?: string } }).code ?? (e as { cause?: { code?: string } }).cause?.code;
     if (code === "ER_DUP_ENTRY") throw new AppError(409, "You have already reported this content", "DUPLICATE_REPORT");
     throw e;
   }

@@ -116,9 +116,14 @@ before(async () => {
 });
 
 after(async () => {
-  await pool.query("DELETE FROM post_likes WHERE post_id IN (SELECT id FROM posts WHERE title LIKE ? OR guest_nickname LIKE ?)", [`${PREFIX}%`, `${PREFIX}%`]);
+  await pool.query(
+    "DELETE FROM post_likes WHERE post_id IN (SELECT id FROM posts WHERE title LIKE ? OR guest_nickname LIKE ?)",
+    [`${PREFIX}%`, `${PREFIX}%`],
+  );
   await pool.query("DELETE FROM posts WHERE title LIKE ? OR guest_nickname LIKE ?", [`${PREFIX}%`, `${PREFIX}%`]);
-  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM users WHERE username LIKE ?", [`${PREFIX}%`]);
   if (server) server.kill();
   await pool.end();
@@ -150,9 +155,15 @@ test("제목 또는 본문에 검색어가 들어간 글을 찾는다", async ()
   const byContent = await makePost(author, `${PREFIX}다른 제목`, `본문에 ${PREFIX}본문검색 있음`);
   const t = await call("GET", `/posts?q=${encodeURIComponent(`${PREFIX}제목검색`)}`);
   assert.equal(t.status, 200);
-  assert.deepEqual(t.body.map((p) => p.id), [byTitle.id]);
+  assert.deepEqual(
+    t.body.map((p) => p.id),
+    [byTitle.id],
+  );
   const c = await call("GET", `/posts?q=${encodeURIComponent(`${PREFIX}본문검색`)}`);
-  assert.deepEqual(c.body.map((p) => p.id), [byContent.id]);
+  assert.deepEqual(
+    c.body.map((p) => p.id),
+    [byContent.id],
+  );
 });
 
 test("찾지 못하면 빈 목록과 전체 건수 0을 돌려준다", async () => {
@@ -244,7 +255,10 @@ test("검색은 작성자 필터, 인기순과 함께 쓸 수 있다", async () 
   await call("POST", `/posts/${high.id}/like`, undefined, author.session);
   const r = await call("GET", `/posts?q=${encodeURIComponent(term)}&sort=popular&authorId=${other.id}`);
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.map((p) => p.id), [high.id, low.id]);
+  assert.deepEqual(
+    r.body.map((p) => p.id),
+    [high.id, low.id],
+  );
   assert.equal(r.body[0].likeCount, 1);
 });
 

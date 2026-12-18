@@ -50,7 +50,13 @@ test("일반 회원의 글쓰기에는 공지가 보이지 않는다 (게시판 
 
 test("관리자의 글쓰기는 공지를 고를 수 있고, 고른 게시판 번호를 보낸다", async () => {
   mocked.fetchMe.mockResolvedValue(session("ADMIN"));
-  mocked.createPost.mockResolvedValue({ id: 9, title: "공지 제목", content: "본문", createdAt: "", updatedAt: "" } as never);
+  mocked.createPost.mockResolvedValue({
+    id: 9,
+    title: "공지 제목",
+    content: "본문",
+    createdAt: "",
+    updatedAt: "",
+  } as never);
   window.history.pushState({}, "", "/write");
   render(<App />);
 
@@ -61,7 +67,9 @@ test("관리자의 글쓰기는 공지를 고를 수 있고, 고른 게시판 �
   fireEvent.change(screen.getByRole("textbox", { name: "내용" }), { target: { value: "본문" } });
   fireEvent.click(screen.getByRole("button", { name: "글쓰기" }));
 
-  await waitFor(() => expect(mocked.createPost).toHaveBeenCalledWith({ title: "공지 제목", content: "본문", boardId: 2 }));
+  await waitFor(() =>
+    expect(mocked.createPost).toHaveBeenCalledWith({ title: "공지 제목", content: "본문", boardId: 2 }),
+  );
 });
 
 test("비회원의 글쓰기는 자유 게시판 번호(1)를 보낸다", async () => {
@@ -72,7 +80,9 @@ test("비회원의 글쓰기는 자유 게시판 번호(1)를 보낸다", async 
 
   fireEvent.change(await screen.findByRole("textbox", { name: "제목" }), { target: { value: "비회원 글" } });
   fireEvent.change(screen.getByRole("textbox", { name: "내용" }), { target: { value: "본문" } });
-  fireEvent.change(screen.getByPlaceholderText("비밀번호 (4자 이상, 수정·삭제 때 필요)"), { target: { value: "guest-1234" } });
+  fireEvent.change(screen.getByPlaceholderText("비밀번호 (4자 이상, 수정·삭제 때 필요)"), {
+    target: { value: "guest-1234" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "글쓰기" }));
 
   await waitFor(() => expect(mocked.createPost).toHaveBeenCalled());
@@ -102,7 +112,13 @@ test("게시판 목록: 전체 탭은 boardId 없이 요청한다", async () => 
 
 test("게시판 만들기: 이름을 적으면 서버에 보내고, 이름이 비면 보내지 않는다", async () => {
   mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
-  mocked.createBoard.mockResolvedValue({ id: 5, slug: "u1", name: "새 게시판", description: null, writeRole: "ANY" } as never);
+  mocked.createBoard.mockResolvedValue({
+    id: 5,
+    slug: "u1",
+    name: "새 게시판",
+    description: null,
+    writeRole: "ANY",
+  } as never);
   window.history.pushState({}, "", "/posts");
   render(<App />);
 
@@ -116,5 +132,7 @@ test("게시판 만들기: 이름을 적으면 서버에 보내고, 이름이 �
   fireEvent.change(within(form).getByRole("textbox", { name: /닉네임/ }), { target: { value: "익명이" } });
   fireEvent.click(within(form).getByRole("button", { name: "만들기" }));
 
-  await waitFor(() => expect(mocked.createBoard).toHaveBeenCalledWith({ name: "새 게시판", description: undefined, nickname: "익명이" }));
+  await waitFor(() =>
+    expect(mocked.createBoard).toHaveBeenCalledWith({ name: "새 게시판", description: undefined, nickname: "익명이" }),
+  );
 });

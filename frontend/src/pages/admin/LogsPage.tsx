@@ -61,11 +61,20 @@ export default function LogsPage() {
       <form onSubmit={apply} className={filterRow} aria-label="로그 조건">
         <label className={field}>
           <span className={fieldLabel}>관리자 번호</span>
-          <input className={input} inputMode="numeric" value={draft.adminId} onChange={(e) => setDraft({ ...draft, adminId: e.target.value })} />
+          <input
+            className={input}
+            inputMode="numeric"
+            value={draft.adminId}
+            onChange={(e) => setDraft({ ...draft, adminId: e.target.value })}
+          />
         </label>
         <label className={field}>
           <span className={fieldLabel}>대상 종류</span>
-          <select className={select} value={draft.targetType} onChange={(e) => setDraft({ ...draft, targetType: e.target.value })}>
+          <select
+            className={select}
+            value={draft.targetType}
+            onChange={(e) => setDraft({ ...draft, targetType: e.target.value })}
+          >
             <option value="">전체</option>
             <option value="USER">회원</option>
             <option value="POST">게시글</option>
@@ -74,19 +83,39 @@ export default function LogsPage() {
         </label>
         <label className={field}>
           <span className={fieldLabel}>대상 번호</span>
-          <input className={input} inputMode="numeric" value={draft.targetId} onChange={(e) => setDraft({ ...draft, targetId: e.target.value })} />
+          <input
+            className={input}
+            inputMode="numeric"
+            value={draft.targetId}
+            onChange={(e) => setDraft({ ...draft, targetId: e.target.value })}
+          />
         </label>
         <label className={field}>
           <span className={fieldLabel}>작업 코드</span>
-          <input className={input} value={draft.action} maxLength={40} onChange={(e) => setDraft({ ...draft, action: e.target.value })} />
+          <input
+            className={input}
+            value={draft.action}
+            maxLength={40}
+            onChange={(e) => setDraft({ ...draft, action: e.target.value })}
+          />
         </label>
         <label className={field}>
           <span className={fieldLabel}>시작 (서버 시각)</span>
-          <input className={input} placeholder="YYYY-MM-DD HH:MM:SS" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+          <input
+            className={input}
+            placeholder="YYYY-MM-DD HH:MM:SS"
+            value={draft.from}
+            onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+          />
         </label>
         <label className={field}>
           <span className={fieldLabel}>끝 (서버 시각)</span>
-          <input className={input} placeholder="YYYY-MM-DD HH:MM:SS" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
+          <input
+            className={input}
+            placeholder="YYYY-MM-DD HH:MM:SS"
+            value={draft.to}
+            onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+          />
         </label>
         <button type="submit" className={button()}>
           조회

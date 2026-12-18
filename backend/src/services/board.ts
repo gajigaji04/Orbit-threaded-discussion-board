@@ -9,7 +9,13 @@ export const DEFAULT_BOARD_ID = 1;
 
 export async function list(): Promise<BoardView[]> {
   const rows = await Board.listAll();
-  return rows.map((r) => ({ id: r.id, slug: r.slug, name: r.name, description: r.description, writeRole: r.writeRole }));
+  return rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    description: r.description,
+    writeRole: r.writeRole,
+  }));
 }
 
 // 글을 쓸 게시판을 확인한다. actor가 null이면 비회원이다.

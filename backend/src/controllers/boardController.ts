@@ -17,6 +17,9 @@ export async function createBoard(req: Request, res: Response): Promise<void> {
   const actor = optionalActorOf(req);
   const created = actor
     ? await boardCreate.createByMember(actorOf(req), { name, description })
-    : await boardCreate.createByGuest({ name, description, nickname }, { hmac: guestIpHmac(req.ip ?? ""), masked: maskIp(req.ip ?? "") });
+    : await boardCreate.createByGuest(
+        { name, description, nickname },
+        { hmac: guestIpHmac(req.ip ?? ""), masked: maskIp(req.ip ?? "") },
+      );
   res.status(201).json(created);
 }

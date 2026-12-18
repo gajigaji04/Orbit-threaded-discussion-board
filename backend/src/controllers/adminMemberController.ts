@@ -22,7 +22,11 @@ export async function getMember(req: Request, res: Response): Promise<void> {
 export async function suspend(req: Request, res: Response): Promise<void> {
   const id = idParam(req);
   const { reason, duration, until } = req.body;
-  await adminMember.suspend(actorOf(req).userId, id, { reason: reason.trim(), duration, until } as adminMember.SuspendInput);
+  await adminMember.suspend(actorOf(req).userId, id, {
+    reason: reason.trim(),
+    duration,
+    until,
+  } as adminMember.SuspendInput);
   res.json(await adminMember.getDetail(id));
 }
 

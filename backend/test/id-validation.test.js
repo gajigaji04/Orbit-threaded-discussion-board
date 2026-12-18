@@ -21,7 +21,9 @@ before(async () => {
   app.use("/api", require("../src/routes/commentRoutes").default);
   app.use("/api", require("../src/routes/userRoutes").default);
   // 서버의 공통 오류 응답과 같은 형식
-  app.use((err, _req, res, _next) => res.status(err.status || 500).json({ error: err.message, ...(err.code ? { code: err.code } : {}) }));
+  app.use((err, _req, res, _next) =>
+    res.status(err.status || 500).json({ error: err.message, ...(err.code ? { code: err.code } : {}) }),
+  );
   await new Promise((resolve) => {
     server = app.listen(0, "127.0.0.1", resolve);
   });
@@ -49,7 +51,15 @@ test("숫자 ID 값 검사: 양의 정수는 통과, 0·음수·소수·문자·
 });
 
 test("라우트: 잘못된 postId·commentId·userId는 컨트롤러 전에 400 INVALID_ID", async () => {
-  for (const url of ["/posts/abc", "/posts/0", "/posts/-3", "/posts/1.5", "/posts/abc/like", "/comments/xyz", "/users/0"]) {
+  for (const url of [
+    "/posts/abc",
+    "/posts/0",
+    "/posts/-3",
+    "/posts/1.5",
+    "/posts/abc/like",
+    "/comments/xyz",
+    "/users/0",
+  ]) {
     const res = await fetch(base + url, { method: url.endsWith("/like") ? "POST" : "GET" });
     const body = await res.json();
     assert.equal(res.status, 400, url);
@@ -59,7 +69,11 @@ test("라우트: 잘못된 postId·commentId·userId는 컨트롤러 전에 400 
 });
 
 test("라우트: PUT·DELETE 경로도 같은 검사를 받는다 (인증보다 먼저)", async () => {
-  const put = await fetch(base + "/posts/abc", { method: "PUT", headers: { "Content-Type": "application/json" }, body: "{}" });
+  const put = await fetch(base + "/posts/abc", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
   assert.equal(put.status, 400);
   assert.equal((await put.json()).code, "INVALID_ID");
   const del = await fetch(base + "/comments/abc", { method: "DELETE" });

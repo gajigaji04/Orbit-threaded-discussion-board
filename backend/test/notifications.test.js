@@ -31,7 +31,13 @@ function startServer() {
   return new Promise((resolve, reject) => {
     server = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
       cwd: BACKEND,
-      env: { ...process.env, PORT: String(PORT), DB_NAME: "orbit_test", NODE_ENV: "production", GUEST_WRITE_LIMIT_MAX: "50" },
+      env: {
+        ...process.env,
+        PORT: String(PORT),
+        DB_NAME: "orbit_test",
+        NODE_ENV: "production",
+        GUEST_WRITE_LIMIT_MAX: "50",
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     const timer = setTimeout(() => reject(new Error("서버 기동 시간 초과")), 20000);
@@ -96,7 +102,8 @@ async function dbOne(sql, params = []) {
   return rows[0];
 }
 
-const unreadOf = async (member) => (await call("GET", "/notifications/unread-count", undefined, member.session)).body.count;
+const unreadOf = async (member) =>
+  (await call("GET", "/notifications/unread-count", undefined, member.session)).body.count;
 
 let author;
 let other;
@@ -118,10 +125,14 @@ before(async () => {
 });
 
 after(async () => {
-  await pool.query("DELETE FROM notifications WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM notifications WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE title LIKE ?)", [`${PREFIX}%`]);
   await pool.query("DELETE FROM posts WHERE title LIKE ?", [`${PREFIX}%`]);
-  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM users WHERE username LIKE ?", [`${PREFIX}%`]);
   if (server) server.kill();
   await pool.end();
@@ -159,7 +170,12 @@ test("내 댓글에 답글이 달리면 REPLY_TO_COMMENT 알림이 부모 댓글
   ]);
   const beforeAuthor = await unreadOf(author);
   const beforeOther = await unreadOf(other);
-  const r = await call("POST", "/comments", { postId: post.id, content: `${PREFIX}답글`, parentId: otherComment.id }, third.session);
+  const r = await call(
+    "POST",
+    "/comments",
+    { postId: post.id, content: `${PREFIX}답글`, parentId: otherComment.id },
+    third.session,
+  );
   assert.equal(r.status, 201);
   assert.equal(await unreadOf(other), beforeOther + 1);
   assert.equal(await unreadOf(author), beforeAuthor);
@@ -209,7 +225,10 @@ test("비회원은 알림을 볼 수 없다 (401)", async () => {
 
 test("정지된 회원은 본인 알림 목록은 보되 읽음 처리는 못 한다 (403)", async () => {
   const sus = await makeUser("suspended");
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?", [sus.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?",
+    [sus.id],
+  );
   const list = await call("GET", "/notifications", undefined, sus.session);
   assert.equal(list.status, 200, "정지 회원도 본인 알림은 본다 (읽기 전용)");
   const read = await call("POST", "/notifications/read-all", undefined, sus.session);
@@ -225,7 +244,12 @@ test("댓글 작성이 실패하면 알림도 남지 않는다 (같은 트랜잭
     `${PREFIX}댓글1`,
   ]);
   await pool.query("UPDATE comments SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?", [gone.id]);
-  const r = await call("POST", "/comments", { postId: post.id, content: `${PREFIX}실패`, parentId: gone.id }, third.session);
+  const r = await call(
+    "POST",
+    "/comments",
+    { postId: post.id, content: `${PREFIX}실패`, parentId: gone.id },
+    third.session,
+  );
   assert.equal(r.status, 409);
   assert.equal(await unreadOf(author), before);
   await pool.query("UPDATE comments SET deleted_at = NULL WHERE id = ?", [gone.id]);

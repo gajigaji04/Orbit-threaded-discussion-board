@@ -18,7 +18,10 @@ export async function listComments(req: Request, res: Response): Promise<void> {
   const q = parseQuery(commentListQuery, req.query);
   const page = res.locals.pagination as Pagination;
   res.json(
-    await adminContent.listComments({ postId: q.postId !== undefined ? Number(q.postId) : undefined, status: q.status ?? "ALL" }, page),
+    await adminContent.listComments(
+      { postId: q.postId !== undefined ? Number(q.postId) : undefined, status: q.status ?? "ALL" },
+      page,
+    ),
   );
 }
 

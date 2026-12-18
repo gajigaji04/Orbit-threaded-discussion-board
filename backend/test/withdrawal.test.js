@@ -279,7 +279,10 @@ test("4C 재탈퇴: 같은 값은 기록이 하나이고 만료 시각이 새로
   assert.equal((await call("DELETE", `/users/${second.body.id}`, undefined, session)).status, 200);
   const count = await dbOne("SELECT COUNT(*) AS n FROM identifier_blocks WHERE value_hmac = ?", [emailHmac]);
   assert.equal(count.n, 1);
-  const row = await dbOne("SELECT expires_at > DATE_ADD(NOW(), INTERVAL 29 DAY) AS extended FROM identifier_blocks WHERE value_hmac = ?", [emailHmac]);
+  const row = await dbOne(
+    "SELECT expires_at > DATE_ADD(NOW(), INTERVAL 29 DAY) AS extended FROM identifier_blocks WHERE value_hmac = ?",
+    [emailHmac],
+  );
   assert.equal(Number(row.extended), 1);
 });
 
@@ -325,7 +328,10 @@ test("4C 로그인 입력: 이메일 앞뒤 공백은 무시한다", async () =>
 
 test("4C 정지 중인 계정은 탈퇴할 수 없다 (403 ACCOUNT_SUSPENDED)", async () => {
   const u = await makeUser("wd_suspended");
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspended_at = NOW(), suspended_until = NULL, suspend_reason = '테스트' WHERE id = ?", [u.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspended_at = NOW(), suspended_until = NULL, suspend_reason = '테스트' WHERE id = ?",
+    [u.id],
+  );
   const r = await call("DELETE", `/users/${u.id}`, undefined, u.session);
   assert.equal(r.status, 403);
   assert.equal(r.body.code, "ACCOUNT_SUSPENDED");
@@ -370,4 +376,3 @@ test("4C 탈퇴 요청은 본인만 가능 (NOT_SELF 유지)", async () => {
   assert.equal(r.status, 403);
   assert.equal(r.body.code, "NOT_SELF");
 });
-

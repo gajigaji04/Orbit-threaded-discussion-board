@@ -79,7 +79,10 @@ async function makeUser(name, role = "USER") {
   const created = await req("POST", "/users", { username, email, password: PASSWORD });
   if (created.status !== 201) throw new Error(`회원 생성 실패 ${created.status}`);
   if (role === "ADMIN") {
-    await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [created.body.id]);
+    await pool.query(
+      "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+      [created.body.id],
+    );
   }
   const session = await loginAs(email, PASSWORD);
   return { id: created.body.id, username, email, session };
@@ -129,7 +132,10 @@ test("권한: 비로그인 401, 일반 회원 403 FORBIDDEN_ROLE, 임기 만료 
 test("회원 목록: 이메일과 비밀번호 해시가 없고, 상태·역할 필터와 페이지가 동작한다", async () => {
   const boss = await admin("list_boss");
   const sus = await member("list_sus");
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?", [sus.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?",
+    [sus.id],
+  );
 
   const all = await req("GET", `/admin/users?q=${PREFIX}list_`, undefined, boss.session);
   assert.equal(all.status, 200);
@@ -183,7 +189,10 @@ test("정지 프리셋 7일: SUSPENDED와 기한, 기존 세션 무효, USER_SUS
   const r = await req("POST", `/admin/users/${u.id}/suspend`, { reason: "반복 광고", duration: "7D" }, boss.session);
   assert.equal(r.status, 200);
   assert.equal(r.body.status, "SUSPENDED");
-  const row = await dbOne("SELECT DATEDIFF(suspended_until, NOW()) d, suspend_reason, suspended_by FROM users WHERE id = ?", [u.id]);
+  const row = await dbOne(
+    "SELECT DATEDIFF(suspended_until, NOW()) d, suspend_reason, suspended_by FROM users WHERE id = ?",
+    [u.id],
+  );
   assert.ok(Number(row.d) >= 6 && Number(row.d) <= 7, `정지 기간 ${row.d}일`);
   assert.equal(row.suspend_reason, "반복 광고");
   assert.equal(row.suspended_by, boss.id ?? (await dbOne("SELECT id FROM users WHERE email = ?", [boss.email])).id);
@@ -197,7 +206,12 @@ test("정지 프리셋 7일: SUSPENDED와 기한, 기존 세션 무효, USER_SUS
 test("정지 프리셋 무기한: suspended_until이 NULL", async () => {
   const boss = await admin("sus_inf_boss");
   const u = await member("sus_inf");
-  const r = await req("POST", `/admin/users/${u.id}/suspend`, { reason: "무기한 정지", duration: "INDEFINITE" }, boss.session);
+  const r = await req(
+    "POST",
+    `/admin/users/${u.id}/suspend`,
+    { reason: "무기한 정지", duration: "INDEFINITE" },
+    boss.session,
+  );
   assert.equal(r.status, 200);
   assert.equal((await dbOne("SELECT suspended_until FROM users WHERE id = ?", [u.id])).suspended_until, null);
 });
@@ -205,11 +219,21 @@ test("정지 프리셋 무기한: suspended_until이 NULL", async () => {
 test("정지 사용자 지정 종료일: 미래 시각이면 저장, 과거면 400", async () => {
   const boss = await admin("sus_until_boss");
   const u = await member("sus_until");
-  const past = await req("POST", `/admin/users/${u.id}/suspend`, { reason: "과거 종료일", until: "2000-01-01 00:00:00" }, boss.session);
+  const past = await req(
+    "POST",
+    `/admin/users/${u.id}/suspend`,
+    { reason: "과거 종료일", until: "2000-01-01 00:00:00" },
+    boss.session,
+  );
   assert.equal(past.status, 400);
   assert.equal(past.body.error, "until must be in the future");
   assert.equal(past.body.code, "INVALID_UNTIL");
-  const future = await req("POST", `/admin/users/${u.id}/suspend`, { reason: "지정 종료일", until: "2099-06-30 12:00:00" }, boss.session);
+  const future = await req(
+    "POST",
+    `/admin/users/${u.id}/suspend`,
+    { reason: "지정 종료일", until: "2099-06-30 12:00:00" },
+    boss.session,
+  );
   assert.equal(future.status, 200);
   const row = await dbOne("SELECT DATE_FORMAT(suspended_until, '%Y-%m-%d %H:%i:%s') u FROM users WHERE id = ?", [u.id]);
   assert.equal(row.u, "2099-06-30 12:00:00");
@@ -222,7 +246,7 @@ test("정지 입력 검증: 사유 누락·짧음, 기간 누락·중복·잘못
   const cases = [
     [{ duration: "1D" }, 400, "reason is required"],
     [{ reason: "a", duration: "1D" }, 400, "reason must be at least 2 characters"],
-    [{ reason: "사유", }, 400, "duration or until is required"],
+    [{ reason: "사유" }, 400, "duration or until is required"],
     [{ reason: "사유", duration: "1D", until: "2099-01-01 00:00:00" }, 400, "provide only one of duration or until"],
     [{ reason: "사유", duration: "90D" }, 400, "duration is invalid (1D, 7D, 30D, INDEFINITE)"],
     [{ reason: "사유", until: "2099/01/01" }, 400, "until must be a datetime (YYYY-MM-DD HH:MM:SS)"],
@@ -232,7 +256,12 @@ test("정지 입력 검증: 사유 누락·짧음, 기간 누락·중복·잘못
     assert.equal(r.status, status, JSON.stringify(body));
     assert.equal(r.body.error, message);
   }
-  const notSelfSuspend = await req("POST", `/admin/users/${boss.id}/suspend`, { reason: "자기", duration: "1D" }, boss.session);
+  const notSelfSuspend = await req(
+    "POST",
+    `/admin/users/${boss.id}/suspend`,
+    { reason: "자기", duration: "1D" },
+    boss.session,
+  );
   assert.equal(notSelfSuspend.status, 403);
   assert.equal(notSelfSuspend.body.code, "SELF_TARGET_FORBIDDEN");
 });
@@ -240,7 +269,10 @@ test("정지 입력 검증: 사유 누락·짧음, 기간 누락·중복·잘못
 test("이미 정지된 회원 재정지는 409 ALREADY_SUSPENDED", async () => {
   const boss = await admin("sus_twice_boss");
   const u = await member("sus_twice");
-  assert.equal((await req("POST", `/admin/users/${u.id}/suspend`, { reason: "첫 정지", duration: "1D" }, boss.session)).status, 200);
+  assert.equal(
+    (await req("POST", `/admin/users/${u.id}/suspend`, { reason: "첫 정지", duration: "1D" }, boss.session)).status,
+    200,
+  );
   const again = await req("POST", `/admin/users/${u.id}/suspend`, { reason: "재정지", duration: "1D" }, boss.session);
   assert.equal(again.status, 409);
   assert.equal(again.body.code, "ALREADY_SUSPENDED");
@@ -249,7 +281,10 @@ test("이미 정지된 회원 재정지는 409 ALREADY_SUSPENDED", async () => {
 test("정지 기간이 지나면 자동 해제로 보고 재정지할 수 있다 (수동 해제는 409 NOT_SUSPENDED)", async () => {
   const boss = await admin("sus_exp_boss");
   const u = await member("sus_exp");
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '만료', suspended_until = DATE_ADD(NOW(), INTERVAL -1 MINUTE) WHERE id = ?", [u.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '만료', suspended_until = DATE_ADD(NOW(), INTERVAL -1 MINUTE) WHERE id = ?",
+    [u.id],
+  );
   const un = await req("POST", `/admin/users/${u.id}/unsuspend`, { reason: "해제 시도" }, boss.session);
   assert.equal(un.status, 409);
   assert.equal(un.body.code, "NOT_SUSPENDED");
@@ -300,7 +335,12 @@ test("강등: 대상이 관리자가 아니면 409 TARGET_NOT_ADMIN, 본인은 4
 test("관리자 정지: 정지된 관리자는 관리자 API에서 403 (정지 해제 전까지)", async () => {
   const boss = await admin("susadm_boss");
   const target = await admin("susadm_target");
-  const r = await req("POST", `/admin/users/${target.id}/suspend`, { reason: "관리자 정지", duration: "1D" }, boss.session);
+  const r = await req(
+    "POST",
+    `/admin/users/${target.id}/suspend`,
+    { reason: "관리자 정지", duration: "1D" },
+    boss.session,
+  );
   assert.equal(r.status, 200);
   assert.equal((await req("GET", "/admin/dashboard", undefined, target.session)).status, 401, "세션 무효");
   const login = await loginAs(target.email, PASSWORD);
@@ -331,7 +371,8 @@ test("대시보드: 집계, 대기 요청 수, 경고 값을 서버가 계산한
   const boss = await admin("dash_boss");
   const r = await req("GET", "/admin/dashboard", undefined, boss.session);
   assert.equal(r.status, 200);
-  for (const k of ["total", "active", "suspended", "withdrawn", "admins"]) assert.equal(typeof r.body.members[k], "number", k);
+  for (const k of ["total", "active", "suspended", "withdrawn", "admins"])
+    assert.equal(typeof r.body.members[k], "number", k);
   assert.equal(typeof r.body.requests.pendingNominations, "number");
   assert.equal(typeof r.body.requests.pendingRenewals, "number");
   assert.ok(r.body.activeAdminCount >= 1);
@@ -377,7 +418,10 @@ test("게시글 관리: 기본 목록에 삭제 글 포함, 상태 필터, 사�
 
   const all = await req("GET", `/admin/posts?q=${PREFIX}관리`, undefined, boss.session);
   assert.equal(all.status, 200);
-  assert.ok(all.body.items.some((p) => p.id === post.id), "기본은 삭제 포함");
+  assert.ok(
+    all.body.items.some((p) => p.id === post.id),
+    "기본은 삭제 포함",
+  );
 
   const del = await req("POST", `/admin/posts/${post.id}/delete`, { reason: "부적절한 내용" }, boss.session);
   assert.equal(del.status, 200);
@@ -396,7 +440,10 @@ test("게시글 관리: 기본 목록에 삭제 글 포함, 상태 필터, 사�
   const pub = await req("GET", `/posts/${post.id}`);
   assert.equal(pub.body.isDeleted, true, "공개 조회는 삭제 표시");
   assert.equal(await countLogs("POST_DELETE", post.id, "USER"), 1);
-  const log = await dbOne("SELECT target_type, reason FROM admin_action_logs WHERE action = 'POST_DELETE' AND target_id = ?", [post.id]);
+  const log = await dbOne(
+    "SELECT target_type, reason FROM admin_action_logs WHERE action = 'POST_DELETE' AND target_id = ?",
+    [post.id],
+  );
   assert.equal(log.target_type, "POST");
   assert.equal(log.reason, "부적절한 내용");
 });
@@ -419,7 +466,10 @@ test("댓글 관리: postId 필터와 상태 필터, 삭제 로그(COMMENT_DELET
   assert.equal(deletedOnly.body.items.length, 1);
   const activeOnly = await req("GET", `/admin/comments?postId=${post.id}&status=ACTIVE`, undefined, boss.session);
   assert.equal(activeOnly.body.items.length, 0);
-  assert.equal((await req("POST", `/admin/comments/${c.body.id}/delete`, { reason: "중복" }, boss.session)).body.code, "ALREADY_DELETED");
+  assert.equal(
+    (await req("POST", `/admin/comments/${c.body.id}/delete`, { reason: "중복" }, boss.session)).body.code,
+    "ALREADY_DELETED",
+  );
   assert.equal(await countLogs("COMMENT_DELETE", c.body.id, "USER"), 1);
   const bad = await req("GET", "/admin/comments?postId=abc", undefined, boss.session);
   assert.equal(bad.status, 400);
