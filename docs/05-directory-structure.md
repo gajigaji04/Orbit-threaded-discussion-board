@@ -11,15 +11,15 @@ orbit/
 │       ├── api.ts               # axios 인스턴스, CSRF 헤더, 401 처리, 모든 API 호출
 │       ├── types.ts             # 서버 응답 타입
 │       ├── auth/                # 세션 상태(session.ts), 관리자 접근 판정(access.ts)
-│       ├── components/          # 공통 UI (Header, Sidebar, Footer)
+│       ├── components/          # 공통 UI (Header, Footer, PostTable, Pager, SortTabs, LikeButton, ReportButton, NotificationLink, BoardCreateForm, comments/)
 │       │   └── admin/           # AdminGuard, AdminUi
 │       ├── pages/               # 화면
-│       │   ├── Home.tsx, Posts.tsx, PostDetail.tsx, About.tsx, Contact.tsx
-│       │   └── admin/           # 로그인, 대시보드, 회원, 회원 상세, 임기, 지명·갱신, 콘텐츠, 로그
-│       ├── queries/             # TanStack Query 훅 (posts.ts, auth.ts, admin.ts)
+│       │   ├── Home, Posts, PostDetail, Write, Search, Notifications, Profile, Login, Signup, About, Contact, NotFound
+│       │   └── admin/           # 로그인, 대시보드, 회원, 회원 상세, 콘텐츠, 신고, 지명·갱신, 임기, 로그
+│       ├── queries/             # TanStack Query 훅 (posts, auth, admin, boards, notifications, reports, users)
 │       ├── lib/                 # QueryClient 설정 (queryClient.ts)
 │       ├── ui/                  # Tailwind 클래스 묶음 (classes.ts)
-│       ├── utils/               # 날짜·페이지네이션·오류 메시지·관리자 표시 형식
+│       ├── utils/               # 날짜·페이지네이션·오류 메시지·작성자 표시·관리자 표시·댓글 트리·마크다운 도구·로그인 후 복귀
 │       └── index.css
 ├── backend/                      # Express + TypeScript (strict), 자체 package.json
 │   ├── package.json             # 백엔드 의존성과 스크립트 (npm run dev는 이 폴더에서)
@@ -30,25 +30,28 @@ orbit/
 │   │   ├── config/              # env.ts (환경 변수 검증), db.ts (MySQL 풀, DB 이름)
 │   │   ├── db/                  # schema.ts (Drizzle 스키마), client.ts (Drizzle 인스턴스)
 │   │   ├── routes/              # 경로 정의와 미들웨어 연결
-│   │   │   ├── authRoutes.ts, postRoutes.ts, commentRoutes.ts, userRoutes.ts
+│   │   │   ├── authRoutes, postRoutes, commentRoutes, userRoutes, boardRoutes, reportRoutes, notificationRoutes, healthRoutes
 │   │   │   └── adminRoutes.ts   # /api/admin 라우터 + 지명 응답 라우터
-│   │   ├── middleware/          # auth.ts (세션, CSRF, 인증·정지·역할), validate.ts (입력 검증)
+│   │   ├── middleware/          # auth.ts (세션, CSRF, 인증·정지·역할), validate.ts (입력 검증), normalize.ts (앞뒤 공백), guestWriteLimit.ts (비회원 도배 방지)
 │   │   ├── controllers/         # HTTP 입출력
-│   │   ├── services/            # 업무 규칙 (관리자 임기·지명·감사 로그, 작성자 확인 등)
+│   │   ├── services/            # 업무 규칙 (게시글·댓글·회원·인증, 게시판, 신고, 알림, 관리자 임기·지명·감사 로그, 작성자 표시, 식별자 키)
 │   │   ├── models/              # Drizzle 쿼리와 응답 변환
 │   │   ├── schemas/             # Zod 입력 스키마
 │   │   ├── scripts/             # migrate.ts, db-baseline.ts, admin-create.ts (운영자 CLI)
-│   │   └── utils/               # AppError, asyncHandler, cookie, rateLimiter, security
-│   ├── drizzle/                 # 마이그레이션 SQL (0000~0003)와 meta/ 스냅샷
+│   │   └── utils/               # AppError, asyncHandler, cookie, rateLimiter, security, identifier (차단 해시), ipMask (부분 IP), likeEscape
+│   ├── drizzle/                 # 마이그레이션 SQL (0000~0015)와 meta/ 스냅샷
 │   ├── test/                    # 서버 특성·권한·동시성 테스트 (node:test, orbit_test 전용)
 │   └── dist/                    # 서버 빌드 결과 (git 제외)
-├── docs/                        # 프로젝트 및 설계 문서 (01~14)
+├── docs/                        # 프로젝트 및 설계 문서 (01~16)
+├── .github/workflows/ci.yml     # CI (lint, typecheck, build, 서버·클라이언트 테스트, MySQL 서비스)
 ├── docker-compose.yml           # 로컬 MySQL 8.0 (선택)
 ├── .nvmrc                       # Node 24
 ├── .env.example                 # 환경 변수 템플릿 (.env는 커밋하지 않음)
-├── eslint.config.js             # 서버 ESLint 설정
-├── package.json
+├── .prettierrc.json, .prettierignore  # Prettier (printWidth 120)
+├── .git-blame-ignore-revs       # blame에서 건너뛸 서식 일괄 커밋
+├── package.json                 # Prettier와 install:all만
 ├── TODO.md                      # 진행 체크리스트
+├── TODO-ops.md                  # 운영·법무 대기 작업
 └── README.md
 ```
 
@@ -67,7 +70,7 @@ orbit/
 | `backend/src/schemas/`     | Zod 입력 스키마                                       |
 | `backend/src/db/`          | Drizzle 스키마 (기준)                                 |
 | `backend/drizzle/`         | 실제 DDL 마이그레이션                                 |
-| `backend/test/`            | 서버 테스트 (17개 파일, `npm run test:server`)        |
+| `backend/test/`            | 서버 테스트 (23개 파일, `npm run test:server`)        |
 | `docs/`                    | 프로젝트 문서                                         |
 
 > 클라이언트 테스트는 `frontend/src`의 `*.test.ts(x)` 파일로 두고 `npm test`로 실행한다.
