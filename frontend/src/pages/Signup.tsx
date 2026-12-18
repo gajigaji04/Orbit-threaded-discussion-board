@@ -77,7 +77,7 @@ export default function Signup() {
 
   // 서버 오류 문구는 영어이므로 화면에는 상태와 코드로 고른 한국어만 쓴다
   const serverMessage = (() => {
-    if (code === "USERNAME_BLANK" || code === "EMAIL_BLANK")
+    if (code && ["USERNAME_BLANK", "EMAIL_BLANK", "USERNAME_INVALID_CHARS", "EMAIL_INVALID_CHARS"].includes(code))
       return getErrorMessage(signup.error, "입력값을 확인하세요.");
     if (status === 409) return "이미 사용 중이거나 사용할 수 없는 아이디 또는 이메일입니다.";
     if (status === 400) return "입력값을 다시 확인해 주세요.";
