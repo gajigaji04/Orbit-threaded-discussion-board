@@ -15,10 +15,15 @@ export const ADMIN_KEY = ["admin"] as const;
 async function loadSession(): Promise<AuthSession | null> {
   try {
     const session = await fetchMe();
+    if (!session) {
+      // 204: 세션 없음 (정상 응답)
+      setCsrfToken(null);
+      return null;
+    }
     setCsrfToken(session.csrfToken);
     return session;
   } catch (err) {
-    // 401은 "로그인 안 됨"이라는 정상 응답으로 본다
+    // 401은 이전 계약과의 호환을 위해 "로그인 안 됨"으로 계속 본다
     const status = (err as { response?: { status?: number } }).response?.status;
     if (status === 401) {
       setCsrfToken(null);

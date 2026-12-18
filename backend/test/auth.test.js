@@ -194,22 +194,32 @@ test("4A 내 정보: 로그인 상태에서 /auth/me는 역할·상태와 CSRF �
   assert.equal(r.body.csrfToken, owner.session.csrf);
 });
 
-test("4A 위조 쿠키(존재하지 않는 세션, 형식 오류)는 401", async () => {
+// 2026-12-18: 세션이 없으면 /auth/me는 401이 아니라 204 (본문 없음). 로그인 여부 확인은 오류가 아니다 (docs/04)
+test("4A 위조 쿠키(존재하지 않는 세션, 형식 오류)는 204 (세션 없음)", async () => {
   const fake = { cookie: `orbit_sid=${crypto.randomBytes(32).toString("hex")}`, csrf: "x" };
   const r = await call("GET", "/auth/me", undefined, fake);
-  assert.equal(r.status, 401);
-  assert.deepEqual(r.body, { error: "Authentication required", code: "AUTH_REQUIRED" });
+  assert.equal(r.status, 204);
   const malformed = await call("GET", "/auth/me", undefined, { cookie: "orbit_sid=not-a-token", csrf: "x" });
-  assert.equal(malformed.status, 401);
+  assert.equal(malformed.status, 204);
 });
 
-test("4A 만료된 세션은 401", async () => {
+test("4A 만료된 세션은 204 (세션 없음)", async () => {
   const u = await makeUser("auth_expired");
   await pool.query("UPDATE sessions SET expires_at = NOW() - INTERVAL 1 MINUTE WHERE token_hash = ?", [
     sha256(u.session.cookie.split("=")[1]),
   ]);
   const r = await call("GET", "/auth/me", undefined, u.session);
-  assert.equal(r.status, 401);
+  assert.equal(r.status, 204);
+});
+
+test("4A 세션이 없으면 /auth/me는 204이고 본문이 없다 (다른 API는 여전히 401)", async () => {
+  // null은 세션 없이 보내라는 뜻 (undefined는 기본 owner 세션)
+  const r = await call("GET", "/auth/me", undefined, null);
+  assert.equal(r.status, 204);
+  // 로그인이 필요한 다른 API(로그아웃)는 세션이 없으면 여전히 401이다
+  const other = await call("POST", "/auth/logout", undefined, null);
+  assert.equal(other.status, 401);
+  assert.equal(other.body.code, "AUTH_REQUIRED");
 });
 
 // ---------- CSRF ----------
@@ -242,7 +252,7 @@ test("4A 로그아웃: CSRF 토큰 필요, 이후 같은 쿠키는 401", async (
   assert.equal(out.status, 200);
   assert.match(out.headers.get("set-cookie"), /Max-Age=0/);
   const after = await call("GET", "/auth/me", undefined, u.session);
-  assert.equal(after.status, 401);
+  assert.equal(after.status, 204);
 });
 
 // ---------- 작성자 규칙 ----------
@@ -366,7 +376,7 @@ test("4A token_version 증가: 기존 세션은 즉시 401", async () => {
   const u = await makeUser("auth_tv");
   await pool.query("UPDATE users SET token_version = token_version + 1 WHERE id = ?", [u.id]);
   const r = await call("GET", "/auth/me", undefined, u.session);
-  assert.equal(r.status, 401);
+  assert.equal(r.status, 204);
 });
 
 test("4A 역할은 요청마다 DB에서 읽는다: 로그인 중 승격과 강등이 바로 반영", async () => {
@@ -440,7 +450,7 @@ test("4A 관리자 비밀번호 12자 미만은 400 ADMIN_PASSWORD_TOO_SHORT, 12
   const ok = await call("PUT", `/users/${admin.id}`, { password: "x".repeat(12) }, admin.session);
   assert.equal(ok.status, 200);
   const after = await call("GET", "/auth/me", undefined, admin.session);
-  assert.equal(after.status, 401);
+  assert.equal(after.status, 204);
 });
 
 test("4A 일반 회원 비밀번호에는 길이 정책을 두지 않는다 (기존 동작 유지)", async () => {
@@ -468,7 +478,7 @@ test("4A 본인 탈퇴: 작성한 글은 남고 작성자 연결이 유지되며
   const left = await dbOne("SELECT COUNT(*) n FROM sessions WHERE user_id = ?", [u.id]);
   assert.equal(Number(left.n), 0);
   const after = await call("GET", "/auth/me", undefined, u.session);
-  assert.equal(after.status, 401);
+  assert.equal(after.status, 204);
 });
 
 // ---------- 관리자 CLI ----------
@@ -518,7 +528,7 @@ test("4A 관리자 CLI: 사유 누락·짧은 비밀번호는 거부, 0명 상�
   assert.equal(promoted.role, "ADMIN");
   assert.notEqual(promoted.admin_expires_at, null);
   const old = await call("GET", "/auth/me", undefined, target.session);
-  assert.equal(old.status, 401);
+  assert.equal(old.status, 204, "무효화된 세션은 /auth/me에서 세션 없음(204)");
   const relogin = await loginAs(target.email, "cli-admin-password-12");
   assert.equal(relogin.status, 200);
   assert.equal(relogin.body.user.role, "ADMIN");
@@ -891,7 +901,7 @@ test("4A보완 세션 고정 방어: 요청자가 고른 쿠키 값으로 로그
   assert.notEqual(issuedValue, chosen, "새 토큰을 발급해야 함");
   assert.equal(await dbOne("SELECT token_hash FROM sessions WHERE token_hash = ?", [sha256(chosen)]), undefined);
   const withChosen = await call("GET", "/auth/me", undefined, { cookie: `orbit_sid=${chosen}`, csrf: "x" });
-  assert.equal(withChosen.status, 401);
+  assert.equal(withChosen.status, 204, "요청자가 고른 쿠키는 세션이 아니므로 /auth/me는 세션 없음(204)");
 });
 
 test("4A보완 기존 세션 유지: 같은 계정으로 다시 로그인해도 이전 세션은 살아 있다 (단일 세션 정책 미도입)", async () => {

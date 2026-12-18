@@ -169,7 +169,9 @@ export const login = (email: string, password: string): Promise<AuthSession> =>
 
 export const logout = (): Promise<void> => api.post("/auth/logout").then(() => undefined);
 
-export const fetchMe = (): Promise<AuthSession> => api.get<AuthSession>("/auth/me").then((res) => res.data);
+// 세션이 없으면 서버가 204(본문 없음)를 준다. 그때는 null이다 (로그인 확인은 오류가 아니므로 401을 쓰지 않는다, docs/04)
+export const fetchMe = (): Promise<AuthSession | null> =>
+  api.get<AuthSession | "">("/auth/me").then((res) => (res.status === 204 ? null : res.data || null));
 
 export interface SignupInput {
   username: string;
