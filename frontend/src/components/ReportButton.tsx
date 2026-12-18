@@ -4,7 +4,17 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "../queries/auth";
 import { useCreateReport } from "../queries/reports";
 import { getErrorMessage } from "../utils/apiError";
-import { button, buttonRow, error as errorCls, field, fieldLabel, formColumn, select, success, textarea } from "../ui/classes";
+import {
+  button,
+  buttonRow,
+  error as errorCls,
+  field,
+  fieldLabel,
+  formColumn,
+  select,
+  success,
+  textarea,
+} from "../ui/classes";
 import type { ReportReason, ReportTargetType } from "../types";
 
 const REASONS: { value: ReportReason; label: string }[] = [
@@ -79,7 +89,9 @@ function ReportButton({ targetType, targetId, ownerId = null }: ReportButtonProp
         <textarea className={textarea} value={detail} maxLength={300} onChange={(e) => setDetail(e.target.value)} />
       </label>
       {localError && <p className={errorCls}>{localError}</p>}
-      {report.isError && <p className={errorCls}>{getErrorMessage(report.error, "신고하지 못했습니다. 잠시 후 다시 시도하세요.")}</p>}
+      {report.isError && (
+        <p className={errorCls}>{getErrorMessage(report.error, "신고하지 못했습니다. 잠시 후 다시 시도하세요.")}</p>
+      )}
       <div className={buttonRow}>
         <button type="submit" className={button()} disabled={report.isPending}>
           신고 접수

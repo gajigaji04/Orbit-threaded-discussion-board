@@ -31,7 +31,10 @@ async function mkUser(role = "USER") {
     [username, `${username}@example.com`, FAKE_HASH],
   );
   if (role === "ADMIN") {
-    await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [res.insertId]);
+    await pool.query(
+      "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+      [res.insertId],
+    );
   }
   return { id: res.insertId };
 }
@@ -137,7 +140,9 @@ test("MC-3 강등 vs 정지 (같은 관리자, 다른 관리자가 각각 처리
     if (dem.status === "rejected" && sus.status === "rejected") problems.push("두 작업이 모두 실패");
     const row = await one("SELECT role, status FROM users WHERE id = ?", [target.id]);
     if (row.role !== "USER" && row.status !== "SUSPENDED") problems.push(`대상 상태 불일치 ${row.role}/${row.status}`);
-    const active = await one("SELECT COUNT(*) n FROM users WHERE role = 'ADMIN' AND admin_expires_at > NOW() AND status = 'ACTIVE'");
+    const active = await one(
+      "SELECT COUNT(*) n FROM users WHERE role = 'ADMIN' AND admin_expires_at > NOW() AND status = 'ACTIVE'",
+    );
     if (Number(active.n) < 1) problems.push("활성 관리자가 없음");
   }
   assert.equal(deadlocks, 0, "교착이 발생하면 안 됨");

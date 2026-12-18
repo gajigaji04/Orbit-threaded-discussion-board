@@ -35,7 +35,13 @@ function startServer() {
     server = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
       cwd: BACKEND,
       // 비회원 도배 제한은 이 파일 검증과 무관하므로 넉넉히 둔다
-      env: { ...process.env, PORT: String(PORT), DB_NAME: "orbit_test", NODE_ENV: "production", GUEST_WRITE_LIMIT_MAX: "50" },
+      env: {
+        ...process.env,
+        PORT: String(PORT),
+        DB_NAME: "orbit_test",
+        NODE_ENV: "production",
+        GUEST_WRITE_LIMIT_MAX: "50",
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     const timer = setTimeout(() => reject(new Error("서버 기동 시간 초과")), 20000);
@@ -92,7 +98,10 @@ async function makeUser(name, role = "USER") {
   const created = await call("POST", "/users", { username, email, password: PASSWORD });
   if (created.status !== 201) throw new Error(`회원 생성 실패 ${created.status}`);
   if (role === "ADMIN") {
-    await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [created.body.id]);
+    await pool.query(
+      "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+      [created.body.id],
+    );
   }
   const session = await loginAs(email, PASSWORD);
   return { id: created.body.id, username, email, session };
@@ -118,7 +127,9 @@ before(async () => {
 
 after(async () => {
   await pool.query("DELETE FROM posts WHERE title LIKE ?", [`${PREFIX}%`]);
-  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [`${PREFIX}%`]);
+  await pool.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username LIKE ?)", [
+    `${PREFIX}%`,
+  ]);
   await pool.query("DELETE FROM users WHERE username LIKE ?", [`${PREFIX}%`]);
   if (server) server.kill();
   await pool.end();
@@ -139,17 +150,32 @@ test("게시판 목록: 공지가 먼저, 쓰기 권한을 함께 준다 (누구
 });
 
 test("공지 게시판: 비회원은 401 AUTH_REQUIRED, 일반 회원은 403 BOARD_WRITE_FORBIDDEN", async () => {
-  const guest = await call("POST", "/posts", { title: titled("guest-notice"), content: "본문", password: "guest-1234", boardId: NOTICE });
+  const guest = await call("POST", "/posts", {
+    title: titled("guest-notice"),
+    content: "본문",
+    password: "guest-1234",
+    boardId: NOTICE,
+  });
   assert.equal(guest.status, 401);
   assert.equal(guest.body.code, "AUTH_REQUIRED");
 
-  const mem = await call("POST", "/posts", { title: titled("member-notice"), content: "본문", boardId: NOTICE }, member.session);
+  const mem = await call(
+    "POST",
+    "/posts",
+    { title: titled("member-notice"), content: "본문", boardId: NOTICE },
+    member.session,
+  );
   assert.equal(mem.status, 403);
   assert.equal(mem.body.code, "BOARD_WRITE_FORBIDDEN");
 });
 
 test("공지 게시판: 관리자는 쓸 수 있고, 글은 공지 게시판에 저장된다", async () => {
-  const r = await call("POST", "/posts", { title: titled("admin-notice"), content: "공지 본문", boardId: NOTICE }, admin.session);
+  const r = await call(
+    "POST",
+    "/posts",
+    { title: titled("admin-notice"), content: "공지 본문", boardId: NOTICE },
+    admin.session,
+  );
   assert.equal(r.status, 201);
   const row = await dbOne("SELECT board_id FROM posts WHERE id = ?", [r.body.id]);
   assert.equal(row.board_id, NOTICE);
@@ -163,7 +189,12 @@ test("자유 게시판: boardId를 생략하면 1번 게시판에 쓰인다 (기
 });
 
 test("자유 게시판: 비회원도 boardId 1로 쓸 수 있다", async () => {
-  const r = await call("POST", "/posts", { title: titled("guest-free"), content: "본문", password: "guest-1234", boardId: FREE });
+  const r = await call("POST", "/posts", {
+    title: titled("guest-free"),
+    content: "본문",
+    password: "guest-1234",
+    boardId: FREE,
+  });
   assert.equal(r.status, 201);
   const row = await dbOne("SELECT board_id FROM posts WHERE id = ?", [r.body.id]);
   assert.equal(row.board_id, FREE);
@@ -192,7 +223,9 @@ test("boardId 형식 검사: 타입, 양의 정수, 정수 (검사 순서 타입
 test("목록: boardId로 그 게시판의 글만 보고, 전체 건수는 해당 게시판 기준이다", async () => {
   const r = await call("GET", `/posts?boardId=${NOTICE}&limit=100`);
   assert.equal(r.status, 200);
-  const noticeIds = (await pool.query("SELECT id FROM posts WHERE board_id = ? AND deleted_at IS NULL", [NOTICE]))[0].map((x) => x.id);
+  const noticeIds = (
+    await pool.query("SELECT id FROM posts WHERE board_id = ? AND deleted_at IS NULL", [NOTICE])
+  )[0].map((x) => x.id);
   assert.ok(r.body.length >= 1);
   for (const item of r.body) assert.ok(noticeIds.includes(item.id), `공지가 아닌 글: ${item.id}`);
   assert.equal(Number(r.headers.get("x-total-count")), noticeIds.length);

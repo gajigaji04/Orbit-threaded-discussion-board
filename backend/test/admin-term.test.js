@@ -144,7 +144,9 @@ test("임기 만료: 관리자 API 호출 시 기한이 지난 PENDING 지명은
   const target = await member("sweep_target");
   const r = await nominate(adm, target.id);
   assert.equal(r.status, 201);
-  await pool.query("UPDATE admin_requests SET expires_at = DATE_ADD(NOW(), INTERVAL -1 MINUTE) WHERE id = ?", [r.body.id]);
+  await pool.query("UPDATE admin_requests SET expires_at = DATE_ADD(NOW(), INTERVAL -1 MINUTE) WHERE id = ?", [
+    r.body.id,
+  ]);
 
   const list = await req("GET", "/admin/admin-requests?status=EXPIRED", undefined, adm.session);
   assert.equal(list.status, 200);
@@ -204,7 +206,10 @@ test("지명 검증: 자기 지명 403, 사유 누락·공백 400, 관리자 대
 test("지명 정지: 정지된 회원은 지명 대상이 될 수 없다", async () => {
   const adm = await admin("nomsus_adm");
   const usr = await member("nomsus_usr");
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?", [usr.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?",
+    [usr.id],
+  );
   const r = await nominate(adm, usr.id);
   assert.equal(r.status, 409);
   assert.equal(r.body.code, "TARGET_NOT_ELIGIBLE");
@@ -272,7 +277,9 @@ test("지명 기한 경과: 수락 시도는 409 REQUEST_EXPIRED이고, 요청�
   const adm = await admin("exp_adm");
   const usr = await member("exp_usr");
   const r = await nominate(adm, usr.id);
-  await pool.query("UPDATE admin_requests SET expires_at = DATE_ADD(NOW(), INTERVAL -1 MINUTE) WHERE id = ?", [r.body.id]);
+  await pool.query("UPDATE admin_requests SET expires_at = DATE_ADD(NOW(), INTERVAL -1 MINUTE) WHERE id = ?", [
+    r.body.id,
+  ]);
   const acc = await req("POST", `/admin-nominations/${r.body.id}/accept`, undefined, usr.session);
   assert.equal(acc.status, 409);
   assert.equal(acc.body.code, "REQUEST_EXPIRED");
@@ -286,7 +293,10 @@ test("지명 수락 시점에 정지되어 있으면 409 TARGET_NOT_ELIGIBLE이�
   const adm = await admin("sus_adm");
   const usr = await member("sus_usr");
   const r = await nominate(adm, usr.id);
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?", [usr.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?",
+    [usr.id],
+  );
   const blocked = await req("POST", `/admin-nominations/${r.body.id}/accept`, undefined, usr.session);
   assert.equal(blocked.status, 409);
   assert.equal(blocked.body.code, "TARGET_NOT_ELIGIBLE");
@@ -303,7 +313,10 @@ test("지명 동시 수락: 같은 지명을 동시에 두 번 수락해도 한 
   const usr = await member("dacc_usr");
   const r = await nominate(adm, usr.id);
   const path = `/admin-nominations/${r.body.id}/accept`;
-  const [x, y] = await Promise.all([req("POST", path, undefined, usr.session), req("POST", path, undefined, usr.session)]);
+  const [x, y] = await Promise.all([
+    req("POST", path, undefined, usr.session),
+    req("POST", path, undefined, usr.session),
+  ]);
   assert.deepEqual([x.status, y.status].sort(), [200, 409]);
   assert.equal(await countLogs("ADMIN_NOMINATION_ACCEPT", usr.id, "USER"), 1);
 });
@@ -366,7 +379,9 @@ test("갱신 기한 경과: 승인 시도는 409 REQUEST_EXPIRED이고 요청은
   const b = await admin("renexp_b");
   await setExpiry(a.id, 10);
   const r = await req("POST", "/admin/admin-renewals", { reason: "갱신" }, a.session);
-  await pool.query("UPDATE admin_requests SET expires_at = DATE_ADD(NOW(), INTERVAL -1 MINUTE) WHERE id = ?", [r.body.id]);
+  await pool.query("UPDATE admin_requests SET expires_at = DATE_ADD(NOW(), INTERVAL -1 MINUTE) WHERE id = ?", [
+    r.body.id,
+  ]);
   const ok = await req("POST", `/admin/admin-requests/${r.body.id}/approve`, { reason: "승인" }, b.session);
   assert.equal(ok.status, 409);
   assert.equal(ok.body.code, "REQUEST_EXPIRED");
@@ -453,7 +468,10 @@ test("지명자 정지: 수락은 409 NOMINATOR_NOT_ELIGIBLE, 요청은 PENDING 
   const adm = await admin("nomsp_adm");
   const usr = await member("nomsp_usr");
   const r = await nominate(adm, usr.id);
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?", [adm.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?",
+    [adm.id],
+  );
   const acc = await req("POST", `/admin-nominations/${r.body.id}/accept`, undefined, usr.session);
   assert.equal(acc.status, 409);
   assert.equal(acc.body.code, "NOMINATOR_NOT_ELIGIBLE");
@@ -526,7 +544,10 @@ test("요청 목록 페이지: page·limit로 나눠 받고 total은 전체 건�
   assert.equal(p1.body.items.length, 2);
   assert.equal(p1.body.total, all.body.total);
   // 최신순이므로 방금 만든 세 건 중 뒤의 두 건이 1쪽, 첫 건이 2쪽 맨 앞이다
-  assert.deepEqual(p1.body.items.map((i) => i.id), [ids[2], ids[1]]);
+  assert.deepEqual(
+    p1.body.items.map((i) => i.id),
+    [ids[2], ids[1]],
+  );
   assert.equal(p2.body.items[0].id, ids[0]);
 
   const bad = await req("GET", "/admin/admin-requests?limit=101", undefined, adm.session);

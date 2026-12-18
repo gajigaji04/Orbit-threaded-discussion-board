@@ -122,12 +122,22 @@ export default function ContentPage() {
         {tab === "posts" ? (
           <label className={field}>
             <span className={fieldLabel}>제목</span>
-            <input className={input} value={draft.q} maxLength={200} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+            <input
+              className={input}
+              value={draft.q}
+              maxLength={200}
+              onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+            />
           </label>
         ) : (
           <label className={field}>
             <span className={fieldLabel}>게시글 번호</span>
-            <input className={input} value={draft.postId} inputMode="numeric" onChange={(e) => setDraft({ ...draft, postId: e.target.value })} />
+            <input
+              className={input}
+              value={draft.postId}
+              inputMode="numeric"
+              onChange={(e) => setDraft({ ...draft, postId: e.target.value })}
+            />
           </label>
         )}
         <button type="submit" className={button()}>
@@ -165,7 +175,9 @@ export default function ContentPage() {
               tone="danger"
               pending={deletePost.isPending}
               onCancel={() => setTarget(null)}
-              onSubmit={(reason) => deletePost.mutate({ id, reason }, { onSuccess: () => onDeleted("게시글을 삭제했습니다.") })}
+              onSubmit={(reason) =>
+                deletePost.mutate({ id, reason }, { onSuccess: () => onDeleted("게시글을 삭제했습니다.") })
+              }
             />
           )}
         />
@@ -250,7 +262,9 @@ function ContentList({
                 )}
               </span>
             </div>
-            <p className={`m-0 mt-1 whitespace-pre-wrap break-words text-[0.95rem] ${deleted ? deletedText : ""}`}>{row.body}</p>
+            <p className={`m-0 mt-1 whitespace-pre-wrap break-words text-[0.95rem] ${deleted ? deletedText : ""}`}>
+              {row.body}
+            </p>
             <p className={rowSub}>{row.meta}</p>
             {row.deleteInfo && <p className={rowSub}>{row.deleteInfo}</p>}
             {isTarget(row.id) && <div className="mt-2">{form(row.id)}</div>}

@@ -15,10 +15,11 @@ const { pool, DB_NAME } = require("../src/config/db");
 const created = [];
 
 async function insertUser(username) {
-  const [res] = await pool.query(
-    "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
-    [username, `${username}@example.com`, "x".repeat(60)],
-  );
+  const [res] = await pool.query("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)", [
+    username,
+    `${username}@example.com`,
+    "x".repeat(60),
+  ]);
   created.push(res.insertId);
   return res.insertId;
 }
@@ -38,7 +39,9 @@ before(async () => {
 });
 
 after(async () => {
-  await pool.query("DELETE FROM admin_requests WHERE target_user_id IN (SELECT id FROM users WHERE username LIKE 'schema_%')");
+  await pool.query(
+    "DELETE FROM admin_requests WHERE target_user_id IN (SELECT id FROM users WHERE username LIKE 'schema_%')",
+  );
   await pool.query("DELETE FROM users WHERE username LIKE 'schema_%'");
   await pool.query("DELETE FROM admin_action_logs WHERE reason LIKE 'schema-test%'");
   await pool.end();
@@ -49,12 +52,33 @@ test("0003: users.admin_expires_at, admin_requests, admin_action_logs가 생성�
   assert.equal(cols.length, 1);
   const [reqCols] = await pool.query("SHOW COLUMNS FROM admin_requests");
   const names = reqCols.map((c) => c.Field);
-  for (const name of ["type", "target_user_id", "requested_by", "decided_by", "status", "reason", "expires_at", "pending_key", "created_at", "decided_at"]) {
+  for (const name of [
+    "type",
+    "target_user_id",
+    "requested_by",
+    "decided_by",
+    "status",
+    "reason",
+    "expires_at",
+    "pending_key",
+    "created_at",
+    "decided_at",
+  ]) {
     assert.ok(names.includes(name), `admin_requests.${name} 없음`);
   }
   const [logCols] = await pool.query("SHOW COLUMNS FROM admin_action_logs");
   const logNames = logCols.map((c) => c.Field);
-  for (const name of ["actor_type", "admin_user_id", "action", "target_type", "target_id", "reason", "before_state", "after_state", "created_at"]) {
+  for (const name of [
+    "actor_type",
+    "admin_user_id",
+    "action",
+    "target_type",
+    "target_id",
+    "reason",
+    "before_state",
+    "after_state",
+    "created_at",
+  ]) {
     assert.ok(logNames.includes(name), `admin_action_logs.${name} 없음`);
   }
 });
@@ -75,8 +99,13 @@ test("admin_action_logs: CLI와 SYSTEM 행위자는 admin_user_id NULL을 허용
   await pool.query(
     "INSERT INTO admin_action_logs (actor_type, admin_user_id, action, target_type, target_id, reason) VALUES ('SYSTEM', NULL, 'ADMIN_TERM_EXPIRE', 'USER', 1, 'schema-test system')",
   );
-  const [rows] = await pool.query("SELECT actor_type, admin_user_id FROM admin_action_logs WHERE reason LIKE 'schema-test%' ORDER BY id");
-  assert.deepEqual(rows.map((r) => r.actor_type), ["CLI", "SYSTEM"]);
+  const [rows] = await pool.query(
+    "SELECT actor_type, admin_user_id FROM admin_action_logs WHERE reason LIKE 'schema-test%' ORDER BY id",
+  );
+  assert.deepEqual(
+    rows.map((r) => r.actor_type),
+    ["CLI", "SYSTEM"],
+  );
   assert.ok(rows.every((r) => r.admin_user_id === null));
 });
 
@@ -127,8 +156,14 @@ test("admin_requests: 같은 대상이라도 유형이 다르면(RENEWAL) PENDIN
     "INSERT INTO admin_requests (type, target_user_id, requested_by, status, reason, expires_at) VALUES ('RENEWAL', ?, ?, 'PENDING', 'schema-test', NOW())",
     [target, actor],
   );
-  const [rows] = await pool.query("SELECT pending_key FROM admin_requests WHERE target_user_id = ? AND status = 'PENDING' ORDER BY pending_key", [target]);
-  assert.deepEqual(rows.map((r) => r.pending_key), [`NOMINATION:${target}`, `RENEWAL:${target}`]);
+  const [rows] = await pool.query(
+    "SELECT pending_key FROM admin_requests WHERE target_user_id = ? AND status = 'PENDING' ORDER BY pending_key",
+    [target],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.pending_key),
+    [`NOMINATION:${target}`, `RENEWAL:${target}`],
+  );
 });
 
 test("admin_requests: 대상 회원이 삭제되면 요청이 함께 삭제된다 (CASCADE)", async () => {

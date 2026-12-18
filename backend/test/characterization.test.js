@@ -93,10 +93,17 @@ before(async () => {
   const dir = path.join(ROOT, "backend/drizzle");
   const journal = JSON.parse(fsm.readFileSync(path.join(dir, "meta/_journal.json"), "utf8"));
   const entry = journal.entries[0];
-  const hash = crypto.createHash("sha256").update(fsm.readFileSync(path.join(dir, entry.tag + ".sql"), "utf8")).digest("hex");
-  const [tbl] = await pool.query("SELECT TABLE_NAME n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?", [DB_NAME]);
+  const hash = crypto
+    .createHash("sha256")
+    .update(fsm.readFileSync(path.join(dir, entry.tag + ".sql"), "utf8"))
+    .digest("hex");
+  const [tbl] = await pool.query("SELECT TABLE_NAME n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?", [
+    DB_NAME,
+  ]);
   if (tbl.some((r) => r.n === "users")) {
-    await pool.query("CREATE TABLE IF NOT EXISTS `__drizzle_migrations` (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint)");
+    await pool.query(
+      "CREATE TABLE IF NOT EXISTS `__drizzle_migrations` (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint)",
+    );
     const [found] = await pool.query("SELECT COUNT(*) n FROM `__drizzle_migrations` WHERE hash = ?", [hash]);
     if (found[0].n === 0) {
       await pool.query("INSERT INTO `__drizzle_migrations` (`hash`, `created_at`) VALUES (?, ?)", [hash, entry.when]);
@@ -135,7 +142,15 @@ after(async () => {
 test("POST /posts 정상 요청: 201, 계약 필드 유지", async () => {
   const r = await call("POST", "/posts", { title: "t", content: "c" });
   assert.equal(r.status, 201);
-  assert.deepEqual(Object.keys(r.body).sort(), ["author", "authorStatus", "content", "createdAt", "id", "title", "updatedAt"]);
+  assert.deepEqual(Object.keys(r.body).sort(), [
+    "author",
+    "authorStatus",
+    "content",
+    "createdAt",
+    "id",
+    "title",
+    "updatedAt",
+  ]);
   assert.match(r.body.createdAt, DATE_RE);
   assert.match(r.body.updatedAt, DATE_RE);
 });
@@ -241,7 +256,11 @@ test("POST /users 아이디 50자: 201 (경계, 계약)", async () => {
 });
 
 test("POST /users 이메일 100자: 201 (경계, 계약)", async () => {
-  const r = await call("POST", "/users", { username: "ch_e100", email: long(88) + "@example.com", password: "pw12345" });
+  const r = await call("POST", "/users", {
+    username: "ch_e100",
+    email: long(88) + "@example.com",
+    password: "pw12345",
+  });
   assert.equal(r.status, 201);
 });
 
@@ -327,7 +346,13 @@ test("CHANGE POST /posts 제목 null: 기준선 400(필수값 메시지) → 목
   assert.deepEqual(r.body, { error: "title must be a string" });
 });
 
-for (const [label, value] of [["숫자", 12345], ["boolean", true], ["배열", ["a"]], ["null", null], ["객체", { a: 1 }]]) {
+for (const [label, value] of [
+  ["숫자", 12345],
+  ["boolean", true],
+  ["배열", ["a"]],
+  ["null", null],
+  ["객체", { a: 1 }],
+]) {
   test(`CHANGE POST /posts 내용 ${label}: 기준선 201 또는 400 → 목표 400 "content must be a string"`, async () => {
     const r = await call("POST", "/posts", { title: "t", content: value });
     assert.equal(r.status, 400);
@@ -393,7 +418,11 @@ test("CHANGE POST /users 아이디 51자: 기준선 500 → 목표 400", async (
 });
 
 test("CHANGE POST /users 이메일 101자: 기준선 500 → 목표 400", async () => {
-  const r = await call("POST", "/users", { username: "ch_e101", email: long(89) + "@example.com", password: "pw12345" });
+  const r = await call("POST", "/users", {
+    username: "ch_e101",
+    email: long(89) + "@example.com",
+    password: "pw12345",
+  });
   assert.equal(r.status, 400);
   assert.deepEqual(r.body, { error: "email must be 100 characters or fewer" });
 });
@@ -448,7 +477,9 @@ test("PHASE2 일반 게시글 상세 응답에는 isDeleted 키가 없음 (계�
   assert.equal(r.status, 200);
   // 좋아요 추가 필드 likeCount (2026-12-05 승인, 추가 필드). likedByMe는 로그인 회원 요청에만 붙으므로 키 비교에서 뺀다
   // (비회원에게 likedByMe가 없는 것은 likes.test.js가 검사한다)
-  const keys = Object.keys(r.body).filter((k) => k !== "likedByMe").sort();
+  const keys = Object.keys(r.body)
+    .filter((k) => k !== "likedByMe")
+    .sort();
   assert.deepEqual(keys, ["author", "authorStatus", "content", "createdAt", "id", "likeCount", "title", "updatedAt"]);
 });
 
@@ -461,7 +492,10 @@ test("PHASE2 삭제된 게시글: 목록에서 제외, 상세 200 isDeleted, 수
   assert.deepEqual(del.body, { message: "Post deleted successfully" });
 
   const list = await call("GET", "/posts?limit=100");
-  assert.equal(list.body.some((p) => p.id === id), false);
+  assert.equal(
+    list.body.some((p) => p.id === id),
+    false,
+  );
 
   const detail = await call("GET", `/posts/${id}`);
   assert.equal(detail.status, 200);
@@ -522,7 +556,15 @@ test("PHASE2 일반 댓글 응답에는 isDeleted 키가 없음 (계약 유지)"
   const post = await call("POST", "/posts", { title: "c-normal", content: "c" });
   const comment = await call("POST", "/comments", { postId: post.body.id, content: "보통 댓글" });
   const r = await call("GET", `/comments/${comment.body.id}`);
-  assert.deepEqual(Object.keys(r.body).sort(), ["author", "authorStatus", "content", "createdAt", "id", "parentId", "postId"]);
+  assert.deepEqual(Object.keys(r.body).sort(), [
+    "author",
+    "authorStatus",
+    "content",
+    "createdAt",
+    "id",
+    "parentId",
+    "postId",
+  ]);
 });
 
 test("PHASE2 삭제된 댓글 수정: 409 COMMENT_DELETED", async () => {
@@ -567,7 +609,10 @@ test("PHASE2 GET /posts?page=2&limit=5: 페이지가 겹치지 않고 최신순 
   assert.equal(p1.body.length, 5);
   assert.equal(p2.body.length, 5);
   const ids1 = new Set(p1.body.map((p) => p.id));
-  assert.equal(p2.body.some((p) => ids1.has(p.id)), false);
+  assert.equal(
+    p2.body.some((p) => ids1.has(p.id)),
+    false,
+  );
   assert.ok(p1.body[0].id > p1.body[4].id, "id 내림차순");
 });
 
@@ -608,6 +653,12 @@ test("PHASE2 GET /comments?postId 페이지네이션: 작성 순서 유지, 건�
   const p1 = await callRaw(`/comments?postId=${post.body.id}&limit=2`);
   const p2 = await callRaw(`/comments?postId=${post.body.id}&limit=2&page=2`);
   assert.equal(p1.total, "3");
-  assert.deepEqual(p1.body.map((c) => c.content), ["첫째", "둘째"]);
-  assert.deepEqual(p2.body.map((c) => c.content), ["셋째"]);
+  assert.deepEqual(
+    p1.body.map((c) => c.content),
+    ["첫째", "둘째"],
+  );
+  assert.deepEqual(
+    p2.body.map((c) => c.content),
+    ["셋째"],
+  );
 });

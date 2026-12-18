@@ -59,7 +59,11 @@ export function useMembers(query: MemberQuery) {
 }
 
 export function useMember(id: number) {
-  return useQuery({ queryKey: adminKeys.member(id), queryFn: () => getMember(id), enabled: Number.isInteger(id) && id > 0 });
+  return useQuery({
+    queryKey: adminKeys.member(id),
+    queryFn: () => getMember(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
 }
 
 export function useNominationCandidates(q: string) {
@@ -71,19 +75,35 @@ export function useNominationCandidates(q: string) {
 }
 
 export function useAdminPosts(query: { status: DeleteStatus; q?: string; page: number; limit: number }) {
-  return useQuery({ queryKey: adminKeys.posts(query), queryFn: () => getAdminPosts(query), placeholderData: keepPreviousData });
+  return useQuery({
+    queryKey: adminKeys.posts(query),
+    queryFn: () => getAdminPosts(query),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useAdminComments(query: { status: DeleteStatus; postId?: string; page: number; limit: number }) {
-  return useQuery({ queryKey: adminKeys.comments(query), queryFn: () => getAdminComments(query), placeholderData: keepPreviousData });
+  return useQuery({
+    queryKey: adminKeys.comments(query),
+    queryFn: () => getAdminComments(query),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useAdminReports(query: { status: ReportFilter; page: number; limit: number }) {
-  return useQuery({ queryKey: adminKeys.reports(query), queryFn: () => getAdminReports(query), placeholderData: keepPreviousData });
+  return useQuery({
+    queryKey: adminKeys.reports(query),
+    queryFn: () => getAdminReports(query),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useAdminRequests(query: { type?: string; status?: string; page: number; limit: number }) {
-  return useQuery({ queryKey: adminKeys.requests(query), queryFn: () => getAdminRequests(query), placeholderData: keepPreviousData });
+  return useQuery({
+    queryKey: adminKeys.requests(query),
+    queryFn: () => getAdminRequests(query),
+    placeholderData: keepPreviousData,
+  });
 }
 
 // 감사 로그는 "더 보기"로 이어 받는다 (cursor = 마지막 항목의 id)
@@ -127,8 +147,9 @@ export function useDeleteAdminComment() {
 }
 
 export function useResolveReport() {
-  return useAdminMutation(({ id, action, reason }: { id: number; action: "DELETE_CONTENT" | "DISMISS"; reason: string }) =>
-    resolveReport(id, action, reason),
+  return useAdminMutation(
+    ({ id, action, reason }: { id: number; action: "DELETE_CONTENT" | "DISMISS"; reason: string }) =>
+      resolveReport(id, action, reason),
   );
 }
 

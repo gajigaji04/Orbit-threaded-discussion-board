@@ -120,19 +120,26 @@ export default function TermPage() {
                 <li key={req.id} className="border-b border-dotted border-rule py-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span>
-                      {REQUEST_STATUS_LABEL[req.status]} · 요청자 {mine ? "나" : memberLabel(req.requestedByUser)} · 사유 {req.reason}
+                      {REQUEST_STATUS_LABEL[req.status]} · 요청자 {mine ? "나" : memberLabel(req.requestedByUser)} ·
+                      사유 {req.reason}
                     </span>
                     <span className={rowSub}>기한 {shortDateTime(req.expiresAt)}</span>
                   </div>
                   {req.status === "PENDING" && !active && (
                     <div className={buttonRow}>
                       {mine ? (
-                        <button className={button({ tone: "secondary", small: true })} onClick={() => setPending({ id: req.id, kind: "cancel" })}>
+                        <button
+                          className={button({ tone: "secondary", small: true })}
+                          onClick={() => setPending({ id: req.id, kind: "cancel" })}
+                        >
                           요청 취소
                         </button>
                       ) : (
                         <>
-                          <button className={button({ tone: "secondary", small: true })} onClick={() => setPending({ id: req.id, kind: "approve" })}>
+                          <button
+                            className={button({ tone: "secondary", small: true })}
+                            onClick={() => setPending({ id: req.id, kind: "approve" })}
+                          >
                             승인
                           </button>
                           <button

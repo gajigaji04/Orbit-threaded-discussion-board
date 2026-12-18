@@ -225,10 +225,20 @@ test("4A 세션이 없으면 /auth/me는 204이고 본문이 없다 (다른 API�
 // ---------- CSRF ----------
 
 test("4A CSRF: 로그인 상태의 쓰기 요청은 헤더가 없거나 틀리면 403 CSRF_INVALID", async () => {
-  const none = await call("POST", "/posts", { title: "csrf", content: "c" }, { cookie: owner.session.cookie, csrf: undefined });
+  const none = await call(
+    "POST",
+    "/posts",
+    { title: "csrf", content: "c" },
+    { cookie: owner.session.cookie, csrf: undefined },
+  );
   assert.equal(none.status, 403);
   assert.deepEqual(none.body, { error: "CSRF token missing or invalid", code: "CSRF_INVALID" });
-  const wrong = await call("POST", "/posts", { title: "csrf", content: "c" }, { cookie: owner.session.cookie, csrf: "0".repeat(64) });
+  const wrong = await call(
+    "POST",
+    "/posts",
+    { title: "csrf", content: "c" },
+    { cookie: owner.session.cookie, csrf: "0".repeat(64) },
+  );
   assert.equal(wrong.status, 403);
   // 비로그인 요청은 CSRF 대상이 아니다 (비회원 글쓰기, password 필요)
   const ok = await call("POST", "/posts", { title: "csrf ok", content: "c", password: "pw-1234" });
@@ -237,7 +247,12 @@ test("4A CSRF: 로그인 상태의 쓰기 요청은 헤더가 없거나 틀리�
 
 test("4A CSRF: 다른 세션의 CSRF 토큰으로는 쓰기 요청이 통과하지 않는다", async () => {
   const other = await makeUser("auth_csrf_other");
-  const r = await call("POST", "/posts", { title: "cross", content: "c" }, { cookie: owner.session.cookie, csrf: other.session.csrf });
+  const r = await call(
+    "POST",
+    "/posts",
+    { title: "cross", content: "c" },
+    { cookie: owner.session.cookie, csrf: other.session.csrf },
+  );
   assert.equal(r.status, 403);
   assert.equal(r.body.code, "CSRF_INVALID");
 });
@@ -345,7 +360,9 @@ test("4A 무기한 정지: 기존 세션은 쓰기 403 ACCOUNT_SUSPENDED, 읽기
 
 test("4A 기간제 정지: 기간이 남으면 차단, 기간이 지나면 요청 시점에 자동 해제", async () => {
   const u = await makeUser("auth_suspend_term");
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspended_until = NOW() + INTERVAL 1 DAY WHERE id = ?", [u.id]);
+  await pool.query("UPDATE users SET status = 'SUSPENDED', suspended_until = NOW() + INTERVAL 1 DAY WHERE id = ?", [
+    u.id,
+  ]);
   const blocked = await loginAs(u.email, PASSWORD);
   assert.equal(blocked.status, 403);
   assert.ok(blocked.body.suspendedUntil, "해제 예정 시각이 응답에 있어야 함");
@@ -381,7 +398,10 @@ test("4A token_version 증가: 기존 세션은 즉시 401", async () => {
 
 test("4A 역할은 요청마다 DB에서 읽는다: 로그인 중 승격과 강등이 바로 반영", async () => {
   const u = await makeUser("auth_role_live");
-  await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [u.id]);
+  await pool.query(
+    "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+    [u.id],
+  );
   assert.equal((await call("GET", "/auth/me", undefined, u.session)).body.user.role, "ADMIN");
   await pool.query("UPDATE users SET role = 'USER' WHERE id = ?", [u.id]);
   assert.equal((await call("GET", "/auth/me", undefined, u.session)).body.user.role, "USER");
@@ -652,7 +672,9 @@ test("4A보완 정지 기간이 지난 관리자는 활성으로 계산되어 �
   await demoteAllAdmins();
   const a = await makeUser("guard_term_a", "ADMIN");
   const b = await makeUser("guard_term_b", "ADMIN");
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspended_until = NOW() - INTERVAL 1 MINUTE WHERE id = ?", [b.id]);
+  await pool.query("UPDATE users SET status = 'SUSPENDED', suspended_until = NOW() - INTERVAL 1 MINUTE WHERE id = ?", [
+    b.id,
+  ]);
   const r = await call("DELETE", `/users/${a.id}`, undefined, a.session);
   assert.equal(r.status, 200);
 });
@@ -712,7 +734,10 @@ test("4A보완 동시 강등·정지: 관리자 둘에 대한 두 변경 중 하
   const suspend = (id) =>
     db.transaction(async (tx) => {
       await assertNotLastActiveAdmin(tx, id);
-      await tx.update(schema.users).set({ status: "SUSPENDED", suspendReason: "동시성 테스트" }).where(eq(schema.users.id, id));
+      await tx
+        .update(schema.users)
+        .set({ status: "SUSPENDED", suspendReason: "동시성 테스트" })
+        .where(eq(schema.users.id, id));
     });
   const results = await Promise.allSettled([demote(a.id), suspend(b.id)]);
   const ok = results.filter((r) => r.status === "fulfilled").length;
@@ -729,7 +754,10 @@ test("4A보완 정지 계정: 회원 PUT·DELETE와 댓글 작성·수정·삭�
   const post = await call("POST", "/posts", { title: "정지 전 글", content: "c" }, u.session);
   const cmt = await call("POST", "/comments", { postId: post.body.id, content: "정지 전 댓글" }, u.session);
   assert.equal(cmt.status, 201);
-  await pool.query("UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?", [u.id]);
+  await pool.query(
+    "UPDATE users SET status = 'SUSPENDED', suspend_reason = '테스트', suspended_until = NULL WHERE id = ?",
+    [u.id],
+  );
 
   const put = await call("PUT", `/users/${u.id}`, { username: "정지중변경" }, u.session);
   assert.equal(put.status, 403);
@@ -756,12 +784,20 @@ test("4A보완 회원 PUT·DELETE: CSRF 헤더가 없거나 틀리면 403 CSRF_I
   const noPut = await call("PUT", `/users/${u.id}`, { username: "x" }, { cookie: u.session.cookie, csrf: undefined });
   assert.equal(noPut.status, 403);
   assert.equal(noPut.body.code, "CSRF_INVALID");
-  const wrongPut = await call("PUT", `/users/${u.id}`, { username: "x" }, { cookie: u.session.cookie, csrf: "0".repeat(64) });
+  const wrongPut = await call(
+    "PUT",
+    `/users/${u.id}`,
+    { username: "x" },
+    { cookie: u.session.cookie, csrf: "0".repeat(64) },
+  );
   assert.equal(wrongPut.status, 403);
   assert.equal(wrongPut.body.code, "CSRF_INVALID");
   const noDel = await call("DELETE", `/users/${u.id}`, undefined, { cookie: u.session.cookie, csrf: undefined });
   assert.equal(noDel.status, 403);
-  const wrongDel = await call("DELETE", `/users/${u.id}`, undefined, { cookie: u.session.cookie, csrf: "f".repeat(64) });
+  const wrongDel = await call("DELETE", `/users/${u.id}`, undefined, {
+    cookie: u.session.cookie,
+    csrf: "f".repeat(64),
+  });
   assert.equal(wrongDel.status, 403);
   const row = await dbOne("SELECT username FROM users WHERE id = ?", [u.id]);
   assert.equal(row.username, "guard_csrf_user");
@@ -771,7 +807,12 @@ test("4A보완 모든 쓰기 라우트는 비로그인 요청을 401 AUTH_REQUIR
   const member = await call("POST", "/posts", { title: "보호할 회원 글", content: "c" });
   assert.equal(member.status, 201);
   const author = await makeUser("guard_comment_author");
-  const memberComment = await call("POST", "/comments", { postId: member.body.id, content: "회원 댓글" }, author.session);
+  const memberComment = await call(
+    "POST",
+    "/comments",
+    { postId: member.body.id, content: "회원 댓글" },
+    author.session,
+  );
   assert.equal(memberComment.status, 201);
   const writes = [
     ["PUT", `/posts/${member.body.id}`, { title: "x" }],
@@ -894,7 +935,12 @@ test("4A보완 로그인 계정 제한: 성공하면 실패 횟수가 초기화�
 test("4A보완 세션 고정 방어: 요청자가 고른 쿠키 값으로 로그인해도 그 값은 인증 세션이 되지 않는다", async () => {
   const u = await makeUser("fix_victim");
   const chosen = crypto.randomBytes(32).toString("hex");
-  const r = await call("POST", "/auth/login", { email: u.email, password: PASSWORD }, { cookie: `orbit_sid=${chosen}`, csrf: undefined });
+  const r = await call(
+    "POST",
+    "/auth/login",
+    { email: u.email, password: PASSWORD },
+    { cookie: `orbit_sid=${chosen}`, csrf: undefined },
+  );
   assert.equal(r.status, 200);
   const issued = r.headers.getSetCookie().find((c) => c.startsWith("orbit_sid="));
   const issuedValue = issued.split(";")[0].split("=")[1];
@@ -918,7 +964,10 @@ test("4A보완 다른 사용자의 쿠키를 들고 로그인해도 기존 세�
   // 이미 로그인된 상태의 로그인 요청이므로 해당 세션의 CSRF 토큰이 필요하다
   const r = await call("POST", "/auth/login", { email: victim.email, password: PASSWORD }, attacker.session);
   assert.equal(r.status, 200);
-  const cookie = r.headers.getSetCookie().find((c) => c.startsWith("orbit_sid=")).split(";")[0];
+  const cookie = r.headers
+    .getSetCookie()
+    .find((c) => c.startsWith("orbit_sid="))
+    .split(";")[0];
   const me = await call("GET", "/auth/me", undefined, { cookie, csrf: r.body.csrfToken });
   assert.equal(me.body.user.id, victim.id);
   assert.equal((await call("GET", "/auth/me", undefined, attacker.session)).status, 200);

@@ -15,7 +15,12 @@ function makeSlug(): string {
 
 async function create(
   fields: { name: string; description: unknown },
-  owner: { creatorUserId: number | null; guestNickname: string | null; guestIpHmac: string | null; guestIpMasked: string | null },
+  owner: {
+    creatorUserId: number | null;
+    guestNickname: string | null;
+    guestIpHmac: string | null;
+    guestIpMasked: string | null;
+  },
 ): Promise<CreatedBoard> {
   try {
     const row = await Board.insert({
@@ -26,7 +31,8 @@ async function create(
     });
     return { id: row.id, slug: row.slug, name: row.name, description: row.description, writeRole: row.writeRole };
   } catch (e) {
-    const code = (e as { code?: string; cause?: { code?: string } }).code ?? (e as { cause?: { code?: string } }).cause?.code;
+    const code =
+      (e as { code?: string; cause?: { code?: string } }).code ?? (e as { cause?: { code?: string } }).cause?.code;
     if (code === "ER_DUP_ENTRY") throw new AppError(409, "Board slug already exists", "BOARD_SLUG_TAKEN");
     throw e;
   }

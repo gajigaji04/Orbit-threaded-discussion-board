@@ -15,7 +15,9 @@ export const createBoardBody = z.object({
     .unknown()
     .optional()
     .refine((v) => v === undefined || v === null || typeof v === "string", { message: "description must be a string" })
-    .refine((v) => typeof v !== "string" || charCount(v) <= 200, { message: "description must be 200 characters or fewer" }),
+    .refine((v) => typeof v !== "string" || charCount(v) <= 200, {
+      message: "description must be 200 characters or fewer",
+    }),
   nickname: z
     .unknown()
     .optional()

@@ -26,7 +26,9 @@ export const createReportBody = z
       .unknown()
       .optional()
       .refine((v) => v === undefined || v === null || typeof v === "string", { message: "detail must be a string" })
-      .refine((v) => typeof v !== "string" || charCount(v) <= 300, { message: "detail must be 300 characters or fewer" }),
+      .refine((v) => typeof v !== "string" || charCount(v) <= 300, {
+        message: "detail must be 300 characters or fewer",
+      }),
   })
   .refine((b) => b.reason !== "OTHER" || (typeof b.detail === "string" && b.detail.trim() !== ""), {
     message: "detail is required when reason is OTHER",
@@ -48,5 +50,7 @@ export const resolveReportBody = z.object({
 
 // 관리자 목록 상태 필터
 export const reportListQuery = z.object({
-  status: z.enum(["OPEN", "RESOLVED", "DISMISSED", "ALL"], { error: "status must be OPEN, RESOLVED, DISMISSED or ALL" }).optional(),
+  status: z
+    .enum(["OPEN", "RESOLVED", "DISMISSED", "ALL"], { error: "status must be OPEN, RESOLVED, DISMISSED or ALL" })
+    .optional(),
 });

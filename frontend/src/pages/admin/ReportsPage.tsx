@@ -5,16 +5,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorText, Pager, ReasonForm } from "../../components/admin/AdminUi";
 import { useAdminReports, useResolveReport } from "../../queries/admin";
-import {
-  adminNavLink,
-  button,
-  buttonRow,
-  card,
-  loading,
-  pageTitle,
-  rowSub,
-  success,
-} from "../../ui/classes";
+import { adminNavLink, button, buttonRow, card, loading, pageTitle, rowSub, success } from "../../ui/classes";
 import type { ReportFilter, ReportReason, ReportStatus } from "../../types";
 import { shortDateTime } from "../../utils/adminFormat";
 import { PAGE_SIZE, parsePage } from "../../utils/pagination";

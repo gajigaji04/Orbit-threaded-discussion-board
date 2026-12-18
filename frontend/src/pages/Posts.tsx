@@ -40,7 +40,8 @@ function Posts() {
       : (index: number) => total - (page - 1) * PAGE_SIZE - index;
 
   // 페이지를 옮길 때는 현재 정렬을 유지한다 (정렬 전환은 SortTabs가 1페이지로 보낸다)
-  const goToPage = (next: number) => setSearchParams(listSearchParams({ page: next, sort, board: selectedBoard?.slug }));
+  const goToPage = (next: number) =>
+    setSearchParams(listSearchParams({ page: next, sort, board: selectedBoard?.slug }));
 
   return (
     <div>

@@ -52,7 +52,10 @@ async function mkUser(role = "USER") {
   );
   const id = res.insertId;
   if (role === "ADMIN") {
-    await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [id]);
+    await pool.query(
+      "UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?",
+      [id],
+    );
   }
   return { id, email };
 }
@@ -153,7 +156,8 @@ test("CC-3 지명 수락 vs 지명자 권한 해제 (guard 강등): 교착 없�
     ]);
     if (acc.status === "rejected") {
       if (dbCode(acc.reason) === "ER_LOCK_DEADLOCK") deadlocks += 1;
-      else if (bizCode(acc.reason) !== "NOMINATOR_NOT_ELIGIBLE") problems.push(dbCode(acc.reason) || acc.reason?.message);
+      else if (bizCode(acc.reason) !== "NOMINATOR_NOT_ELIGIBLE")
+        problems.push(dbCode(acc.reason) || acc.reason?.message);
     }
     if (rev.status === "rejected") {
       if (dbCode(rev.reason) === "ER_LOCK_DEADLOCK") deadlocks += 1;
@@ -194,7 +198,8 @@ test("CC-4 갱신 승인 vs 요청자 취소: 정확히 한쪽만 성공, 교착
     for (const x of [ap, cn]) {
       if (x.status === "rejected") {
         if (dbCode(x.reason) === "ER_LOCK_DEADLOCK") deadlocks += 1;
-        else if (bizCode(x.reason) !== "REQUEST_ALREADY_PROCESSED") problems.push(dbCode(x.reason) || x.reason?.message);
+        else if (bizCode(x.reason) !== "REQUEST_ALREADY_PROCESSED")
+          problems.push(dbCode(x.reason) || x.reason?.message);
       }
     }
     const wins = [ap, cn].filter((x) => x.status === "fulfilled").length;
@@ -227,15 +232,18 @@ test("CC-5 갱신 승인 vs 갱신 거절 (서로 다른 승인자): 정확히 �
     for (const x of [ap, rj]) {
       if (x.status === "rejected") {
         if (dbCode(x.reason) === "ER_LOCK_DEADLOCK") deadlocks += 1;
-        else if (bizCode(x.reason) !== "REQUEST_ALREADY_PROCESSED") problems.push(dbCode(x.reason) || x.reason?.message);
+        else if (bizCode(x.reason) !== "REQUEST_ALREADY_PROCESSED")
+          problems.push(dbCode(x.reason) || x.reason?.message);
       }
     }
     const wins = [ap, rj].filter((x) => x.status === "fulfilled").length;
     if (wins !== 1) problems.push(`성공 ${wins}건 (1건이어야 함)`);
     const status = await requestStatus(r.id);
     const days = await termDays(a.id);
-    if (ap.status === "fulfilled" && (status !== "APPROVED" || days < 175)) problems.push(`승인 결과 불일치: ${status}, ${days}일`);
-    if (rj.status === "fulfilled" && (status !== "REJECTED" || days > 11)) problems.push(`거절 결과 불일치: ${status}, ${days}일`);
+    if (ap.status === "fulfilled" && (status !== "APPROVED" || days < 175))
+      problems.push(`승인 결과 불일치: ${status}, ${days}일`);
+    if (rj.status === "fulfilled" && (status !== "REJECTED" || days > 11))
+      problems.push(`거절 결과 불일치: ${status}, ${days}일`);
   }
   assert.equal(deadlocks, 0, "교착이 발생하면 안 됨");
   assert.deepEqual(problems, []);

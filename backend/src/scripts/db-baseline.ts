@@ -23,9 +23,9 @@ async function main(): Promise<void> {
     throw new Error(`baseline은 orbit DB에서만 실행합니다 (현재 DB_NAME=${DB_NAME})`);
   }
 
-  const journal = JSON.parse(
-    fs.readFileSync(path.join(MIGRATIONS_DIR, "meta/_journal.json"), "utf8"),
-  ) as { entries: JournalEntry[] };
+  const journal = JSON.parse(fs.readFileSync(path.join(MIGRATIONS_DIR, "meta/_journal.json"), "utf8")) as {
+    entries: JournalEntry[];
+  };
   const entry = journal.entries[0];
   const sqlText = fs.readFileSync(path.join(MIGRATIONS_DIR, `${entry.tag}.sql`), "utf8");
   const hash = crypto.createHash("sha256").update(sqlText).digest("hex");
@@ -62,10 +62,7 @@ async function main(): Promise<void> {
     }
 
     // 4. baseline 기록 (created_at = 저널의 when, 마이그레이터가 "적용됨"으로 판단하는 값)
-    await conn.query("INSERT INTO `__drizzle_migrations` (`hash`, `created_at`) VALUES (?, ?)", [
-      hash,
-      entry.when,
-    ]);
+    await conn.query("INSERT INTO `__drizzle_migrations` (`hash`, `created_at`) VALUES (?, ?)", [hash, entry.when]);
     console.log("baseline 기록 완료:", { tag: entry.tag, when: entry.when, hash });
   } finally {
     conn.release();

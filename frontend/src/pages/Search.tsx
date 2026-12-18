@@ -9,15 +9,7 @@ import { usePostsPage } from "../queries/posts";
 import { PAGE_SIZE, parsePage } from "../utils/pagination";
 import { listHref, listSearchParams, parseSort, searchError } from "../utils/postQuery";
 import { useDocumentTitle } from "../utils/useDocumentTitle";
-import {
-  button,
-  error as errorCls,
-  formRow,
-  inlineInput,
-  notice,
-  pageTitle,
-  submitEnd,
-} from "../ui/classes";
+import { button, error as errorCls, formRow, inlineInput, notice, pageTitle, submitEnd } from "../ui/classes";
 
 function Search() {
   useDocumentTitle("검색");
@@ -86,9 +78,7 @@ function Search() {
         </p>
       )}
 
-      {!hasTerm && (
-        <p className={notice}>검색어를 입력하세요. 제목과 본문에서 찾으며, 닉네임으로는 찾지 않습니다.</p>
-      )}
+      {!hasTerm && <p className={notice}>검색어를 입력하세요. 제목과 본문에서 찾으며, 닉네임으로는 찾지 않습니다.</p>}
 
       {searchOn && pageQuery.isError && (
         <p role="alert" className={errorCls}>

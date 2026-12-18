@@ -46,10 +46,7 @@ router.post(
 router.get("/comments", validatePagination, asyncHandler(commentController.getComments));
 
 // GET /api/comments/:commentId
-router.get(
-  "/comments/:commentId",
-  asyncHandler(commentController.getCommentById),
-);
+router.get("/comments/:commentId", asyncHandler(commentController.getCommentById));
 
 // PUT /api/comments/:commentId (비회원 댓글은 password, 회원 댓글은 작성자 로그인)
 router.put(

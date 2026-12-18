@@ -16,23 +16,23 @@ React + Express + MySQL 기반의 커뮤니티형 스레드 게시판 웹 애플
 
 ## 🛠 기술 스택
 
-| 구분            | 기술                                              |
-| --------------- | ------------------------------------------------- |
-| Frontend        | React 18, Vite 8, TypeScript (strict)             |
-| Server State    | TanStack Query 5                                  |
-| Styling         | Tailwind CSS 4 (@tailwindcss/vite)                |
-| Client Test     | Vitest 5, Testing Library, jsdom                  |
-| Routing         | React Router 7 (react-router-dom)                 |
-| HTTP Client     | Axios                                             |
-| Icons           | react-icons                                       |
-| Backend         | Node.js, TypeScript (strict), Express 4           |
-| ORM             | Drizzle ORM (drizzle-kit 마이그레이션)            |
-| Validation      | Zod 4 (입력 검증, 환경변수 검증)                  |
-| Database        | MySQL 8.x                                         |
-| DB Driver       | mysql2/promise                                    |
-| Security        | Helmet, CORS, bcryptjs, HttpOnly 세션 쿠키, CSRF 헤더 |
+| 구분            | 기술                                                           |
+| --------------- | -------------------------------------------------------------- |
+| Frontend        | React 18, Vite 8, TypeScript (strict)                          |
+| Server State    | TanStack Query 5                                               |
+| Styling         | Tailwind CSS 4 (@tailwindcss/vite)                             |
+| Client Test     | Vitest 5, Testing Library, jsdom                               |
+| Routing         | React Router 7 (react-router-dom)                              |
+| HTTP Client     | Axios                                                          |
+| Icons           | react-icons                                                    |
+| Backend         | Node.js, TypeScript (strict), Express 4                        |
+| ORM             | Drizzle ORM (drizzle-kit 마이그레이션)                         |
+| Validation      | Zod 4 (입력 검증, 환경변수 검증)                               |
+| Database        | MySQL 8.x                                                      |
+| DB Driver       | mysql2/promise                                                 |
+| Security        | Helmet, CORS, bcryptjs, HttpOnly 세션 쿠키, CSRF 헤더          |
 | Authentication  | 세션 쿠키(`orbit_sid`, DB에 해시 저장) + CSRF 토큰. JWT 미사용 |
-| Version Control | Git, GitHub                                       |
+| Version Control | Git, GitHub                                                    |
 
 > 기술 스택은 실제 `package.json`과 구현 상태를 기준으로 유지합니다. 인증은 세션 방식이며 JWT는 쓰지 않습니다.
 
@@ -167,15 +167,15 @@ npm test            # 클라이언트 테스트
 
 ## 📚 문서
 
-| 문서                                              | 설명                                       |
-| ------------------------------------------------- | ------------------------------------------ |
-| [프로젝트 개요](docs/01-project-overview.md)      | 프로젝트 목적, 요구사항, 주요 기능         |
-| [시스템 아키텍처](docs/02-system-architecture.md) | 계층 구조, 요청 흐름, 세션과 CSRF          |
-| [ERD](docs/03-erd.md)                             | 데이터베이스 구조, 관계, 마이그레이션 이력 |
-| [API 명세서](docs/04-api-specification.md)        | API 엔드포인트, 인증 조건, 오류 코드       |
-| [디렉토리 구조](docs/05-directory-structure.md)   | 디렉토리와 주요 파일 설명                  |
-| [개발 가이드](docs/06-development-guide.md)       | 환경 설정, 실행, 관리자 CLI, 테스트, 문제 해결 |
-| [관리자·권한 계획](docs/10-admin-extension-plan.md) | 역할, 임기, 정지, 감사 로그 규칙           |
+| 문서                                                | 설명                                           |
+| --------------------------------------------------- | ---------------------------------------------- |
+| [프로젝트 개요](docs/01-project-overview.md)        | 프로젝트 목적, 요구사항, 주요 기능             |
+| [시스템 아키텍처](docs/02-system-architecture.md)   | 계층 구조, 요청 흐름, 세션과 CSRF              |
+| [ERD](docs/03-erd.md)                               | 데이터베이스 구조, 관계, 마이그레이션 이력     |
+| [API 명세서](docs/04-api-specification.md)          | API 엔드포인트, 인증 조건, 오류 코드           |
+| [디렉토리 구조](docs/05-directory-structure.md)     | 디렉토리와 주요 파일 설명                      |
+| [개발 가이드](docs/06-development-guide.md)         | 환경 설정, 실행, 관리자 CLI, 테스트, 문제 해결 |
+| [관리자·권한 계획](docs/10-admin-extension-plan.md) | 역할, 임기, 정지, 감사 로그 규칙               |
 
 ## 🧭 향후 개선 사항
 

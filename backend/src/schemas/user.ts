@@ -28,7 +28,6 @@ export const createUserPresence = z.object({
   password: z.any().refine(Boolean, { message: REQUIRED }),
 });
 
-
 // 닉네임 (선택). 타입 → 길이 순서. 빈 값은 "미입력"으로 보고 아이디를 기본값으로 쓴다 (서비스·컨트롤러에서 처리)
 // 길이 50자는 구현 기본값이다 (닉네임 길이는 docs/10에 확정 기록이 없어 아이디와 같은 기준으로 둔다).
 const nicknameRule = z.any().superRefine((v, ctx) => {

@@ -10,13 +10,7 @@ import { resolveReportBody, resolveReportPresence } from "../schemas/report";
 import asyncHandler from "../utils/asyncHandler";
 import { requireActive, requireAuth, requireRole } from "../middleware/auth";
 import { validateBody, validatePagination } from "../middleware/validate";
-import {
-  nominationBody,
-  nominationPresence,
-  optionalReasonBody,
-  reasonBody,
-  reasonPresence,
-} from "../schemas/admin";
+import { nominationBody, nominationPresence, optionalReasonBody, reasonBody, reasonPresence } from "../schemas/admin";
 import { suspendBody, suspendPresence } from "../schemas/adminMember";
 
 export const adminRouter = express.Router();
@@ -72,12 +66,24 @@ adminRouter.post(
   validateBody(reasonPresence, reasonBody),
   asyncHandler(adminMemberController.unsuspend),
 );
-adminRouter.post("/users/:id/demote", validateBody(reasonPresence, reasonBody), asyncHandler(adminMemberController.demote));
+adminRouter.post(
+  "/users/:id/demote",
+  validateBody(reasonPresence, reasonBody),
+  asyncHandler(adminMemberController.demote),
+);
 adminRouter.get("/nomination-candidates", asyncHandler(adminMemberController.nominationCandidates));
 adminRouter.get("/posts", validatePagination, asyncHandler(adminContentController.listPosts));
-adminRouter.post("/posts/:id/delete", validateBody(reasonPresence, reasonBody), asyncHandler(adminContentController.deletePost));
+adminRouter.post(
+  "/posts/:id/delete",
+  validateBody(reasonPresence, reasonBody),
+  asyncHandler(adminContentController.deletePost),
+);
 adminRouter.get("/comments", validatePagination, asyncHandler(adminContentController.listComments));
-adminRouter.post("/comments/:id/delete", validateBody(reasonPresence, reasonBody), asyncHandler(adminContentController.deleteComment));
+adminRouter.post(
+  "/comments/:id/delete",
+  validateBody(reasonPresence, reasonBody),
+  asyncHandler(adminContentController.deleteComment),
+);
 
 export const nominationResponseRouter = express.Router();
 nominationResponseRouter.post(

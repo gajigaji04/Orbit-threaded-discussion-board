@@ -2,11 +2,11 @@
 
 ## 1. 요구 사항
 
-| 도구 | 버전 | 비고 |
-| --- | --- | --- |
+| 도구    | 버전                    | 비고                         |
+| ------- | ----------------------- | ---------------------------- |
 | Node.js | 20 이상 (`.nvmrc`는 24) | 개발 서버는 `tsx watch` 사용 |
-| npm | Node 설치에 포함 | |
-| MySQL | 8.x | 로컬 또는 원격 |
+| npm     | Node 설치에 포함        |                              |
+| MySQL   | 8.x                     | 로컬 또는 원격               |
 
 ## 2. 저장소 준비
 
@@ -25,15 +25,15 @@ cd Orbit-threaded-discussion-board
 cp .env.example .env
 ```
 
-| 키 | 기본값 (코드 기준) | 설명 |
-| --- | --- | --- |
-| `PORT` | `5000` | 백엔드 포트 |
-| `DB_HOST` | `localhost` | MySQL 호스트 |
-| `DB_PORT` | `3306` | MySQL 포트 |
-| `DB_USER` | `root` | MySQL 사용자 |
-| `DB_PASSWORD` | (빈 값) | MySQL 비밀번호 |
-| `DB_NAME` | `orbit` | 데이터베이스 이름. DB 자체는 서버가 만들지 않는다 (5절 참고) |
-| `NODE_ENV` | `production` | `.env.example`은 `development`로 둔다. `development`·`test`가 아니면 세션 쿠키에 `Secure`가 붙는다 |
+| 키            | 기본값 (코드 기준) | 설명                                                                                               |
+| ------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
+| `PORT`        | `5000`             | 백엔드 포트                                                                                        |
+| `DB_HOST`     | `localhost`        | MySQL 호스트                                                                                       |
+| `DB_PORT`     | `3306`             | MySQL 포트                                                                                         |
+| `DB_USER`     | `root`             | MySQL 사용자                                                                                       |
+| `DB_PASSWORD` | (빈 값)            | MySQL 비밀번호                                                                                     |
+| `DB_NAME`     | `orbit`            | 데이터베이스 이름. DB 자체는 서버가 만들지 않는다 (5절 참고)                                       |
+| `NODE_ENV`    | `production`       | `.env.example`은 `development`로 둔다. `development`·`test`가 아니면 세션 쿠키에 `Secure`가 붙는다 |
 
 > `.env`에는 비밀번호가 들어가므로 커밋하지 않는다 (`.gitignore`에 포함).
 > 기본값은 Orbit 전환 후 `orbit`이다. 기존 로컬 DB `bit_universe`의 데이터는 자동으로 옮겨지지 않는다. 보존이 필요하면 `.env`에 `DB_NAME=bit_universe`를 명시하거나 덤프 후 복원한다.
@@ -63,22 +63,22 @@ cd backend && npm run db:migrate
 - `db:migrate`는 아직 적용되지 않은 마이그레이션만 실행한다. 이미 적용된 DB에서 다시 실행해도 기존 테이블과 데이터는 바뀌지 않는다.
 - 마이그레이션 목록 (`backend/drizzle/meta/_journal.json`, 2026-12-07 기준 12개):
 
-  | 번호 | 내용 |
-  | --- | --- |
-  | 0000 | 초기 테이블 (users, posts, comments) |
-  | 0001 | 소프트 삭제(`deleted_at`)와 목록 인덱스 |
-  | 0002·0003 | 인증·세션, 역할, 관리자 요청·임기·감사 로그 |
-  | 0004 | 탈퇴와 재가입 차단(`identifier_blocks`) |
-  | 0005 | 닉네임·자기소개 |
-  | 0006 | 대댓글(`comments.parent_id`) |
-  | 0007·0008 | 비회원 게시글, 부분 IP |
-  | 0009 | 비회원 댓글 (`comments.guest_*`, `chk_comments_author`) |
-  | 0010 | 게시판(`boards`, 기본 행 `free` 1개 INSERT), `posts.board_id` (기존 글은 1로 채워짐) |
-  | 0011 | 좋아요(`post_likes`) |
-  | 0012 | 신고(`reports`) |
-  | 0013 | 게시판 쓰기 권한(`boards.write_role`), 공지 게시판(`notice`, id 2) |
-  | 0014 | 알림(`notifications`) |
-  | 0015 | 사용자 게시판 생성 정보(`boards.creator_user_id`, `guest_nickname`, `guest_ip_hmac`, `guest_ip_masked`) |
+  | 번호      | 내용                                                                                                    |
+  | --------- | ------------------------------------------------------------------------------------------------------- |
+  | 0000      | 초기 테이블 (users, posts, comments)                                                                    |
+  | 0001      | 소프트 삭제(`deleted_at`)와 목록 인덱스                                                                 |
+  | 0002·0003 | 인증·세션, 역할, 관리자 요청·임기·감사 로그                                                             |
+  | 0004      | 탈퇴와 재가입 차단(`identifier_blocks`)                                                                 |
+  | 0005      | 닉네임·자기소개                                                                                         |
+  | 0006      | 대댓글(`comments.parent_id`)                                                                            |
+  | 0007·0008 | 비회원 게시글, 부분 IP                                                                                  |
+  | 0009      | 비회원 댓글 (`comments.guest_*`, `chk_comments_author`)                                                 |
+  | 0010      | 게시판(`boards`, 기본 행 `free` 1개 INSERT), `posts.board_id` (기존 글은 1로 채워짐)                    |
+  | 0011      | 좋아요(`post_likes`)                                                                                    |
+  | 0012      | 신고(`reports`)                                                                                         |
+  | 0013      | 게시판 쓰기 권한(`boards.write_role`), 공지 게시판(`notice`, id 2)                                      |
+  | 0014      | 알림(`notifications`)                                                                                   |
+  | 0015      | 사용자 게시판 생성 정보(`boards.creator_user_id`, `guest_nickname`, `guest_ip_hmac`, `guest_ip_masked`) |
 
 - 인증·관리자 기능(로그인, 관리자 화면)은 0002·0003, 게시글 목록은 0010·0011이 적용되어야 동작한다. 빠져 있으면 해당 요청이 500을 주고 `/ready`가 `schema: missing`이다.
 - **적용 판정 방식**: Drizzle 마이그레이터는 해시를 비교하지 않는다. `__drizzle_migrations`의 가장 큰 `created_at`보다 journal `when`이 큰 마이그레이션만 순서대로 실행한다. 따라서 중간 번호만 건너뛸 수 없다.
@@ -112,11 +112,11 @@ cd frontend && npm run dev
 npm run admin:create -- --email <이메일> --reason "<사유>"
 ```
 
-| 옵션 | 설명 |
-| --- | --- |
-| `--email` | 대상 회원 이메일 (필수). 회원이 있어야 한다 |
-| `--reason` | 사유 (필수). 감사 로그에 남는다 |
-| `--unsuspend` | 정지된 계정을 풀고 복구할 때 (사유 필수) |
+| 옵션             | 설명                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| `--email`        | 대상 회원 이메일 (필수). 회원이 있어야 한다                                             |
+| `--reason`       | 사유 (필수). 감사 로그에 남는다                                                         |
+| `--unsuspend`    | 정지된 계정을 풀고 복구할 때 (사유 필수)                                                |
 | `--set-password` | 비밀번호를 바꿀 때만. 값은 환경 변수 `ORBIT_ADMIN_PASSWORD`로 주며 12자 이상이어야 한다 |
 
 - 활성 관리자가 0명일 때만 실행된다. 이미 활성 관리자가 있으면 `CLI_NOT_ALLOWED`로 거부하고, 지명 기능을 쓰라고 안내한다.
@@ -177,21 +177,21 @@ npm run lint          # 클라이언트 ESLint
 
 ## 11. 자주 겪는 문제
 
-| 증상 | 원인 및 해결 |
-| --- | --- |
-| `/ready`가 503 (`database: unreachable`) | `.env`의 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` 확인. MySQL 서비스가 켜져 있는지 확인. 복구되면 자동으로 200이 된다 |
-| 프론트에서 `게시글을 불러오지 못했습니다` | 백엔드가 5000 포트에서 실행 중인지 확인. 개발 서버의 `/api` 프록시는 `frontend/vite.config.ts`의 `server.proxy`를 따른다 |
-| 로그인 후에도 로그인 상태가 안 유지됨 (localhost) | `NODE_ENV=production`이면 `Secure` 쿠키가 HTTP에서 저장되지 않는다. `NODE_ENV=development`로 바꾼다 |
-| 로그인 시 DB 오류 (unknown column, 테이블 없음) | 마이그레이션 0002·0003이 적용되지 않았다. `npm run db:migrate` 실행 |
-| 게시글 목록(`GET /api/posts`) 500, 홈 피드가 비어 있음 | 0010(`posts.board_id`)·0011(`post_likes`) 미적용. `/ready`가 `schema: missing`인지 확인하고, 백업 후 `npm run db:migrate` 실행 |
-| 로그인 400·401 | 이메일 형식, 비밀번호 확인. 정지 계정이면 `ACCOUNT_SUSPENDED` (403). 401 `INVALID_CREDENTIALS`는 이메일 없음과 비밀번호 불일치를 구분하지 않는다. 서버 로그에도 남지 않으므로 입력값(도메인 오타, 한글 입력 모드, Caps Lock)부터 확인한다 |
-| 로그인 429 `LOGIN_RATE_LIMITED` | 잠시 기다린다 (`retryAfterSec`). 제한은 메모리에 있으므로 서버를 재시작하면 초기화된다 |
-| 글 작성·수정 시 403 `CSRF_INVALID` | 요청에 `X-CSRF-Token` 헤더가 없거나 로그인 세션과 다른 값이다. 다시 로그인한다 |
-| 관리자 화면에서 401·403 | 관리자 역할, 임기(`admin_expires_at`), 정지 여부 확인. 운영자 CLI는 9절 참고 |
-| 프로덕션에서 흰 화면 | `npm run build`를 다시 실행했는지 확인. Vite 빌드는 인라인 스크립트를 만들지 않으므로 helmet CSP(`script-src self`)와 충돌하지 않는다 |
-| 회원 가입 시 409 | 같은 아이디 또는 이메일이 이미 있다 |
-| `Invalid JSON body` 400 | 요청 본문이 올바른 JSON 형식인지 확인. `Content-Type: application/json` 헤더 필요 |
-| `/ready`가 503 (`schema: missing`) | `npm run db:migrate`를 실행한다. 누락 항목은 서버 로그의 `schema missing:` 줄에 있다 |
+| 증상                                                   | 원인 및 해결                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/ready`가 503 (`database: unreachable`)               | `.env`의 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` 확인. MySQL 서비스가 켜져 있는지 확인. 복구되면 자동으로 200이 된다                                                                                                               |
+| 프론트에서 `게시글을 불러오지 못했습니다`              | 백엔드가 5000 포트에서 실행 중인지 확인. 개발 서버의 `/api` 프록시는 `frontend/vite.config.ts`의 `server.proxy`를 따른다                                                                                                                  |
+| 로그인 후에도 로그인 상태가 안 유지됨 (localhost)      | `NODE_ENV=production`이면 `Secure` 쿠키가 HTTP에서 저장되지 않는다. `NODE_ENV=development`로 바꾼다                                                                                                                                       |
+| 로그인 시 DB 오류 (unknown column, 테이블 없음)        | 마이그레이션 0002·0003이 적용되지 않았다. `npm run db:migrate` 실행                                                                                                                                                                       |
+| 게시글 목록(`GET /api/posts`) 500, 홈 피드가 비어 있음 | 0010(`posts.board_id`)·0011(`post_likes`) 미적용. `/ready`가 `schema: missing`인지 확인하고, 백업 후 `npm run db:migrate` 실행                                                                                                            |
+| 로그인 400·401                                         | 이메일 형식, 비밀번호 확인. 정지 계정이면 `ACCOUNT_SUSPENDED` (403). 401 `INVALID_CREDENTIALS`는 이메일 없음과 비밀번호 불일치를 구분하지 않는다. 서버 로그에도 남지 않으므로 입력값(도메인 오타, 한글 입력 모드, Caps Lock)부터 확인한다 |
+| 로그인 429 `LOGIN_RATE_LIMITED`                        | 잠시 기다린다 (`retryAfterSec`). 제한은 메모리에 있으므로 서버를 재시작하면 초기화된다                                                                                                                                                    |
+| 글 작성·수정 시 403 `CSRF_INVALID`                     | 요청에 `X-CSRF-Token` 헤더가 없거나 로그인 세션과 다른 값이다. 다시 로그인한다                                                                                                                                                            |
+| 관리자 화면에서 401·403                                | 관리자 역할, 임기(`admin_expires_at`), 정지 여부 확인. 운영자 CLI는 9절 참고                                                                                                                                                              |
+| 프로덕션에서 흰 화면                                   | `npm run build`를 다시 실행했는지 확인. Vite 빌드는 인라인 스크립트를 만들지 않으므로 helmet CSP(`script-src self`)와 충돌하지 않는다                                                                                                     |
+| 회원 가입 시 409                                       | 같은 아이디 또는 이메일이 이미 있다                                                                                                                                                                                                       |
+| `Invalid JSON body` 400                                | 요청 본문이 올바른 JSON 형식인지 확인. `Content-Type: application/json` 헤더 필요                                                                                                                                                         |
+| `/ready`가 503 (`schema: missing`)                     | `npm run db:migrate`를 실행한다. 누락 항목은 서버 로그의 `schema missing:` 줄에 있다                                                                                                                                                      |
 
 ## 12. 작업 흐름 권장
 

@@ -71,7 +71,11 @@ export default function MembersPage() {
       <form onSubmit={apply} className={filterRow} aria-label="회원 검색">
         <label className={field}>
           <span className={fieldLabel}>상태</span>
-          <select className={select} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
+          <select
+            className={select}
+            value={draft.status}
+            onChange={(e) => setDraft({ ...draft, status: e.target.value })}
+          >
             <option value="">전체</option>
             <option value="ACTIVE">정상</option>
             <option value="SUSPENDED">정지</option>
@@ -88,7 +92,12 @@ export default function MembersPage() {
         </label>
         <label className={field}>
           <span className={fieldLabel}>아이디</span>
-          <input className={input} value={draft.q} maxLength={50} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+          <input
+            className={input}
+            value={draft.q}
+            maxLength={50}
+            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+          />
         </label>
         <button type="submit" className={button()}>
           검색

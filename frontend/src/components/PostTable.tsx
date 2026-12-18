@@ -48,7 +48,11 @@ function PostTable({ posts, numberOf, stale, loading, error = null, emptyText }:
   const statusRow = (() => {
     if (posts.length > 0) return null;
     if (loading) {
-      return <p role="status" className={`${loadingCls} m-0`}>불러오는 중...</p>;
+      return (
+        <p role="status" className={`${loadingCls} m-0`}>
+          불러오는 중...
+        </p>
+      );
     }
     if (error) {
       return (
@@ -96,7 +100,10 @@ function PostTable({ posts, numberOf, stale, loading, error = null, emptyText }:
                 </Link>
                 {/* 좁은 화면에서는 작성자와 날짜를 제목 아래에 붙인다 */}
                 <span className="block text-[0.8rem] text-ink-soft min-[721px]:hidden">{authorName(post)}</span>
-                <time className="block font-mono text-[0.75rem] text-ink-faint min-[721px]:hidden" dateTime={post.createdAt}>
+                <time
+                  className="block font-mono text-[0.75rem] text-ink-faint min-[721px]:hidden"
+                  dateTime={post.createdAt}
+                >
                   {formatDate(post.createdAt)}
                 </time>
               </td>

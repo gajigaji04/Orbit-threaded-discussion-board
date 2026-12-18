@@ -2,7 +2,18 @@
 import { Link } from "react-router-dom";
 import { useDashboard } from "../../queries/admin";
 import { ErrorText } from "../../components/admin/AdminUi";
-import { button, buttonRow, card, infoGrid, infoKey, infoValue, loading, notice, pageTitle, sectionTitle } from "../../ui/classes";
+import {
+  button,
+  buttonRow,
+  card,
+  infoGrid,
+  infoKey,
+  infoValue,
+  loading,
+  notice,
+  pageTitle,
+  sectionTitle,
+} from "../../ui/classes";
 import { shortDateTime } from "../../utils/adminFormat";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
 
@@ -40,9 +51,7 @@ export default function DashboardPage() {
         <ul className="m-0 list-none p-0">
           {warnings.lastAdmin && <li className={notice}>활성 관리자가 1명뿐입니다. 후임 관리자를 지명하세요.</li>}
           {warnings.successorNominationExpiresAt && (
-            <li className={notice}>
-              후임 지명의 응답 기한: {shortDateTime(warnings.successorNominationExpiresAt)}
-            </li>
+            <li className={notice}>후임 지명의 응답 기한: {shortDateTime(warnings.successorNominationExpiresAt)}</li>
           )}
           {warnings.renewalAvailable && (
             <li className={notice}>

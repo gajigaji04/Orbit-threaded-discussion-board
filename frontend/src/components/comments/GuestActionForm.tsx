@@ -46,11 +46,18 @@ export function GuestActionForm({
         <button
           type="submit"
           disabled={pending}
-          className={mode === "delete" ? button({ tone: "danger", small: true }) : button({ tone: "secondary", small: true })}
+          className={
+            mode === "delete" ? button({ tone: "danger", small: true }) : button({ tone: "secondary", small: true })
+          }
         >
           {mode === "edit" ? "저장" : "삭제 확인"}
         </button>
-        <button type="button" className={button({ tone: "tertiary", small: true })} onClick={onCancel} disabled={pending}>
+        <button
+          type="button"
+          className={button({ tone: "tertiary", small: true })}
+          onClick={onCancel}
+          disabled={pending}
+        >
           취소
         </button>
       </div>

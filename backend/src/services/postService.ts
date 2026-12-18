@@ -4,7 +4,14 @@ import * as Post from "../models/Post";
 import type { Pagination } from "../schemas/pagination";
 import { AppError } from "../utils/AppError";
 import { Actor, assertCanModify } from "./ownership";
-import { GUEST_DEFAULT_NICKNAME, guestInfoOf, withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
+import {
+  GUEST_DEFAULT_NICKNAME,
+  guestInfoOf,
+  withAuthor,
+  withAuthors,
+  type AuthorFields,
+  type GuestOf,
+} from "./authorView";
 import * as User from "../models/User";
 import * as PostLike from "../models/PostLike";
 import { db } from "../db/client";
@@ -56,7 +63,11 @@ async function withLikes<T extends { id: number }>(items: T[], viewer: Actor | n
 
 // 좋아요 추가·취소 (회원만. 정지·탈퇴 회원은 라우트의 requireActive가 막는다). 글 행을 잠가 글 삭제와 순서를 맞춘다.
 // 같은 요청을 여러 번 보내도 결과가 같다 (기본키 중복 무시, 없는 좋아요 삭제는 무시).
-async function changeLike(postId: number | string, actor: Actor, liked: boolean): Promise<{ liked: boolean; likeCount: number }> {
+async function changeLike(
+  postId: number | string,
+  actor: Actor,
+  liked: boolean,
+): Promise<{ liked: boolean; likeCount: number }> {
   return db.transaction(async (tx) => {
     const post = await Post.lockRow(tx, postId);
     if (!post) throw new AppError(404, "Post not found");
@@ -76,7 +87,10 @@ export function unlike(postId: number | string, actor: Actor): Promise<{ liked: 
 }
 
 // 회원 글 작성 (로그인 상태)
-export async function create(input: { title: string; content: string; boardId?: number }, actor: Actor): Promise<PostWithAuthor> {
+export async function create(
+  input: { title: string; content: string; boardId?: number },
+  actor: Actor,
+): Promise<PostWithAuthor> {
   const boardId = input.boardId ?? Board.DEFAULT_BOARD_ID;
   await Board.assertCanWrite(boardId, actor);
   const row = await Post.create({ title: input.title, content: input.content, userId: actor.userId, boardId });
@@ -111,7 +125,11 @@ export async function createGuest(
 // 수정·삭제 권한 (docs/10 3-10절)
 // - 비회원 글: 작성 때의 비밀번호가 맞아야 한다. 로그인 여부와 관계없이 비밀번호로 판정한다.
 // - 회원 글과 작성자 없는 기존 글: 기존 규칙 (로그인 필요, 작성자 본인, 기존 글은 관리자)
-async function assertChangeAllowed(row: Post.PostRow, actor: Actor | null, password: string | undefined): Promise<void> {
+async function assertChangeAllowed(
+  row: Post.PostRow,
+  actor: Actor | null,
+  password: string | undefined,
+): Promise<void> {
   if (row.isGuest) {
     if (password === undefined || password === "") {
       throw new AppError(400, "password is required", "PASSWORD_REQUIRED");
