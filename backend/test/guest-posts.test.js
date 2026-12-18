@@ -291,6 +291,10 @@ test("비회원 삭제: 불일치 403, 일치하면 삭제되고 해시와 IP �
   const after = await call("GET", `/posts/${id}`);
   assert.equal(after.body.isDeleted, true);
   assert.equal(after.body.title, null);
+  // 삭제된 비회원 글: 닉네임을 숨기고 GUEST_DELETED로 표시한다 (docs/10 3-14절, 2026-12-18 계약 변경)
+  assert.equal(after.body.authorStatus, "GUEST_DELETED");
+  assert.equal(after.body.author, null);
+  assert.equal("guestNickname" in after.body, false, "삭제된 비회원 글에는 닉네임이 없어야 한다");
 });
 
 test("비회원 삭제 요청에 password가 없으면 400 PASSWORD_REQUIRED", async () => {
@@ -339,6 +343,63 @@ test("부분 IP: 비회원 글은 부분 IP만 저장하고, 공개 응답에는
   assert.equal(item.guestIpMasked, row.guest_ip_masked);
   assert.equal(item.isGuest, true);
   assert.equal(item.authorUsername, null);
+});
+
+// ---------- 비회원 판별과 삭제 기록 (docs/10 3-14·3-15절, 2026-12-18) ----------
+
+test("비회원 판별: 닉네임도 해시도 없는 작성자 없는 기존 글은 NONE으로 둔다", async () => {
+  const [ins] = await pool.query("INSERT INTO posts (title, content) VALUES (?, ?)", [`${PREFIX}기존글`, "c"]);
+  const r = await call("GET", `/posts/${ins.insertId}`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.authorStatus, "NONE");
+  await pool.query("UPDATE posts SET deleted_at = NOW() WHERE id = ?", [ins.insertId]);
+  const del = await call("GET", `/posts/${ins.insertId}`);
+  assert.equal(del.body.authorStatus, "NONE", "닉네임이 없으면 삭제 후에도 비회원으로 추정하지 않는다");
+});
+
+test("관리자 삭제: 비회원 글의 해시와 IP를 지우고, 관리자 목록에서 비회원 여부와 삭제 기록을 보여 준다", async () => {
+  const created = await call("POST", "/posts", guestPost({ title: `${PREFIX}관리자삭제`, nickname: "지울손님", password: "adm-pass-1" }));
+  const id = created.body.id;
+  const selfDel = await call("POST", "/posts", guestPost({ title: `${PREFIX}관리자삭제본인`, password: "adm-pass-2" }));
+  await call("DELETE", `/posts/${selfDel.body.id}`, { password: "adm-pass-2" });
+
+  const admin = await makeMember("deladmin");
+  await pool.query("UPDATE users SET role = 'ADMIN', admin_expires_at = DATE_ADD(NOW(), INTERVAL 6 MONTH) WHERE id = ?", [admin.id]);
+  const adminSession = await loginAs(admin.email, PASSWORD);
+
+  const del = await call("POST", `/admin/posts/${id}/delete`, { reason: "광고 글" }, adminSession);
+  assert.equal(del.status, 200);
+  const row = await dbOne(
+    "SELECT guest_password_hash, guest_ip_hmac, guest_ip_masked, guest_nickname FROM posts WHERE id = ?",
+    [id],
+  );
+  assert.equal(row.guest_password_hash, null);
+  assert.equal(row.guest_ip_hmac, null);
+  assert.equal(row.guest_ip_masked, null);
+  assert.equal(row.guest_nickname, "지울손님", "닉네임은 판별용으로 남긴다");
+
+  const pub = await call("GET", `/posts/${id}`);
+  assert.equal(pub.body.authorStatus, "GUEST_DELETED");
+  assert.equal(pub.text.includes("지울손님"), false, "공개 응답에 닉네임이 없어야 한다");
+
+  const list = await call("GET", `/admin/posts?status=DELETED&q=${encodeURIComponent(`${PREFIX}관리자삭제`)}`, undefined, adminSession);
+  assert.equal(list.status, 200);
+  const item = list.body.items.find((p) => p.id === id);
+  assert.ok(item, "관리자 목록에 있어야 한다");
+  assert.equal(item.isGuest, true, "삭제 뒤에도 닉네임으로 비회원임을 안다");
+  assert.equal(item.deleteLog.reason, "광고 글");
+  assert.equal(item.deleteLog.actorType, "USER");
+  assert.equal(item.deleteLog.adminUserId, admin.id);
+  assert.equal(item.deleteLog.adminUsername, admin.username);
+  assert.equal("email" in item.deleteLog, false);
+
+  const self = list.body.items.find((p) => p.id === selfDel.body.id);
+  assert.ok(self);
+  assert.equal(self.isGuest, true);
+  assert.equal(self.deleteLog, null, "작성자 삭제는 로그가 없으므로 추정하지 않는다");
+
+  const active = await call("GET", `/admin/posts?status=ACTIVE`, undefined, adminSession);
+  assert.ok(active.body.items.every((p) => p.deleteLog === null));
 });
 
 // ---------- 도배 방지 (마지막에 둔다: 카운터는 프로세스 안에 쌓인다) ----------

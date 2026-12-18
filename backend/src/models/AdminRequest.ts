@@ -104,15 +104,26 @@ export type RequestListItem = RequestRow & { targetUser: UserRef; requestedByUse
 const targetUser = alias(users, "target_user");
 const requestedByUser = alias(users, "requested_by_user");
 
-export async function list(filter: {
-  status?: RequestRow["status"];
-  type?: RequestRow["type"];
-  limit: number;
-}): Promise<RequestListItem[]> {
-  const conditions = [
+type ListFilter = { status?: RequestRow["status"]; type?: RequestRow["type"] };
+
+function listConditions(filter: ListFilter) {
+  return [
     filter.status ? eq(adminRequests.status, filter.status) : undefined,
     filter.type ? eq(adminRequests.type, filter.type) : undefined,
   ].filter((c) => c !== undefined);
+}
+
+export async function count(filter: ListFilter): Promise<number> {
+  const conditions = listConditions(filter);
+  const [row] = await db
+    .select({ n: sql<number>`COUNT(*)` })
+    .from(adminRequests)
+    .where(conditions.length > 0 ? and(...conditions) : undefined);
+  return Number(row.n);
+}
+
+export async function list(filter: ListFilter & { limit: number; offset: number }): Promise<RequestListItem[]> {
+  const conditions = listConditions(filter);
   const rows = await db
     .select({
       ...requestColumns,
@@ -124,7 +135,8 @@ export async function list(filter: {
     .leftJoin(requestedByUser, eq(requestedByUser.id, adminRequests.requestedBy))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(adminRequests.id))
-    .limit(filter.limit);
+    .limit(filter.limit)
+    .offset(filter.offset);
   return rows.map(({ targetUsername, requestedByUsername, ...r }) => ({
     ...toRow(r),
     targetUser: { id: r.targetUserId, username: targetUsername ?? null },

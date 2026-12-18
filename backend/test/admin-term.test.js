@@ -504,3 +504,32 @@ test("요청 목록: 대상자와 지명자의 아이디를 targetUser·requeste
   assert.deepEqual(item2.targetUser, { id: usr.id, username: null });
   assert.deepEqual(item2.requestedByUser, { id: adm.id, username: `${PREFIX}unm_adm` });
 });
+
+test("요청 목록 페이지: page·limit로 나눠 받고 total은 전체 건수다. limit이 없으면 기존처럼 100건까지 준다", async () => {
+  const adm = await admin("pg_adm");
+  const ids = [];
+  for (const n of ["pg_u1", "pg_u2", "pg_u3"]) {
+    const u = await member(n);
+    const r = await nominate(adm, u.id, "페이지 확인");
+    assert.equal(r.status, 201);
+    ids.push(r.body.id);
+  }
+
+  const all = await req("GET", "/admin/admin-requests?type=NOMINATION", undefined, adm.session);
+  assert.equal(all.status, 200);
+  assert.equal(typeof all.body.total, "number");
+  assert.equal(all.body.items.length, Math.min(all.body.total, 100));
+
+  const p1 = await req("GET", "/admin/admin-requests?type=NOMINATION&page=1&limit=2", undefined, adm.session);
+  const p2 = await req("GET", "/admin/admin-requests?type=NOMINATION&page=2&limit=2", undefined, adm.session);
+  assert.equal(p1.status, 200);
+  assert.equal(p1.body.items.length, 2);
+  assert.equal(p1.body.total, all.body.total);
+  // 최신순이므로 방금 만든 세 건 중 뒤의 두 건이 1쪽, 첫 건이 2쪽 맨 앞이다
+  assert.deepEqual(p1.body.items.map((i) => i.id), [ids[2], ids[1]]);
+  assert.equal(p2.body.items[0].id, ids[0]);
+
+  const bad = await req("GET", "/admin/admin-requests?limit=101", undefined, adm.session);
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.code, "INVALID_LIMIT");
+});
