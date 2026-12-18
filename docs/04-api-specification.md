@@ -223,6 +223,8 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 비회원 글 응답: `author: null`, `authorStatus: "GUEST"`, `guestNickname` (닉네임, 비우면 `ㅇㅇ`). (2026-12-18 개정: 공개 응답에는 `guestIpMasked`를 넣지 않는다. 관리자 응답에만 있다). 비밀번호·비밀번호 해시·원본 IP 값과 부분 IP는 응답에 없다. 작성자 표시는 닉네임만 쓴다.
 
+**[계약 변경 2026-12-18, docs/10 3-14절]** 삭제된 비회원 글은 `author: null`, `authorStatus: "GUEST_DELETED"`이며 `guestNickname` 키가 없다. 화면은 "삭제된 비회원 글"로 표시한다. 비회원 판별 기준은 `guest_nickname IS NOT NULL AND user_id IS NULL`이고, 작성자 연결도 닉네임도 없는 기존 글은 계속 `NONE`이다.
+
 ### GET /api/posts/:postId — 게시글 상세 (공개)
 
 | 결과 | 조건 |
@@ -297,6 +299,7 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 - `postId`가 없으면 전체 댓글 조회
 - 삭제된 댓글도 포함된다 (`content: null`, `isDeleted: true`)
 - 비회원 댓글은 `author: null`, `authorStatus: "GUEST"`, `guestNickname`으로 표시한다. 비밀번호, 해시, 원본 IP 값과 부분 IP는 포함하지 않는다 (2026-12-18 개정: 부분 IP 공개 중지, docs/10 3-13절)
+- 삭제된 비회원 댓글은 `authorStatus: "GUEST_DELETED"`이며 `guestNickname`이 없다 (2026-12-18 계약 변경, docs/10 3-14절)
 - 정렬: `id` 오름차순 (작성순)
 - 페이지네이션: `page`, `limit`. 전체 건수는 `X-Total-Count` 헤더
 
@@ -442,9 +445,9 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 
 | 메서드·경로 | 요청 | 응답 |
 | --- | --- | --- |
-| GET `/api/admin/posts` | 쿼리 `status`(`ALL`·`ACTIVE`·`DELETED`), `q`, `page`, `limit` | `{ items, total }`. 삭제된 글도 본문을 보여 준다. 비회원 글 항목은 `isGuest: true`, `guestNickname`, `guestIpMasked`(부분 IP, 예: `203.0.*.*`)를 추가로 준다. 이 값은 관리자 응답에만 있다 (docs/10 3-10절) |
+| GET `/api/admin/posts` | 쿼리 `status`(`ALL`·`ACTIVE`·`DELETED`), `q`, `page`, `limit` | `{ items, total }`. 삭제된 글도 본문을 보여 준다. 비회원 글 항목은 `isGuest: true`, `guestNickname`, `guestIpMasked`(부분 IP, 예: `203.0.*.*`)를 추가로 준다. 이 값은 관리자 응답에만 있다 (docs/10 3-10절). `isGuest`는 3-14절 기준이라 삭제된 비회원 글도 `true`다. 모든 항목에 `deleteLog`(삭제된 글의 가장 최근 `POST_DELETE` 감사 로그 `{ actorType, adminUserId, adminUsername, reason, createdAt }`, 로그가 없거나 삭제되지 않은 글은 `null`)를 준다 (2026-12-18 추가, docs/10 3-15절) |
 | POST `/api/admin/posts/:id/delete` | `{ reason }` | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`) |
-| GET `/api/admin/comments` | 쿼리 `status`, `postId`, `page`, `limit` | `{ items, total }`. 항목에 `isGuest`, `guestNickname`, `guestIpMasked`(부분 IP, 관리자 전용)를 포함한다 |
+| GET `/api/admin/comments` | 쿼리 `status`, `postId`, `page`, `limit` | `{ items, total }`. 항목에 `isGuest`, `guestNickname`, `guestIpMasked`(부분 IP, 관리자 전용), `deleteLog`(`COMMENT_DELETE` 기준, 글과 같은 형식)를 포함한다 |
 | POST `/api/admin/comments/:id/delete` | `{ reason }` | 소프트 삭제 결과 (이미 삭제됐으면 409 `ALREADY_DELETED`) |
 
 - 관리자 화면에서는 소프트 삭제만 한다. 물리 삭제 경로는 없다.
@@ -454,7 +457,7 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 | 메서드·경로 | 요청 | 설명 |
 | --- | --- | --- |
 | POST `/api/admin/admin-nominations` | `{ userId, reason }` | 대상 회원을 관리자로 지명. 대상은 14일 안에 수락해야 한다 |
-| GET `/api/admin/admin-requests` | 쿼리 `type`(`NOMINATION`·`RENEWAL`), `status` | `{ items }`. 각 항목에 `targetUser`, `requestedByUser`(`{ id, username }`) 포함. 탈퇴 회원은 `username`이 `null` (2026-12-05 추가) |
+| GET `/api/admin/admin-requests` | 쿼리 `type`(`NOMINATION`·`RENEWAL`), `status` | `{ items, total }`. 쿼리 `page`, `limit`(1~100)으로 나눠 받는다. `limit`을 주지 않으면 기존처럼 최대 100건 (2026-12-18 추가). 각 항목에 `targetUser`, `requestedByUser`(`{ id, username }`) 포함. 탈퇴 회원은 `username`이 `null` (2026-12-05 추가) |
 | POST `/api/admin/admin-requests/:id/cancel` | `{ reason }` | 요청자가 대기 중인 요청을 취소 (`NOT_REQUESTER` 가능) |
 | POST `/api/admin/admin-renewals` | `{ reason }` | 본인 임기 갱신 요청. 만료 30일 전부터 가능 (`RENEWAL_WINDOW_CLOSED`) |
 | POST `/api/admin/admin-requests/:id/approve` | `{ reason }` | 다른 관리자가 갱신을 승인. 승인 후 6개월 연장 |
@@ -492,7 +495,7 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 - 공개 목록(`/api/posts`, `/api/comments`)의 응답 본문은 기존과 같은 배열이다. 전체 건수는 `X-Total-Count` 응답 헤더로 제공한다. 게시글은 삭제되지 않은 글만 센다.
 - 관리자 목록은 `{ items, total }` 형식이다.
 - 정렬은 게시글 `id` 내림차순, 댓글 `id` 오름차순이다.
-- 지명 요청 목록(`/api/admin/admin-requests`)은 현재 페이지네이션이 없고 최대 100건을 반환한다 (후속 검토 항목).
+- 지명 요청 목록(`/api/admin/admin-requests`)은 `page`·`limit`을 받는다. `limit`을 생략하면 하위 호환을 위해 기본 100건이다 (다른 목록의 기본값 20과 다르다, 2026-12-18).
 
 ## 기타
 
