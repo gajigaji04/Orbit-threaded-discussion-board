@@ -1,5 +1,6 @@
 // 알림 목록 (/notifications). 본인 알림만 최신순으로 보이고, 읽음 처리는 활성 회원만 한다 (서버 규칙과 같다).
 import { Link, useSearchParams } from "react-router-dom";
+import { loginState } from "../utils/returnTo";
 import Pager from "../components/Pager";
 import { useAuth } from "../queries/auth";
 import { useMarkAllNotificationsRead, useNotifications, useUnreadCount } from "../queries/notifications";
@@ -32,7 +33,7 @@ function Notifications() {
       <div>
         <h2 className={pageTitle}>알림</h2>
         <p className={notice}>
-          알림은 로그인한 회원에게만 보입니다. <Link to="/login">로그인</Link>
+          알림은 로그인한 회원에게만 보입니다. <Link to="/login" state={loginState()}>로그인</Link>
         </p>
       </div>
     );

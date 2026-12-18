@@ -1,9 +1,10 @@
 // 일반 회원 로그인 (/login). 로그인에 성공하면 홈으로 보낸다.
 // 관리자 로그인(/admin/login)과 같은 API를 쓰지만, 권한 판정은 관리자 가드가 맡는다.
 import { useState, type FormEvent } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth, useLogin } from "../queries/auth";
 import { getErrorBody, getErrorCode, getErrorMessage } from "../utils/apiError";
+import { fromState } from "../utils/returnTo";
 import { shortDateTime } from "../utils/adminFormat";
 import { useDocumentTitle } from "../utils/useDocumentTitle";
 import { button, buttonRow, error as errorCls, field, fieldLabel, formColumn, input, notice, pageTitle } from "../ui/classes";
@@ -15,9 +16,11 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [validation, setValidation] = useState<string | null>(null);
+  const location = useLocation();
+  const from = fromState(location.state);
 
-  // 이미 로그인된 활성 회원이면 홈으로 보낸다
-  if (auth.data?.user.status === "ACTIVE") return <Navigate to="/" replace />;
+  // 이미 로그인된 활성 회원이면 보던 화면(없으면 홈)으로 보낸다
+  if (auth.data?.user.status === "ACTIVE") return <Navigate to={from ?? "/"} replace />;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
