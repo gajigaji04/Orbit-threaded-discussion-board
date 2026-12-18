@@ -16,6 +16,10 @@ const CODE_MESSAGES: Record<string, string> = {
   // 회원가입 (공백만 입력한 값은 서버에서 거부된다)
   USERNAME_BLANK: "아이디를 입력하세요.",
   EMAIL_BLANK: "이메일을 입력하세요.",
+  // 보이지 않는 문자(제로폭 공백, 서식·제어 문자 등)가 든 아이디·이메일 (2026-12-18)
+  USERNAME_INVALID_CHARS:
+    "아이디에 사용할 수 없는 문자가 있습니다. 보이지 않는 문자나 이모지 조합 문자를 빼고 입력하세요.",
+  EMAIL_INVALID_CHARS: "이메일에 사용할 수 없는 문자가 있습니다. 보이지 않는 문자를 빼고 입력하세요.",
   CSRF_INVALID: "요청 확인 값이 만료되었습니다. 새로고침 후 다시 시도하세요.",
   FORBIDDEN_ROLE: "관리자만 이용할 수 있습니다.",
   NOT_AUTHOR: "작성자 본인만 수정하거나 삭제할 수 있습니다.",
