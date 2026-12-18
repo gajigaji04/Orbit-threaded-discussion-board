@@ -38,11 +38,11 @@ test("푸터에서 문의 화면으로 갈 수 있다", () => {
   expect(within(footer).getByRole("link", { name: "문의" })).toHaveAttribute("href", "/contact");
 });
 
-test("푸터 저장소 링크는 Bit-Universe 저장소를 가리킨다 (이전 전까지 유지)", () => {
+test("푸터 저장소 링크는 현재 GitHub 저장소를 가리킨다", () => {
   render(<App />);
   expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute(
     "href",
-    "https://github.com/gajigaji04/Bit-Universe",
+    "https://github.com/gajigaji04/Orbit-threaded-discussion-board",
   );
 });
 

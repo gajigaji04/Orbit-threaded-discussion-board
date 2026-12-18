@@ -11,11 +11,11 @@
 ## 2. 저장소 준비
 
 ```bash
-git clone https://github.com/gajigaji04/Bit-Universe.git
-cd Bit-Universe
+git clone https://github.com/gajigaji04/Orbit-threaded-discussion-board.git
+cd Orbit-threaded-discussion-board
 ```
 
-> 프로젝트명은 Orbit이지만 원격 저장소 이름은 아직 `Bit-Universe`다. 저장소 이름은 별도 결정 사항이며, 실제 원격 주소는 `git remote -v`로 확인한다.
+> 원격 저장소는 `gajigaji04/Orbit-threaded-discussion-board`이다 (2026-12-18 확인, 옛 이름 `Bit-Universe`는 GitHub가 리디렉션한다). 실제 원격 주소는 `git remote -v`로 확인한다.
 
 ## 3. 환경 변수
 
