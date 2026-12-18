@@ -187,7 +187,7 @@ test("정지 프리셋 7일: SUSPENDED와 기한, 기존 세션 무효, USER_SUS
   assert.ok(Number(row.d) >= 6 && Number(row.d) <= 7, `정지 기간 ${row.d}일`);
   assert.equal(row.suspend_reason, "반복 광고");
   assert.equal(row.suspended_by, boss.id ?? (await dbOne("SELECT id FROM users WHERE email = ?", [boss.email])).id);
-  assert.equal((await req("GET", "/auth/me", undefined, u.session)).status, 401, "기존 세션은 무효");
+  assert.equal((await req("GET", "/auth/me", undefined, u.session)).status, 204, "기존 세션은 무효 (세션 없음 204)");
   const login = await loginAs(u.email, PASSWORD);
   assert.equal(login.status, 403);
   assert.equal(login.body.code, "ACCOUNT_SUSPENDED");

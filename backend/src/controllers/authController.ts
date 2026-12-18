@@ -22,7 +22,16 @@ export async function logout(req: Request, res: Response): Promise<void> {
   res.json({ message: "Logged out" });
 }
 
-// GET /api/auth/me (로그인 필요). CSRF 토큰을 다시 받을 때 쓴다
+// GET /api/auth/me. 세션이 없으면 204 (본문 없음)이다. 로그인 여부를 묻는 요청이라 오류(401)가 아니다 (docs/04, 2026-12-18)
+export async function meOrNone(req: Request, res: Response): Promise<void> {
+  if (!req.auth) {
+    res.status(204).end();
+    return;
+  }
+  await me(req, res);
+}
+
+// 로그인한 회원의 정보와 CSRF 토큰 (세션 필요)
 export async function me(req: Request, res: Response): Promise<void> {
   const auth = req.auth!;
   res.json({

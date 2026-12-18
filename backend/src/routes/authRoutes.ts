@@ -19,7 +19,7 @@ router.post(
 // POST /api/auth/logout
 router.post("/auth/logout", requireAuth, asyncHandler(authController.logout));
 
-// GET /api/auth/me
-router.get("/auth/me", requireAuth, asyncHandler(authController.me));
+// GET /api/auth/me: 세션이 없으면 204, 있으면 본인 정보 (401 아님, docs/04)
+router.get("/auth/me", asyncHandler(authController.meOrNone));
 
 export default router;
