@@ -6,3 +6,6 @@ frontend/build
 package-lock.json
 frontend/package-lock.json
 backend/db/schema.sql
+
+# Drizzle가 생성하는 마이그레이션 메타 파일 (drizzle-kit이 쓴 형식 그대로 둔다)
+backend/drizzle
