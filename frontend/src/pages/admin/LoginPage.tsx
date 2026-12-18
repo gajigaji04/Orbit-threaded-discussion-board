@@ -1,7 +1,8 @@
 // 관리자 로그인 (/admin/login). 로그인 후 /admin 가드가 권한·정지·지명 상태를 판정한다.
 import { useState, type FormEvent } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { adminAccess } from "../../auth/access";
+import { adminReturnPath } from "../../utils/returnTo";
 import { useAuth, useLogin } from "../../queries/auth";
 import { getErrorBody, getErrorCode, getErrorMessage } from "../../utils/apiError";
 import { shortDateTime } from "../../utils/adminFormat";
@@ -15,11 +16,12 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [validation, setValidation] = useState<string | null>(null);
+  const location = useLocation();
 
   // 활성 로그인 상태이면 관리자 화면으로 보낸다 (권한 판정은 가드가 한다).
   // 정지·탈퇴 세션은 여기서 보내지 않는다. 가드가 다시 로그인 화면으로 보내 순환하기 때문이다.
   const access = adminAccess(auth.data);
-  if (access.kind === "admin" || access.kind === "nominee") return <Navigate to="/admin" replace />;
+  if (access.kind === "admin" || access.kind === "nominee") return <Navigate to={adminReturnPath(location.state)} replace />;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

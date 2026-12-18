@@ -2,6 +2,7 @@
 // 요청 중에는 버튼을 막아 중복 클릭을 피한다. 성공하면 목록과 상세 캐시를 서버 수치로 맞춘다
 import { useRef } from "react";
 import { Link } from "react-router-dom";
+import { loginState } from "../utils/returnTo";
 import { useAuth } from "../queries/auth";
 import { useLikePost } from "../queries/posts";
 import { getErrorMessage } from "../utils/apiError";
@@ -27,7 +28,7 @@ function LikeButton({ postId, likeCount = 0, likedByMe = false }: LikeButtonProp
       <span className="inline-flex flex-wrap items-center gap-2 text-[0.85rem] text-ink-soft">
         <span>{countText}</span>
         {status === "guest" && (
-          <Link to="/login" className="text-[0.85rem]">
+          <Link to="/login" state={loginState()} className="text-[0.85rem]">
             로그인하고 좋아요 누르기
           </Link>
         )}

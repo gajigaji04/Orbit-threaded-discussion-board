@@ -1,4 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
+import { loginState } from "../utils/returnTo";
 import { SiStardock } from "react-icons/si";
 import { useAuth, useLogout } from "../queries/auth";
 import NotificationLink from "./NotificationLink";
@@ -31,7 +32,7 @@ function AccountMenu() {
   }
   // 비로그인에는 로그인만 둔다. 회원가입은 로그인 화면 하단에서 연결한다
   return (
-    <NavLink to="/login" className={siteNavLink}>
+    <NavLink to="/login" state={loginState()} className={siteNavLink}>
       로그인
     </NavLink>
   );
