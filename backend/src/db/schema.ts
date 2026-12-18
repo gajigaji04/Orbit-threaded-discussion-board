@@ -117,7 +117,8 @@ export const sessions = mysqlTable(
   ],
 );
 
-// 게시판 (2026-12-05 승인). 기본 게시판 free는 id 1로 시드된다 (마이그레이션 0010). 게시판 생성·수정 API는 없다
+// 게시판 (2026-12-05 승인). 기본 게시판 free는 id 1로 시드된다 (마이그레이션 0010).
+// 게시판 생성은 POST /api/boards (2026-12-17, 회원·비회원). 수정·삭제 API는 없다
 // 쓰기 권한 (2026-12-17, 마이그레이션 0013): ANY 비회원 포함, MEMBER 활성 회원만, ADMIN 관리자만
 export const BOARD_WRITE_ROLES = ["ANY", "MEMBER", "ADMIN"] as const;
 
@@ -131,7 +132,7 @@ export const boards = mysqlTable(
     sortOrder: int("sort_order").notNull().default(0),
     writeRole: mysqlEnum("write_role", BOARD_WRITE_ROLES).notNull().default("ANY"),
     // 게시판 만든 사람 (2026-12-17, 마이그레이션 0015). 회원이면 creator_user_id, 비회원이면 닉네임과 IP 값(해시·부분 IP)이 있다.
-    // 부분 IP는 관리자 화면에서만 읽는다. 원본 IP는 저장하지 않는다.
+    // 지금 읽는 API·화면은 없다 (공개 응답에도 넣지 않는다). 원본 IP는 저장하지 않는다.
     creatorUserId: int("creator_user_id"),
     guestNickname: varchar("guest_nickname", { length: 50 }),
     guestIpHmac: char("guest_ip_hmac", { length: 64 }),
@@ -159,7 +160,7 @@ export const posts = mysqlTable(
     guestPasswordHash: varchar("guest_password_hash", { length: 255 }),
     // 원본 IP가 아닌 HMAC 값 (악용 글 식별용, 응답에 노출하지 않음)
     guestIpHmac: char("guest_ip_hmac", { length: 64 }),
-    // 부분 IP (예: 203.0.*.*). 관리자 콘텐츠 화면에서만 읽는다. 원본 IP는 저장하지 않는다 (docs/10 3-10절)
+    // 부분 IP (예: 203.0.*.*). 2026-12-17부터 공개 응답에도 닉네임 옆에 나간다. 삭제 시 지운다. 원본 IP는 저장하지 않는다 (docs/10 3-10·3-12절)
     guestIpMasked: varchar("guest_ip_masked", { length: 45 }),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()
@@ -377,7 +378,7 @@ export const comments = mysqlTable(
     guestPasswordHash: varchar("guest_password_hash", { length: 255 }),
     // 원본 IP가 아닌 HMAC 값 (판정·도배 방지용, 응답에 노출하지 않음)
     guestIpHmac: char("guest_ip_hmac", { length: 64 }),
-    // 부분 IP (관리자 댓글 화면에서만 읽는다, docs/10 3-11절)
+    // 부분 IP (2026-12-17부터 공개 응답에도 나간다. 삭제 시 지운다, docs/10 3-11·3-12절)
     guestIpMasked: varchar("guest_ip_masked", { length: 45 }),
     createdAt: datetime("created_at", { mode: "string" })
       .notNull()

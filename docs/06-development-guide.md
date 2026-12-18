@@ -176,7 +176,7 @@ npm run lint          # 클라이언트 ESLint
 npm run format:check  # Prettier 검사 (printWidth 120). CI에서는 실행하지 않는다
 ```
 
-- `test:server`는 `backend/test/`의 23개 파일을 순서대로 실행한다 (2026-12-18 기준 361건, 클라이언트는 185건). 목록은 `backend/package.json`의 `test:server` 스크립트를 본다.
+- `test:server`는 `backend/test/`의 24개 파일을 순서대로 실행한다 (2026-12-18 기준 365건, 클라이언트는 185건). 목록은 `backend/package.json`의 `test:server` 스크립트를 본다.
 - 서버 테스트는 `orbit_test` DB만 사용한다. 다른 DB(`orbit`, `bit_universe`)는 테스트에서 건드리지 않는다. DB 이름 확인 가드가 있다.
 - 특성 테스트는 현재 API 응답을 기록한다. 승인된 입력 검증 규칙으로 응답이 바뀌는 케이스는 테스트 이름에 `CHANGE`로 표시되어 있다.
 - 동시성 테스트(`*-concurrency`)는 같은 대상에 동시 요청을 보내 마지막 관리자 보호와 대기 요청 중복 방지를 확인한다.
