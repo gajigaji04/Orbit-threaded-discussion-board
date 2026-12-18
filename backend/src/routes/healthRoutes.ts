@@ -9,7 +9,5 @@ const router = express.Router();
 router.get("/health", asyncHandler(healthController.health));
 // GET /ready — DB 연결과 필수 스키마
 router.get("/ready", asyncHandler(healthController.ready));
-// GET /health/api — 호환용 (제거 예정). /health와 같은 결과
-router.get("/health/api", asyncHandler(healthController.legacyHealth));
 
 export default router;

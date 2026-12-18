@@ -18,11 +18,3 @@ export async function ready(_req: Request, res: Response): Promise<void> {
   }
   res.status(result.status === "ok" ? 200 : 503).json(result);
 }
-
-// GET /health/api — 호환용 (사용 중단 예정). /health와 같은 생존 확인 결과를 준다
-export function legacyHealth(_req: Request, res: Response): void {
-  res.set("Cache-Control", "no-store");
-  res.set("Deprecation", "true");
-  res.set("Link", '</health>; rel="successor-version"');
-  res.status(200).json(healthService.checkHealth());
-}
