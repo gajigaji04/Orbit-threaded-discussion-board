@@ -141,7 +141,7 @@ export const getComments = (
     total: Number(res.headers["x-total-count"] ?? 0),
   }));
 
-// 로그인하지 않은 상태면 nickname과 password가 필요하다 (비회원 댓글, docs/10 3-11절)
+// 로그인하지 않은 상태면 password가 필요하다 (비회원 댓글, docs/10 3-11절). nickname은 선택이며 비우면 "ㅇㅇ"으로 저장된다
 export const createComment = (comment: {
   postId: string | number;
   content: string;

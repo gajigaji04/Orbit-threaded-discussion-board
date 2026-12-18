@@ -39,27 +39,18 @@ export const updateCommentBody = z.object({ content: contentSchema });
 
 // ---------- 비회원 댓글 (docs/10 3-11절) ----------
 
-// 닉네임은 댓글에서 필수다 (글은 선택). 공백만 있으면 NICKNAME_REQUIRED
-const requiredNickname = nicknameSchema.refine(
-  (v) => typeof v === "string" && v.trim() !== "",
-  { message: "nickname is required", params: { code: "NICKNAME_REQUIRED" } },
-);
-
-// 비회원 작성 1단계: 필수값 (postId, 내용, 닉네임, 비밀번호)
+// 비회원 작성 1단계: 필수값 (postId, 내용, 비밀번호). 닉네임은 선택
 export const createGuestCommentPresence = z.object({
   postId: z.any().refine(Boolean, { message: CREATE_REQUIRED }),
   content: presentOrMissing(CREATE_REQUIRED),
-  nickname: z.unknown().refine((v) => v !== undefined && v !== null && v !== "", {
-    message: "nickname is required",
-    params: { code: "NICKNAME_REQUIRED" },
-  }),
   password: passwordPresence,
 });
 
 // 비회원 작성 2단계: 타입과 길이
 export const createGuestCommentBody = z.object({
   content: contentSchema,
-  nickname: requiredNickname,
+  // 닉네임은 선택이다. 비우면 서버가 "ㅇㅇ"으로 저장한다 (2026-12-17 확정)
+  nickname: nicknameSchema.optional(),
   password: passwordSchema,
   parentId: parentIdRule.optional(),
 });

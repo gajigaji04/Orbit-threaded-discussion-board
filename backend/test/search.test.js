@@ -223,7 +223,7 @@ test("비회원 글도 검색되고, 응답에는 비밀번호와 IP 값이 없�
   const r = await call("GET", `/posts?q=${encodeURIComponent(term)}`);
   assert.equal(r.body.length, 1);
   assert.equal(r.body[0].authorStatus, "GUEST");
-  for (const forbidden of ["password", "passwordHash", "guestPasswordHash", "guestIpHmac", "guestIpMasked", "email"]) {
+  for (const forbidden of ["password", "passwordHash", "guestPasswordHash", "guestIpHmac", "email"]) {
     assert.equal(r.text.includes(forbidden), false, `응답에 ${forbidden} 없어야 함`);
   }
 });

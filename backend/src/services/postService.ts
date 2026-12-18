@@ -4,7 +4,7 @@ import * as Post from "../models/Post";
 import type { Pagination } from "../schemas/pagination";
 import { AppError } from "../utils/AppError";
 import { Actor, assertCanModify } from "./ownership";
-import { withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
+import { GUEST_DEFAULT_NICKNAME, withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
 import * as User from "../models/User";
 import * as PostLike from "../models/PostLike";
 import { db } from "../db/client";
@@ -16,7 +16,8 @@ type LikeFields = { likeCount: number; likedByMe?: boolean };
 type PostWithAuthor = Post.Post & AuthorFields;
 
 // 비회원 글에만 닉네임을 붙인다 (회원 글은 작성자 정보에서 표시한다)
-const guestOf: GuestOf<Post.PostRow> = (row) => (row.isGuest ? { nickname: row.guestNickname } : null);
+const guestOf: GuestOf<Post.PostRow> = (row) =>
+  row.isGuest ? { nickname: row.guestNickname, ipMasked: row.guestIpMasked } : null;
 
 // authorId가 있으면 그 회원의 글만 본다. 탈퇴 회원은 공개 프로필이 없으므로 빈 목록 (프로필 404와 맞춘다)
 export async function list(
@@ -92,7 +93,8 @@ export async function createGuest(
 ): Promise<PostWithAuthor> {
   const boardId = input.boardId ?? Board.DEFAULT_BOARD_ID;
   await Board.assertCanWrite(boardId, null);
-  const nickname = input.nickname?.trim() ? input.nickname.trim() : null;
+  // 닉네임을 비우면 기본값 "ㅇㅇ"으로 저장한다 (2026-12-17 확정)
+  const nickname = input.nickname?.trim() ? input.nickname.trim() : GUEST_DEFAULT_NICKNAME;
   const guestPasswordHash = await bcrypt.hash(input.password, 10);
   const row = await Post.createGuest({
     title: input.title,

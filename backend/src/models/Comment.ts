@@ -15,6 +15,8 @@ export type CommentRow = {
   userId: number | null;
   parentId: number | null;
   guestNickname: string | null;
+  // 부분 IP (예: 203.0.*.*). 비회원 댓글에만 있으며 공개 응답에 실린다 (2026-12-17 확정)
+  guestIpMasked: string | null;
   isGuest: boolean;
 };
 
@@ -40,6 +42,7 @@ const columns = {
   userId: comments.userId,
   parentId: comments.parentId,
   guestNickname: comments.guestNickname,
+  guestIpMasked: comments.guestIpMasked,
   // 해시 값 대신 여부만 읽는다
   isGuest: sql<number>`(${comments.guestPasswordHash} IS NOT NULL)`,
 };

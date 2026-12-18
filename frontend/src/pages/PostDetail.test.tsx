@@ -422,7 +422,7 @@ test("정지된 계정에는 글 수정·삭제 버튼을 보여 주지 않는�
 // 비회원 글: 로그인 없이 쓸 때 정한 비밀번호로 수정·삭제한다 (docs/10 3-10절)
 const guestPost: Post = { ...basePost, title: "익명 제목", authorStatus: "GUEST", guestNickname: null, author: null };
 
-test("비회원 글은 로그인하지 않아도 비밀번호 입력란과 수정·삭제 버튼을 보여 주고 작성자는 '비회원'이다", async () => {
+test("비회원 글은 로그인하지 않아도 비밀번호 입력란과 수정·삭제 버튼을 보여 주고 닉네임이 없으면 작성자는 'ㅇㅇ'이다", async () => {
   mocked.fetchMe.mockRejectedValue({ response: { status: 401 } });
   mocked.getPost.mockResolvedValue(guestPost);
   mocked.getComments.mockResolvedValue({ items: [], total: 0 });
@@ -430,7 +430,7 @@ test("비회원 글은 로그인하지 않아도 비밀번호 입력란과 수�
   renderPage();
 
   expect(await screen.findByRole("heading", { name: "익명 제목" })).toBeInTheDocument();
-  expect(screen.getByText("비회원")).toBeInTheDocument();
+  expect(screen.getByText("ㅇㅇ")).toBeInTheDocument();
   expect(screen.getByLabelText("비밀번호")).toHaveAttribute("type", "password");
   expect(screen.getByRole("button", { name: "수정" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();

@@ -26,7 +26,7 @@
 | 탈퇴 회원의 글과 댓글 | 유지. 작성자는 "탈퇴한 회원"으로 표시 | ✅ |
 | 탈퇴 후 개인정보 노출 | 기존 콘텐츠 응답에 이메일 등 개인정보를 포함하지 않음 | ✅ |
 | 탈퇴 회원 개인정보 익명화, 실제 삭제 | 별도 검토 | ❓ |
-| IP 주소 수집 | 기본 수집하지 않음. 예외: 비회원 글쓰기의 HMAC 값과 관리자 표시용 부분 IP (3-10절, 2026-12-05; 댓글은 3-11절) | ✅ |
+| IP 주소 수집 | 기본 수집하지 않음. 예외: 비회원 글쓰기의 HMAC 값과 부분 IP (3-10절, 2026-12-05; 댓글은 3-11절). 부분 IP는 2026-12-17부터 공개 응답에도 표시 | ✅ |
 | 관리자 로그 기록 항목 | 관리자 ID, 작업 종류, 대상 ID, 사유, 작업 시각 | ✅ |
 | 보안 감사용 IP 수집 | 요구 발생 시 별도 검토 | ❓ |
 | 회원 API | **A 선택** | ✅ |
@@ -639,7 +639,7 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
   - 로그인 상태에서 같은 요청을 하면 회원 글로 저장한다. 비회원 경로를 타지 않는다. 정지·탈퇴 회원은 기존대로 차단한다.
 - **IP 저장**: 원본 IP는 저장하지 않는다. 두 값만 저장한다.
   - `posts.guest_ip_hmac`: `HMAC-SHA256(IDENTIFIER_HMAC_KEY, "guest_ip:" + ip.trim())`. 도배 방지와 식별용.
-  - `posts.guest_ip_masked`: 부분 IP (예: `203.0.*.*`). 관리자가 악용 대역을 확인하는 용도다 (2026-12-05 예외 확정).
+  - `posts.guest_ip_masked`: 부분 IP (예: `203.0.*.*`). 2026-12-05에는 관리자 전용으로 확정했고, 2026-12-17에 닉네임 옆 공개 표시로 바꿨다 (아래 2026-12-17 개정 참고).
     - IPv4는 앞 2옥텟만 남긴다. IPv6는 앞 3그룹(48비트)만 남기고 `2001:db8:1::*` 형태로 쓴다. IPv4-mapped IPv6(`::ffff:a.b.c.d`)는 IPv4로 본다. 형식을 알 수 없으면 저장하지 않는다(NULL).
     - 값은 요청 처리 때 계산해 바로 저장한다. 원본 IP는 함수 밖으로 넘기지 않는다 (`server/src/utils/ipMask.ts`).
     - 읽는 곳: 관리자 콘텐츠 목록(`GET /api/admin/posts`)의 `guestIpMasked`에만 싣는다. 공개 목록·상세, 작성 응답, 회원 응답에는 넣지 않는다.
@@ -664,7 +664,7 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 - **기존 데이터**: `user_id`가 NULL이고 `guest_password_hash`도 NULL인 기존 글은 관리자만 수정·삭제한다 (기존 규칙 유지).
 - **스키마**: 마이그레이션 0007. `posts`에 `guest_nickname varchar(50)`, `guest_password_hash varchar(255)`, `guest_ip_hmac char(64)` 추가. CHECK `chk_posts_author`: `user_id`와 `guest_password_hash`가 동시에 값을 가질 수 없다.
 - **새 오류 코드**: `PASSWORD_REQUIRED`(400), `PASSWORD_INVALID`(400), `NICKNAME_INVALID`(400), `NICKNAME_TOO_LONG`(400), `INVALID_PASSWORD`(403), `GUEST_WRITE_RATE_LIMITED`(429).
-- **화면 (client)**: 로그인하지 않은 방문자에게 글쓰기 폼(닉네임 선택, 비밀번호 필수)을 보인다. 비회원 글 상세에는 비밀번호 입력란과 수정·삭제 버튼을 보인다. 작성자 표시는 "닉네임 (비회원)" 또는 "비회원".
+- **화면 (client)**: 로그인하지 않은 방문자에게 글쓰기 폼(닉네임 선택, 비밀번호 필수)을 보인다. 비회원 글 상세에는 비밀번호 입력란과 수정·삭제 버튼을 보인다. 작성자 표시는 2026-12-17부터 "닉네임 (부분 IP)" (예: `ㅇㅇ (203.0.*.*)`)이다.
 
 ### 3-11. 댓글 비회원 작성 (확정 2026-12-05, 구현 완료)
 
@@ -673,22 +673,22 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 - **적용 범위**: 최상위 댓글과 대댓글 모두. 대댓글의 깊이 2단계 규칙과 삭제된 부모 거부(Q13)는 그대로 둔다.
 - **작성**: 로그인하지 않은 요청도 `POST /api/comments`로 댓글을 쓸 수 있다.
   - 필수: `postId`, `content`, `nickname`, `password`
-  - `nickname`: 필수. 1자 이상 50자 이하 (앞뒤 공백 제거 후 판정). 빈 값·공백만 있으면 400 `NICKNAME_REQUIRED` (새 코드, 게시글 닉네임은 선택이므로 댓글에서만 필수).
+  - `nickname`: 선택 (2026-12-17 개정). 50자 이하. 비우거나 공백만 있으면 서버가 `ㅇㅇ`으로 저장한다. `NICKNAME_REQUIRED`는 더 이상 쓰지 않는다.
   - `password`: 4자 이상, UTF-8 72바이트 이하. 게시글과 같은 `PASSWORD_REQUIRED` / `PASSWORD_INVALID` 규칙.
   - 로그인 상태에서 같은 요청을 하면 회원 댓글로 저장한다. 비회원 경로를 타지 않는다. 정지·탈퇴 회원은 기존대로 차단한다.
 - **수정·삭제**: 비회원 댓글은 작성 때의 `password`로만 판정한다 (로그인 여부와 관계없음). 누락 400 `PASSWORD_REQUIRED`, 불일치 403 `INVALID_PASSWORD`. 회원 댓글은 기존 규칙(로그인, 작성자 본인, 관리자 제외)을 그대로 쓴다.
 - **삭제 후**: 소프트 삭제 시 `guest_password_hash`, `guest_ip_hmac`, `guest_ip_masked`를 NULL로 지운다. 닉네임은 남긴다 (3-10절과 같음).
-- **작성자 표시**: 응답은 `author: null`, `authorStatus: "GUEST"`, `guestNickname`. 화면은 "닉네임 (비회원)"으로 표시한다. 닉네임은 필수이므로 "비회원"만 쓰는 경우는 없다.
+- **작성자 표시**: 응답은 `author: null`, `authorStatus: "GUEST"`, `guestNickname`, `guestIpMasked`. 화면은 "닉네임 (부분 IP)"으로 표시한다 (2026-12-17 개정).
 - **IP 저장과 공개 범위**: 3-10절의 규칙을 그대로 쓴다.
   - 원본 IP는 저장하지 않는다. HMAC 값(`guest_ip_hmac`)과 부분 IP(`guest_ip_masked`)만 둔다.
-  - 공개 응답(글·댓글 목록, 단건, 작성 응답)에는 IP 값, 부분 IP, 해시를 넣지 않는다. 전체 IP 공개는 금지한다.
-  - 부분 IP는 관리자 댓글 목록(`GET /api/admin/comments`)에서만 읽는다. 일반 회원과 비회원에게는 보이지 않는다.
+  - 공개 응답(글·댓글 목록, 단건, 작성 응답)에는 부분 IP(`guestIpMasked`)를 넣는다 (2026-12-17 개정). 원본 IP와 해시는 넣지 않으며, 전체 IP 공개는 금지한다.
+  - 부분 IP는 관리자 목록(`GET /api/admin/comments`, `GET /api/admin/posts`)에도 같은 값으로 보인다.
   - 관리자 API의 접근 제어(`requireRole(ADMIN)`, 활성 상태 확인)는 바꾸지 않는다.
 - **도배 방지**: 게시글과 같은 1분 3회 (제안값, `GUEST_WRITE_LIMIT_MAX`를 댓글에도 쓴다). 키는 IP의 HMAC 값이다.
   - 재사용: `guestIpHmac`, `maskIp`, 비밀번호 해시(bcrypt cost 10), 오류 처리(`AppError`, `Retry-After`).
   - 분리: 댓글은 별도 카운터(별도 `FixedWindowLimiter` 인스턴스)를 쓴다. 게시글 한도를 댓글이 소진하지 않게 하기 위해서다. 같은 카운터를 쓸지는 결정 사항 D-2로 남긴다.
   - 구현 방식: `guestWriteLimit.ts`의 제한기를 팩토리 함수로 바꿔 두 인스턴스를 만든다.
-- **새 오류 코드**: `NICKNAME_REQUIRED`(400). 나머지는 기존 코드(`PASSWORD_REQUIRED`, `PASSWORD_INVALID`, `NICKNAME_INVALID`, `NICKNAME_TOO_LONG`, `INVALID_PASSWORD`, `GUEST_WRITE_RATE_LIMITED`)를 재사용한다.
+- **새 오류 코드**: 없음 (2026-12-17 개정으로 `NICKNAME_REQUIRED`는 쓰지 않는다). 나머지는 기존 코드(`PASSWORD_REQUIRED`, `PASSWORD_INVALID`, `NICKNAME_INVALID`, `NICKNAME_TOO_LONG`, `INVALID_PASSWORD`, `GUEST_WRITE_RATE_LIMITED`)를 재사용한다.
 - **스키마 (DB 변경 필요)**: 마이그레이션 0009 (생성, `orbit_test`에 적용 완료. `orbit` 적용은 별도 승인 대기).
   - `comments`에 `guest_nickname varchar(50)`, `guest_password_hash varchar(255)`, `guest_ip_hmac char(64)`, `guest_ip_masked varchar(45)` 추가 (모두 NULL 허용).
   - CHECK `chk_comments_author`: `user_id`와 `guest_password_hash`가 동시에 값을 가질 수 없다 (`chk_posts_author`와 같은 방식).
@@ -726,7 +726,7 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
   - 비회원 수정·삭제: 비밀번호 누락 400, 불일치 403, 일치 200. 삭제 시 해시·IP 값 지움
   - 회원 댓글: 비밀번호 없이 기존 규칙으로 동작, 비밀번호를 보내도 비회원 댓글이 되지 않음
   - 정지 회원의 로그인 상태 댓글 작성은 403 (비회원 경로로 빠지지 않음)
-  - 공개 응답(목록, 단건, 글 상세)에 부분 IP 값이 없음
+  - 공개 응답(목록, 단건)에 부분 IP가 붙고, 원본 IP와 해시는 없음 (2026-12-17 개정)
   - 관리자 댓글 목록에만 `guestIpMasked`가 있음, 일반 회원 세션으로는 관리자 API가 403
   - 도배: 비회원 댓글 1분 3회 후 429, 게시글 카운터와 분리되어 있음 (게시글 3회 후에도 댓글 작성 가능)
   - DB CHECK: 회원 댓글과 비밀번호 해시가 함께 있는 행 거부
@@ -738,6 +738,13 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 - `docs/10`: 3-10 적용 범위 문구, 3-11 (이 절), 2절 권한 표 비로그인 칸, 9절 IP 예외 (댓글 포함), IP 표 (댓글 포함)
 - `docs/04`: 댓글 API 절 (구현 때 변경)
 - `TODO.md`: 승인 대기 항목으로 추가
+
+### 3-12. 2026-12-17 개정: 비회원 닉네임 기본값과 부분 IP 공개
+
+- **닉네임 기본값**: 비회원 글과 댓글의 닉네임은 선택이다. 비우거나 공백만 있으면 서버가 `ㅇㅇ`으로 저장한다 (`GUEST_DEFAULT_NICKNAME`). 3-10절과 3-11절의 닉네임 필수 규칙을 이 개정으로 바꿨다.
+- **부분 IP 공개**: 공개 응답(글·댓글 목록, 단건, 작성 응답)에 `guestIpMasked`(부분 IP, IPv4 앞 2옥텟, IPv6 앞 48비트)를 넣는다. 원본 IP와 HMAC 값은 응답에 없다. 삭제되면 부분 IP도 지운다 (기존과 같음).
+- **표시**: 작성자 표시는 "닉네임 (부분 IP)"이다 (예: `ㅇㅇ (203.0.*.*)`). 부분 IP가 없으면 닉네임만 쓴다.
+- **영향**: 정상 요청의 응답 필드가 늘어나고, 비우면 닉네임이 `ㅇㅇ`이 된다. 3-10절과 3-11절의 공개 범위 문구는 이 절로 대체한다. 승인: 사용자 (2026-12-17).
 
 ## 4. 공개 프로필과 본인 개인정보 API ✅ (A 선택)
 

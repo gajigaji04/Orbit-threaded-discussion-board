@@ -7,12 +7,13 @@ import { db } from "../db/client";
 import type { Pagination } from "../schemas/pagination";
 import { AppError } from "../utils/AppError";
 import { Actor, assertCanModify } from "./ownership";
-import { withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
+import { GUEST_DEFAULT_NICKNAME, withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
 
 type CommentWithAuthor = Comment.Comment & AuthorFields;
 
 // 비회원 댓글에만 닉네임을 붙인다 (회원 댓글은 작성자 정보에서 표시한다)
-const guestOf: GuestOf<Comment.CommentRow> = (row) => (row.isGuest ? { nickname: row.guestNickname } : null);
+const guestOf: GuestOf<Comment.CommentRow> = (row) =>
+  row.isGuest ? { nickname: row.guestNickname, ipMasked: row.guestIpMasked } : null;
 
 export async function list(
   { postId, ...page }: Pagination & { postId?: unknown },
@@ -84,13 +85,19 @@ export function create(input: NewComment, actor: Actor): Promise<CommentWithAuth
 
 // 비회원 댓글 작성. 비밀번호는 bcrypt 해시로만 저장하고, IP는 호출자가 계산한 HMAC과 부분 IP만 받는다.
 export async function createGuest(
-  input: NewComment & { nickname: string; password: string },
+  input: NewComment & { nickname?: string | null; password: string },
   ip: { hmac: string; masked: string | null },
 ): Promise<CommentWithAuthor> {
   const passwordHash = await bcrypt.hash(input.password, 10);
   return writeComment(input, {
     userId: null,
-    guest: { nickname: input.nickname.trim(), passwordHash, ipHmac: ip.hmac, ipMasked: ip.masked },
+    // 닉네임을 비우면 기본값 "ㅇㅇ"으로 저장한다 (2026-12-17 확정)
+    guest: {
+      nickname: input.nickname?.trim() ? input.nickname.trim() : GUEST_DEFAULT_NICKNAME,
+      passwordHash,
+      ipHmac: ip.hmac,
+      ipMasked: ip.masked,
+    },
   });
 }
 

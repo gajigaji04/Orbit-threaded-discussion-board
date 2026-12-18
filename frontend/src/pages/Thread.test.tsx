@@ -92,18 +92,19 @@ test("답글 버튼은 원댓글과 대댓글에 있고, 원댓글이 없는 답
   expect(screen.getAllByRole("button", { name: "답글" })).toHaveLength(2);
 });
 
-test("대댓글의 답글 버튼을 누르면 원댓글 아래 입력창에 @작성자 이름이 미리 들어가고, 등록 시 부모는 원댓글이다", async () => {
+test("대댓글의 답글 버튼을 누르면 원댓글 아래 입력창이 비어 있고 placeholder가 보이며, 등록 시 부모는 원댓글이다", async () => {
   render(<App />);
   await screen.findByText("대댓글");
   const buttons = screen.getAllByRole("button", { name: "답글" });
   fireEvent.click(buttons[1]);
   const form = screen.getByRole("textbox", { name: "답글 내용" }).closest("form") as HTMLFormElement;
-  const input = within(form).getByRole("textbox", { name: "답글 내용" }) as HTMLTextAreaElement;
-  expect(input.value).toBe("@탈퇴한 회원 ");
-  fireEvent.change(input, { target: { value: "@탈퇴한 회원 확인" } });
+  const input = within(form).getByRole("textbox", { name: "답글 내용" }) as HTMLInputElement;
+  expect(input.value).toBe("");
+  expect(input).toHaveAttribute("placeholder", "댓글을 입력하세요");
+  fireEvent.change(input, { target: { value: "확인 답글" } });
   fireEvent.click(within(form).getByRole("button", { name: "답글 등록" }));
   await waitFor(() =>
-    expect(mocked.createComment).toHaveBeenCalledWith({ postId: "5", content: "@탈퇴한 회원 확인", parentId: 1 }),
+    expect(mocked.createComment).toHaveBeenCalledWith({ postId: "5", content: "확인 답글", parentId: 1 }),
   );
 });
 

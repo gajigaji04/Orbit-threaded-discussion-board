@@ -21,6 +21,8 @@ export interface Post {
   author?: PostAuthor | null;
   authorStatus?: AuthorStatus;
   guestNickname?: string | null;
+  // 비회원 부분 IP (예: 203.0.*.*). 공개 응답에 붙는다 (2026-12-17 확정)
+  guestIpMasked?: string | null;
   // 좋아요 수는 모든 요청자에게 온다. likedByMe는 로그인 회원 요청에만 온다 (docs/04 좋아요 절)
   likeCount?: number;
   likedByMe?: boolean;
@@ -47,6 +49,8 @@ export interface Comment {
   authorStatus?: AuthorStatus;
   // 비회원 댓글의 닉네임 (docs/10 3-11절). 회원 댓글에는 없다
   guestNickname?: string | null;
+  // 비회원 부분 IP (예: 203.0.*.*). 공개 응답에 붙는다 (2026-12-17 확정)
+  guestIpMasked?: string | null;
 }
 
 // 비회원 댓글 작성 입력 (닉네임과 비밀번호는 필수, docs/10 3-11절)

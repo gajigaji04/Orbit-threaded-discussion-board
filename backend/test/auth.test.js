@@ -144,10 +144,10 @@ test("4A 비로그인 쓰기: 회원 글 수정·삭제와 댓글 작성은 401 
   assert.equal(put.status, 401);
   const del = await call("DELETE", `/posts/${member.body.id}`, undefined, null);
   assert.equal(del.status, 401);
-  // 계약 변경 (docs/10 3-11절): 비로그인 댓글은 비회원 댓글이므로 닉네임 필수 검사를 먼저 받는다
+  // 계약 변경 (docs/10 3-11절): 비로그인 댓글은 비회원 댓글이므로 비밀번호 필수 검사를 받는다 (닉네임은 선택, 2026-12-17)
   const comment = await call("POST", "/comments", { postId: member.body.id, content: "x" }, null);
   assert.equal(comment.status, 400);
-  assert.equal(comment.body.code, "NICKNAME_REQUIRED");
+  assert.equal(comment.body.code, "PASSWORD_REQUIRED");
 });
 
 test("4A 로그인 실패: 잘못된 비밀번호와 없는 이메일은 같은 401 응답", async () => {

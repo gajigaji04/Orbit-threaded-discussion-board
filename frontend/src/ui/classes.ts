@@ -52,9 +52,6 @@ export const input = inputBase;
 export const textarea = `${inputBase} min-h-[7.5em] resize-y`;
 // 한 줄 폼의 입력창은 모바일에서 한 줄을 차지한다
 export const inlineInput = `${input} max-[720px]:basis-full`;
-// 답글 내용 입력창: 여러 줄을 쓸 수 있도록 세 줄 높이로 두고 세로 크기를 조절할 수 있게 한다
-export const replyTextarea = `${inputBase} min-h-[5em] resize-y max-[720px]:basis-full`;
-
 // ───────── 버튼 ─────────
 // 크기·색·그림자를 분리해 조합한다
 const BTN_BASE =

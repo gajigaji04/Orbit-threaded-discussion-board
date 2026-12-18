@@ -168,7 +168,7 @@ function Write() {
               <input
                 className={input}
                 aria-label="닉네임"
-                placeholder="닉네임 (선택, 비워 두면 비회원으로 표시)"
+                placeholder="닉네임 (선택, 비워 두면 ㅇㅇ)"
                 maxLength={50}
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}

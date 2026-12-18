@@ -41,7 +41,6 @@ import {
   formColumn,
   formRow,
   inlineInput,
-  replyTextarea,
   input,
   loading as loadingCls,
   notice,
@@ -226,7 +225,7 @@ function PostDetail() {
   const [editContent, setEditContent] = useState("");
   // 비회원 글의 수정·삭제 비밀번호 (입력한 값은 저장 뒤에 지운다)
   const [guestPassword, setGuestPassword] = useState("");
-  // 비회원 댓글 작성 입력 (로그아웃 상태에서만 쓴다). 닉네임은 공백을 뺀 뒤 1자 이상이어야 한다
+  // 비회원 댓글 작성 입력 (로그아웃 상태에서만 쓴다). 닉네임은 선택이며, 비우면 서버가 "ㅇㅇ"으로 저장한다
   const [guestNick, setGuestNick] = useState("");
   const [guestPw, setGuestPw] = useState("");
   // 비회원 댓글 수정·삭제 패널: 대상 댓글 id와 종류, 입력 중인 비밀번호와 수정 내용
@@ -252,10 +251,9 @@ function PostDetail() {
   // 비회원 댓글의 수정·삭제 버튼은 로그아웃 상태이거나 활성 회원일 때만 보인다
   const canGuestAct = isLoggedOut || canWrite;
   const isGuestComment = (c: Comment) => c.authorStatus === "GUEST";
-  // 비회원 입력값 검사 (서버 규칙과 같다: 닉네임 공백 제외 1자 이상, 비밀번호 4자 이상)
+  // 비회원 입력값 검사 (서버 규칙과 같다: 비밀번호 4자 이상. 닉네임은 선택)
   const guestInputError = (): string => {
     if (!isLoggedOut) return "";
-    if (!guestNick.trim()) return "닉네임을 입력하세요.";
     if (guestPw.length < 4) return "비밀번호는 4자 이상 입력하세요.";
     return "";
   };
@@ -628,7 +626,8 @@ function PostDetail() {
                         onEdit={() => openGuestAction(reply.id, "edit", reply.content)}
                         onReply={() => {
                           setReplyTo(comment.id);
-                          setReplyText(`@${authorName(reply)} `);
+                          // 입력창은 비워 두고 placeholder("댓글을 입력하세요")가 보이게 한다
+                          setReplyText("");
                         }}
                         onDelete={() =>
                           isGuestComment(reply) ? openGuestAction(reply.id, "delete", null) : handleDeleteComment(reply.id)
@@ -655,17 +654,16 @@ function PostDetail() {
                         className={inlineInput}
                         type="password"
                         aria-label="답글 비밀번호"
-                        placeholder="비밀번호 (4자 이상)"
+                        placeholder="비밀번호"
                         value={guestPw}
                         onChange={(e) => setGuestPw(e.target.value)}
                       />
                     </>
                   )}
-                  <textarea
-                    className={replyTextarea}
+                  <input
+                    className={inlineInput}
                     aria-label="답글 내용"
-                    placeholder="답글을 입력하세요"
-                    rows={3}
+                    placeholder="댓글을 입력하세요"
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                   />
