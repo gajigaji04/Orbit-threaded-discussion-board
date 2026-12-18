@@ -70,7 +70,7 @@ orbit/
 | `backend/src/schemas/`     | Zod 입력 스키마                                       |
 | `backend/src/db/`          | Drizzle 스키마 (기준)                                 |
 | `backend/drizzle/`         | 실제 DDL 마이그레이션                                 |
-| `backend/test/`            | 서버 테스트 (23개 파일, `npm run test:server`)        |
+| `backend/test/`            | 서버 테스트 (24개 파일, `npm run test:server`)        |
 | `docs/`                    | 프로젝트 문서                                         |
 
 > 클라이언트 테스트는 `frontend/src`의 `*.test.ts(x)` 파일로 두고 `npm test`로 실행한다.
