@@ -5,6 +5,7 @@ import * as adminRequest from "../services/adminRequest";
 import * as adminLog from "../services/adminLog";
 import { logsQuery, requestsQuery } from "../schemas/admin";
 import { idParam, parseQuery } from "./adminParams";
+import type { Pagination } from "../schemas/pagination";
 
 // POST /api/admin/admin-nominations (ADMIN)
 export async function nominate(req: Request, res: Response): Promise<void> {
@@ -16,12 +17,16 @@ export async function nominate(req: Request, res: Response): Promise<void> {
   res.status(201).json(row);
 }
 
-// GET /api/admin/admin-requests?status=&type= (ADMIN)
+// GET /api/admin/admin-requests?status=&type=&page=&limit= (ADMIN)
+// limit을 주지 않으면 기존 계약대로 한 번에 100건까지 준다. total은 조건에 맞는 전체 건수 (2026-12-18 추가)
 export async function listRequests(req: Request, res: Response): Promise<void> {
   const q = parseQuery(requestsQuery, req.query);
-  const items = await adminRequest.listRequests({ status: q.status, type: q.type, limit: 100 });
-  res.json({ items });
+  const { page } = res.locals.pagination as Pagination;
+  const limit = req.query.limit === undefined ? REQUESTS_DEFAULT_LIMIT : (res.locals.pagination as Pagination).limit;
+  res.json(await adminRequest.listRequests({ status: q.status, type: q.type, limit, offset: (page - 1) * limit }));
 }
+
+const REQUESTS_DEFAULT_LIMIT = 100;
 
 // POST /api/admin/admin-requests/:id/cancel (요청자 본인)
 export async function cancelRequest(req: Request, res: Response): Promise<void> {

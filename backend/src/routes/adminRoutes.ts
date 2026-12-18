@@ -27,7 +27,7 @@ adminRouter.post(
   validateBody(nominationPresence, nominationBody),
   asyncHandler(adminController.nominate),
 );
-adminRouter.get("/admin-requests", asyncHandler(adminController.listRequests));
+adminRouter.get("/admin-requests", validatePagination, asyncHandler(adminController.listRequests));
 adminRouter.post(
   "/admin-requests/:id/cancel",
   validateBody(reasonPresence, reasonBody),

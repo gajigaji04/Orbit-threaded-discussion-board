@@ -311,6 +311,13 @@ test("비회원 댓글 삭제: 불일치 403, 일치하면 삭제되고 해시�
   const after = await call("GET", `/comments/${id}`);
   assert.equal(after.body.isDeleted, true);
   assert.equal(after.body.content, null);
+  // 삭제된 비회원 댓글: 닉네임을 숨기고 GUEST_DELETED로 표시한다 (docs/10 3-14절)
+  assert.equal(after.body.authorStatus, "GUEST_DELETED");
+  assert.equal("guestNickname" in after.body, false);
+  const list = await call("GET", `/comments?postId=${after.body.postId}`);
+  const listed = list.body.find ? list.body.find((c) => c.id === id) : list.body.items.find((c) => c.id === id);
+  assert.equal(listed.authorStatus, "GUEST_DELETED");
+  assert.equal(list.text.includes("지워질이"), false, "공개 목록에 삭제된 비회원 닉네임이 없어야 한다");
 });
 
 // ---------- 공개 응답과 관리자 ----------

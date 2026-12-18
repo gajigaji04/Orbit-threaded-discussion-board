@@ -336,7 +336,9 @@ export async function listRequests(filter: {
   status?: RequestRow["status"];
   type?: RequestRow["type"];
   limit: number;
-}): Promise<RequestListItem[]> {
+  offset: number;
+}): Promise<{ items: RequestListItem[]; total: number }> {
   await settleExpired();
-  return AdminRequest.list(filter);
+  const [items, total] = await Promise.all([AdminRequest.list(filter), AdminRequest.count(filter)]);
+  return { items, total };
 }

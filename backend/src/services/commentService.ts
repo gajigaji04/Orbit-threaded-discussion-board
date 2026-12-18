@@ -7,13 +7,12 @@ import { db } from "../db/client";
 import type { Pagination } from "../schemas/pagination";
 import { AppError } from "../utils/AppError";
 import { Actor, assertCanModify } from "./ownership";
-import { GUEST_DEFAULT_NICKNAME, withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
+import { GUEST_DEFAULT_NICKNAME, guestInfoOf, withAuthor, withAuthors, type AuthorFields, type GuestOf } from "./authorView";
 
 type CommentWithAuthor = Comment.Comment & AuthorFields;
 
 // 비회원 댓글에만 닉네임을 붙인다 (회원 댓글은 작성자 정보에서 표시한다)
-const guestOf: GuestOf<Comment.CommentRow> = (row) =>
-  row.isGuest ? { nickname: row.guestNickname } : null;
+const guestOf: GuestOf<Comment.CommentRow> = guestInfoOf;
 
 export async function list(
   { postId, ...page }: Pagination & { postId?: unknown },

@@ -1,10 +1,11 @@
 // 관리자용 게시글·댓글 조회와 소프트 삭제 (docs/10 2-10절 4번, 8절). 삭제 여부 필터를 지원한다.
 // 작성자는 아이디만 가져온다 (이메일 없음). 탈퇴 회원의 글은 작성자가 null이다.
 // 비회원 글은 닉네임과 부분 IP(guestIpMasked, docs/10 3-10절)를 함께 준다. 이 모듈은 관리자 라우트에서만 쓴다.
-import { and, asc, count, desc, eq, isNotNull, isNull, like, sql, SQL } from "drizzle-orm";
+// 비회원 판별 (docs/10 3-14절): user_id IS NULL AND guest_nickname IS NOT NULL. 삭제 전 글은 해시로도 안다.
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, sql, SQL } from "drizzle-orm";
 import { AnyMySqlColumn } from "drizzle-orm/mysql-core";
 import { db } from "../db/client";
-import { comments, posts, users } from "../db/schema";
+import { adminActionLogs, comments, posts, users } from "../db/schema";
 import type { Tx } from "./User";
 
 export type DeleteFilter = "ALL" | "ACTIVE" | "DELETED";
@@ -29,8 +30,8 @@ export async function findPosts(
       authorId: posts.userId,
       guestNickname: posts.guestNickname,
       guestIpMasked: posts.guestIpMasked,
-      // 해시 값은 읽지 않고 여부만 본다. 삭제된 비회원 글은 해시가 지워지므로 여기서는 false가 된다 (알려진 한계)
-      isGuest: sql<number>`(${posts.guestPasswordHash} IS NOT NULL)`,
+      // 해시 값은 읽지 않고 여부만 본다. 삭제된 비회원 글은 닉네임으로 판별한다 (docs/10 3-14절)
+      isGuest: sql<number>`(${posts.userId} IS NULL AND (${posts.guestNickname} IS NOT NULL OR ${posts.guestPasswordHash} IS NOT NULL))`,
     })
     .from(posts)
     .leftJoin(users, eq(posts.userId, users.id))
@@ -66,8 +67,8 @@ export async function findComments(
       authorId: comments.userId,
       guestNickname: comments.guestNickname,
       guestIpMasked: comments.guestIpMasked,
-      // 해시 값은 읽지 않고 여부만 본다 (docs/10 3-11절)
-      isGuest: sql<number>`(${comments.guestPasswordHash} IS NOT NULL)`,
+      // 해시 값은 읽지 않고 여부만 본다 (docs/10 3-11절). 삭제된 비회원 댓글은 닉네임으로 판별한다 (3-14절)
+      isGuest: sql<number>`(${comments.userId} IS NULL AND (${comments.guestNickname} IS NOT NULL OR ${comments.guestPasswordHash} IS NOT NULL))`,
     })
     .from(comments)
     .leftJoin(users, eq(comments.userId, users.id))
@@ -98,10 +99,57 @@ export async function lockComment(tx: Tx, id: number) {
   return row ?? null;
 }
 
+// 소프트 삭제. 비회원 글·댓글의 해시와 IP 값은 지우고 닉네임은 남긴다 (docs/10 3-14절. 회원 글은 원래 NULL)
 export async function softDeletePost(tx: Tx, id: number): Promise<void> {
-  await tx.update(posts).set({ deletedAt: sql`CURRENT_TIMESTAMP` }).where(eq(posts.id, id));
+  await tx
+    .update(posts)
+    .set({ deletedAt: sql`CURRENT_TIMESTAMP`, guestPasswordHash: null, guestIpHmac: null, guestIpMasked: null })
+    .where(eq(posts.id, id));
 }
 
 export async function softDeleteComment(tx: Tx, id: number): Promise<void> {
-  await tx.update(comments).set({ deletedAt: sql`CURRENT_TIMESTAMP` }).where(eq(comments.id, id));
+  await tx
+    .update(comments)
+    .set({ deletedAt: sql`CURRENT_TIMESTAMP`, guestPasswordHash: null, guestIpHmac: null, guestIpMasked: null })
+    .where(eq(comments.id, id));
+}
+
+// 삭제 기록 (docs/10 3-15절): 대상별 가장 최근 삭제 로그. 삭제자 아이디는 관리자 화면 전용이다 (이메일 없음)
+export type DeleteLog = {
+  actorType: string;
+  adminUserId: number | null;
+  adminUsername: string | null;
+  reason: string;
+  createdAt: string;
+};
+
+export async function findDeleteLogs(
+  targetType: "POST" | "COMMENT",
+  ids: number[],
+): Promise<Map<number, DeleteLog>> {
+  const out = new Map<number, DeleteLog>();
+  if (ids.length === 0) return out;
+  const rows = await db
+    .select({
+      targetId: adminActionLogs.targetId,
+      actorType: adminActionLogs.actorType,
+      adminUserId: adminActionLogs.adminUserId,
+      adminUsername: users.username,
+      reason: adminActionLogs.reason,
+      createdAt: adminActionLogs.createdAt,
+    })
+    .from(adminActionLogs)
+    .leftJoin(users, eq(adminActionLogs.adminUserId, users.id))
+    .where(
+      and(
+        eq(adminActionLogs.targetType, targetType),
+        eq(adminActionLogs.action, targetType === "POST" ? "POST_DELETE" : "COMMENT_DELETE"),
+        inArray(adminActionLogs.targetId, ids),
+      ),
+    )
+    .orderBy(desc(adminActionLogs.id));
+  for (const { targetId, ...log } of rows) {
+    if (!out.has(targetId)) out.set(targetId, log);
+  }
+  return out;
 }

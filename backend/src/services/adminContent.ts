@@ -7,21 +7,33 @@ import * as Log from "../models/AdminActionLog";
 import * as AdminContent from "../models/AdminContent";
 import { AppError } from "../utils/AppError";
 
-export function listPosts(
+// 삭제된 항목에 삭제 기록(deleteLog)을 붙인다 (docs/10 3-15절). 로그가 없으면 null이며 삭제자를 추정하지 않는다.
+// 삭제되지 않은 항목은 deleteLog가 null이다.
+async function withDeleteLogs<T extends { id: number; deletedAt: string | null }>(
+  targetType: "POST" | "COMMENT",
+  items: T[],
+): Promise<(T & { deleteLog: AdminContent.DeleteLog | null })[]> {
+  const logs = await AdminContent.findDeleteLogs(
+    targetType,
+    items.filter((i) => i.deletedAt !== null).map((i) => i.id),
+  );
+  return items.map((i) => ({ ...i, deleteLog: i.deletedAt !== null ? (logs.get(i.id) ?? null) : null }));
+}
+
+export async function listPosts(
   f: { status: AdminContent.DeleteFilter; q?: string },
   page: { limit: number; offset: number },
 ) {
-  return Promise.all([AdminContent.findPosts(f, page), AdminContent.countPosts(f)]).then(([items, total]) => ({ items, total }));
+  const [rows, total] = await Promise.all([AdminContent.findPosts(f, page), AdminContent.countPosts(f)]);
+  return { items: await withDeleteLogs("POST", rows), total };
 }
 
-export function listComments(
+export async function listComments(
   f: { postId?: number; status: AdminContent.DeleteFilter },
   page: { limit: number; offset: number },
 ) {
-  return Promise.all([AdminContent.findComments(f, page), AdminContent.countComments(f)]).then(([items, total]) => ({
-    items,
-    total,
-  }));
+  const [rows, total] = await Promise.all([AdminContent.findComments(f, page), AdminContent.countComments(f)]);
+  return { items: await withDeleteLogs("COMMENT", rows), total };
 }
 
 export async function deletePost(actorId: number, postId: number, reason: string): Promise<void> {
