@@ -426,7 +426,9 @@ function PostDetail() {
 
   // 글을 불러오지 못한 경우: 없는 글(404)과 그 밖의 오류를 구분한다. 댓글 오류는 아래 댓글 영역에서 따로 보여 준다
   if (postQuery.isError) {
-    const notFound = getErrorStatus(postQuery.error) === 404;
+    // 400은 숫자가 아닌 글 번호 (INVALID_ID, 2026-12-18 승인)이므로 없는 글과 같게 안내한다
+    const errorStatus = getErrorStatus(postQuery.error);
+    const notFound = errorStatus === 404 || errorStatus === 400;
     return (
       <div>
         <Link to="/posts" className={backLink}>

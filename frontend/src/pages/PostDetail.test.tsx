@@ -239,6 +239,13 @@ test("댓글을 불러오지 못해도 글 본문은 보이고, 댓글 영역에
   expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
 });
 
+test("글 번호가 숫자가 아니면(400 INVALID_ID) 찾을 수 없다는 안내를 보여 준다", async () => {
+  mocked.getPost.mockRejectedValue({ response: { status: 400, data: { error: "postId must be a positive integer", code: "INVALID_ID" } } });
+  mocked.getComments.mockResolvedValue({ items: [], total: 0 });
+  renderPage();
+  expect(await screen.findByRole("alert")).toHaveTextContent("게시글을 찾을 수 없습니다.");
+});
+
 test("글이 없으면(404) 찾을 수 없다는 안내를 보여 준다", async () => {
   mocked.getPost.mockRejectedValue({ response: { status: 404, data: { error: "Post not found" } } });
   mocked.getComments.mockResolvedValue({ items: [], total: 0 });
