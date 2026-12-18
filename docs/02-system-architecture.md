@@ -4,7 +4,7 @@
 
 | 영역 | 기술 |
 | --- | --- |
-| Frontend | React 18, Vite 8, TypeScript (strict), react-router-dom 6, axios, TanStack Query 5, Tailwind CSS 4 |
+| Frontend | React 18, Vite 8, TypeScript (strict), react-router-dom 7, axios, TanStack Query 5, Tailwind CSS 4 |
 | Backend | Node.js, Express 4, TypeScript (strict, CommonJS 빌드), Zod 4, helmet, cors |
 | ORM·DB | Drizzle ORM (mysql2), MySQL 8.x |
 | 인증 | 세션 쿠키 (`orbit_sid`) + CSRF 헤더. bcryptjs로 비밀번호 해싱. JWT는 쓰지 않는다 |
