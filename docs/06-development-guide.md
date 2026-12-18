@@ -75,6 +75,10 @@ cd backend && npm run db:migrate
   | 0009 | 비회원 댓글 (`comments.guest_*`, `chk_comments_author`) |
   | 0010 | 게시판(`boards`, 기본 행 `free` 1개 INSERT), `posts.board_id` (기존 글은 1로 채워짐) |
   | 0011 | 좋아요(`post_likes`) |
+  | 0012 | 신고(`reports`) |
+  | 0013 | 게시판 쓰기 권한(`boards.write_role`), 공지 게시판(`notice`, id 2) |
+  | 0014 | 알림(`notifications`) |
+  | 0015 | 사용자 게시판 생성 정보(`boards.creator_user_id`, `guest_nickname`, `guest_ip_hmac`, `guest_ip_masked`) |
 
 - 인증·관리자 기능(로그인, 관리자 화면)은 0002·0003, 게시글 목록은 0010·0011이 적용되어야 동작한다. 빠져 있으면 해당 요청이 500을 주고 `/ready`가 `schema: missing`이다.
 - **적용 판정 방식**: Drizzle 마이그레이터는 해시를 비교하지 않는다. `__drizzle_migrations`의 가장 큰 `created_at`보다 journal `when`이 큰 마이그레이션만 순서대로 실행한다. 따라서 중간 번호만 건너뛸 수 없다.

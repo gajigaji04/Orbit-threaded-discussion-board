@@ -528,7 +528,53 @@ DB를 건드리지 않는다. 프로세스가 응답하면 항상 200이다. 로
 - `X-Total-Count`와 페이지네이션은 검색 결과 기준이다. `sort`, `authorId`와 함께 쓸 수 있다.
 - 구현: LIKE 전체 검색. 규모가 커지면 한글 n-gram FULLTEXT를 검토한다.
 
-### 게시판 (마이그레이션 0010 · API 미구현)
+## 게시판 (마이그레이션 0010·0013·0015)
 
-- `boards` 테이블과 `posts.board_id` (기본값 1 = 자유 게시판). 기존 글은 모두 자유 게시판이다.
-- 게시판 목록 API와 작성 시 게시판 지정은 아직 없다.
+- `boards` 테이블과 `posts.board_id` (기본값 1 = `free` 자유 게시판). 기존 글은 모두 자유 게시판이다. 공지 게시판(`notice`, id 2)은 쓰기 권한이 `ADMIN`이다 (0013).
+- 쓰기 권한 `write_role`: `ANY`(비회원 포함), `MEMBER`(활성 회원), `ADMIN`(관리자). 권한이 없으면 403 `BOARD_WRITE_FORBIDDEN`, 비회원이 회원 전용 게시판에 쓰면 401 `AUTH_REQUIRED`, 없는 게시판이면 404 `BOARD_NOT_FOUND`.
+
+### GET /api/boards — 게시판 목록 (공개)
+
+- 정렬 순서(`sort_order`, id)대로 배열을 준다. 항목: `{ id, slug, name, description, writeRole }`.
+
+### POST /api/boards — 게시판 만들기 (회원 또는 비회원)
+
+- 요청: `{ name, description?, nickname? }`. `name` 필수, 공백만 불가, 50자 이하. `description` 200자 이하. `nickname` 50자 이하 (비회원만 쓰며, 비우면 `ㅇㅇ`).
+- 응답 201: `{ id, slug, name, description, writeRole }`. 만든 게시판의 `writeRole`은 `ANY`다. IP 값은 응답에 없다.
+- 회원은 세션으로 만들고 정지 회원은 403이다. 비회원은 글쓰기와 같은 IP 도배 제한(1분 3회)을 받으며, DB에는 IP 해시와 부분 IP만 남는다 (0015).
+- 슬러그 충돌은 409 `BOARD_SLUG_TAKEN`.
+
+### 작성 시 게시판 지정
+
+- `POST /api/posts` 요청의 `boardId`(양의 정수, 선택)로 게시판을 고른다. 없으면 자유 게시판(1)이다. 쓰기 권한은 위 규칙을 따른다.
+- `GET /api/posts?boardId=` 로 게시판별 목록을 본다 (양의 정수가 아니면 400).
+
+## 신고 (Reports, 마이그레이션 0012)
+
+### POST /api/reports — 신고 (활성 회원만)
+
+- 요청: `{ targetType: "POST" | "COMMENT", targetId, reason: "SPAM" | "ABUSE" | "ILLEGAL" | "OTHER", detail? }`. `detail`은 300자 이하이며, `reason`이 `OTHER`이면 필수다.
+- 응답 201. 같은 대상을 같은 사람이 두 번 신고하면 409 `DUPLICATE_REPORT` (`uq_reports_target_reporter`).
+- 본인 글·댓글 신고는 403 `SELF_REPORT`. 없거나 삭제된 대상은 404.
+- 비회원 401, 정지·탈퇴 회원 403. 자동 숨김은 하지 않는다.
+
+### 관리자 신고 처리 (관리자 라우터)
+
+- `GET /api/admin/reports?status=OPEN|RESOLVED|DISMISSED|ALL&page=&limit=` 목록 (최신순, `X-Total-Count`). 기본은 전체(`ALL`)다.
+- `POST /api/admin/reports/:id/resolve` 요청 `{ action: "DELETE_CONTENT" | "DISMISS", reason }`. `reason`은 필수이며 감사 로그에 남는다. `DELETE_CONTENT`는 대상 글·댓글을 소프트 삭제하고 신고를 `RESOLVED`로, `DISMISS`는 `DISMISSED`로 바꾼다. 이미 처리된 신고는 409 `ALREADY_RESOLVED`.
+
+## 알림 (Notifications, 마이그레이션 0014)
+
+- 생성 시점: 내 글에 댓글이 달리면 `COMMENT_ON_POST`, 내 댓글에 답글이 달리면 `REPLY_TO_COMMENT`. 댓글 작성과 같은 트랜잭션에서 만든다 (댓글이 실패하면 알림도 없다).
+
+### GET /api/notifications?page=&limit= — 내 알림 목록 (로그인 필요)
+
+- 최신순. 전체 건수는 `X-Total-Count`. 정지 회원도 목록은 볼 수 있다.
+
+### GET /api/notifications/unread-count — 읽지 않은 수 (로그인 필요)
+
+- 응답: `{ count }`.
+
+### POST /api/notifications/read-all — 전체 읽음 (활성 회원만)
+
+- 응답: `{ updated }`. 정지 회원은 403.
