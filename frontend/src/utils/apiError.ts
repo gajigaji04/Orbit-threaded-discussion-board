@@ -42,6 +42,11 @@ const CODE_MESSAGES: Record<string, string> = {
   NOT_REQUESTER: "요청을 한 본인만 취소할 수 있습니다.",
   // 콘텐츠
   ALREADY_DELETED: "이미 삭제된 항목입니다.",
+  // 복구 (2026-12-19, 관리자 전용)
+  NOT_DELETED: "삭제되지 않은 항목입니다.",
+  RESTORE_EXPIRED: "삭제 후 30일이 지나 복구할 수 없습니다.",
+  // 비밀번호가 없는 비회원 글·댓글 (복구된 글 등, 2026-12-19)
+  GUEST_CONTENT_LOCKED: "이 비회원 글은 비밀번호로 수정·삭제할 수 없습니다. 관리자에게 문의하세요.",
   // 비회원 글쓰기 (docs/10 3-10절)
   PASSWORD_REQUIRED: "비밀번호를 입력하세요.",
   PASSWORD_INVALID: "비밀번호는 4자 이상, 72바이트 이하로 입력하세요.",

@@ -309,7 +309,8 @@ function ContentList({
               </span>
             </div>
             <p className={`m-0 mt-1 whitespace-pre-wrap break-words text-[0.95rem] ${deleted ? deletedText : ""}`}>
-              {row.body}
+              {/* 보관 기간(30일)이 지나 purge가 본문만 비운 댓글 (남는 답글이 있어 행은 유지) */}
+              {deleted && row.body === "" ? "보관 기간이 지나 본문을 파기했습니다." : row.body}
             </p>
             <p className={rowSub}>{row.meta}</p>
             {row.deleteInfo && <p className={rowSub}>{row.deleteInfo}</p>}

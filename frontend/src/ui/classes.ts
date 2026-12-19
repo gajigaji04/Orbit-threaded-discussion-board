@@ -10,11 +10,11 @@ export const siteHeaderInner =
   "mx-auto flex w-full max-w-[880px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 max-[720px]:px-4";
 // 사이트 이름 (픽셀 글꼴). 머리글 안에서는 방문 색과 호버 배경을 쓰지 않는다
 export const siteTitle =
-  "inline-flex items-center gap-2 font-pixel text-[1.3rem] font-bold tracking-[0.02em] text-brand no-underline visited:text-brand hover:bg-transparent hover:text-link max-[720px]:text-[1.1rem]";
+  "inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-pixel text-[1.3rem] font-bold tracking-[0.02em] text-brand no-underline visited:text-brand hover:bg-transparent hover:text-link max-[720px]:text-[1.1rem]";
 export const siteNav = "flex flex-wrap items-center gap-x-1 gap-y-1 font-pixel text-[0.95rem]";
 // 메뉴 항목: 현재 페이지는 밝은 면에 잉크 글자로 뒤집힌다
 export const siteNavLink =
-  "border-b-2 border-transparent px-2 py-1 text-brand no-underline visited:text-brand hover:bg-transparent hover:text-link aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-brand";
+  "whitespace-nowrap border-b-2 border-transparent px-2 py-1 text-brand no-underline max-[420px]:px-1 visited:text-brand hover:bg-transparent hover:text-link aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-brand";
 
 // 본문: 가운데 정렬된 좁은 단
 export const siteMain =
@@ -211,7 +211,7 @@ export const shortcutRow = "mt-3 flex flex-wrap gap-x-5 gap-y-2 font-pixel text-
 
 // ───────── 머리글 (2줄: 이름·동작 / 메뉴 띠) ─────────
 export const siteHeaderTop =
-  "mx-auto flex w-full max-w-[880px] items-center justify-between gap-4 px-5 pt-4 pb-2 max-[720px]:px-4";
+  "mx-auto flex w-full max-w-[880px] items-center justify-between gap-4 px-5 pt-4 pb-2 max-[720px]:px-4 max-[420px]:gap-2";
 export const siteHeaderNav =
   "mx-auto flex w-full max-w-[880px] gap-1 overflow-x-auto border-t border-rule px-5 [scrollbar-width:none] max-[720px]:px-4 [&::-webkit-scrollbar]:hidden";
 

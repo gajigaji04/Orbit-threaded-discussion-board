@@ -862,8 +862,12 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 
 - 소프트 삭제된 게시글·댓글은 **삭제 후 30일 보존**, 이후 배치로 물리 삭제한다 (Phase 5, 배치는 아직 없음). 이전 제안값 90일을 대체한다.
 - 기준 값은 코드 `backend/src/config/retention.ts`의 `CONTENT_RETENTION_DAYS = 30`. 기간 계산은 DB 시각 기준.
+- **정리 스크립트 (2026-12-19 구현)**: `npm run db:purge` (기본 dry-run, 건수만 출력), `npm run db:purge -- --execute` (실제 삭제). 규칙은 `backend/src/services/purge.ts`. `bit_universe`에서는 거부한다. 주기 실행 방식은 배포 형태와 함께 정한다 (Phase 5).
+  - 게시글: 삭제 후 30일이 지난 글을 물리 삭제. FK CASCADE로 그 글의 댓글·좋아요·알림도 지워진다.
+  - 댓글: 삭제 후 30일이 지난 댓글을 물리 삭제. 남는 답글(삭제 안 됐거나 삭제 30일 미만)이 있는 부모 댓글은 `fk_comments_parent` CASCADE로 답글까지 지워지므로 행은 남기고 본문만 비운다 (`content = ''`). 공개 응답은 삭제된 댓글 본문을 원래 `null`로 주므로 계약은 바뀌지 않는다. 관리자 화면은 "보관 기간이 지나 본문을 파기했습니다."로 표시한다.
+  - 지우지 않는 것: `admin_action_logs`(Q5), `reports`(target_id에 FK 없음), 회원 행.
 - 물리 삭제 대상: 게시글, 댓글. 관리자 로그는 **삭제 대상이 아님** (6-3절).
-- 이번 확정은 삭제 콘텐츠에 적용한다. 탈퇴 회원 재가입 차단 HMAC(`identifier_blocks`), 알림, 만료 세션, 관리자 로그(Q5)의 보관 기간은 따로 정한다 (`TODO.md` 남은 사항).
+- **적용 범위 (결정 2026-12-19)**: 삭제된 글·댓글, 만료 후 30일이 지난 세션, 읽은 지 30일이 지난 알림 (읽지 않은 알림은 남긴다). 재가입 차단 HMAC(`identifier_blocks`)은 적용하지 않는다 (기존 차단 정책 유지). 부분 IP는 글·댓글 삭제 때 지우므로 글과 함께 정리된다. 관리자 로그(Q5)는 보존.
 
 ### 6-2. 복구 정책 ✅ (Q4 확정·구현 2026-12-19)
 
@@ -873,6 +877,7 @@ ACTIVE ──정지──▶ SUSPENDED ──해제 또는 기간 만료──�
 - 30일이 지나 물리 삭제된 콘텐츠는 복구 불가. 이때 로그에 남은 기록으로 이력은 확인 가능.
 - 복구 시 `deleted_at`만 비우고 같은 트랜잭션에서 `POST_RESTORE` 또는 `COMMENT_RESTORE`를 기록한다 (`deleted_by` 등 컬럼은 없음, 3-15절).
 - 비회원 글·댓글: 삭제 때 지운 비밀번호 해시와 IP 값(HMAC·부분 IP)은 되살리지 않는다. 복구 후 닉네임으로 다시 표시되지만 작성자 비밀번호로 수정·삭제할 수 없다.
+- **비밀번호 없는 비회원 글·댓글 잠금 (결정 2026-12-19)**: `user_id IS NULL AND guest_nickname IS NOT NULL`인데 해시가 없는 글·댓글은 일반 수정·삭제 API(`PUT`·`DELETE /api/posts/:id`, `/api/comments/:id`)에서 403 `GUEST_CONTENT_LOCKED`. 관리자도 같으며, 관리자 콘텐츠 화면(`/api/admin/*`)에서만 삭제·복구한다 (3-10절의 "일반 수정·삭제 API로는 바꾸지 않는다"와 일치).
 - 관리자 목록 응답(`GET /api/admin/posts`, `/comments`)의 각 항목에 `restorable`(boolean)을 둔다. 화면은 이 값으로 복구 버튼을 보인다.
 
 ### 6-3. 로그의 보존 🔶

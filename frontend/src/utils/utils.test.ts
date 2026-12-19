@@ -60,3 +60,12 @@ test("formatDate는 빈 값을 빈 문자열로, 잘못된 날짜는 원문으�
   expect(formatDate("not-a-date")).toBe("not-a-date");
   expect(formatDate("2026-12-04T09:05:00")).toBe("2026.12.04 09:05");
 });
+
+test("복구·비회원 잠금 코드는 한국어 문구로 바뀐다 (2026-12-19)", () => {
+  const pick = (code: string) => getErrorMessage({ response: { data: { code } } }, "기본 문구");
+  expect(pick("NOT_DELETED")).toBe("삭제되지 않은 항목입니다.");
+  expect(pick("RESTORE_EXPIRED")).toBe("삭제 후 30일이 지나 복구할 수 없습니다.");
+  expect(pick("GUEST_CONTENT_LOCKED")).toBe(
+    "이 비회원 글은 비밀번호로 수정·삭제할 수 없습니다. 관리자에게 문의하세요.",
+  );
+});
