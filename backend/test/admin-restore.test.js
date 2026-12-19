@@ -252,7 +252,42 @@ test("비회원 글 복구: 닉네임으로 다시 표시되고, 지워진 비�
   const row = await dbOne("SELECT guest_password_hash, guest_ip_hmac, guest_ip_masked FROM posts WHERE id = ?", [id]);
   assert.deepEqual(row, { guest_password_hash: null, guest_ip_hmac: null, guest_ip_masked: null });
 
-  // 비밀번호 해시가 없으므로 작성자 비밀번호로는 수정할 수 없다
+  // 비밀번호 해시가 없으므로 작성자 비밀번호로는 수정할 수 없고, 관리자도 일반 API로는 바꿀 수 없다 (2026-12-19 결정)
   const edit = await req("PUT", `/posts/${id}`, { title: "수정", content: "수정", password: "guest-pass-1" });
-  assert.notEqual(edit.status, 200);
+  assert.equal(edit.status, 403);
+  assert.equal(edit.body.code, "GUEST_CONTENT_LOCKED");
+  const adminEdit = await req("PUT", `/posts/${id}`, { title: "관리자 수정", content: "수정" }, boss.session);
+  assert.equal(adminEdit.status, 403);
+  assert.equal(adminEdit.body.code, "GUEST_CONTENT_LOCKED");
+  const adminDelete = await req("DELETE", `/posts/${id}`, undefined, boss.session);
+  assert.equal(adminDelete.body.code, "GUEST_CONTENT_LOCKED");
+  assert.equal((await dbOne("SELECT title, deleted_at FROM posts WHERE id = ?", [id])).deleted_at, null);
+  // 관리자 콘텐츠 화면 경로로는 삭제할 수 있다
+  assert.equal((await req("POST", `/admin/posts/${id}/delete`, { reason: "재삭제" }, boss.session)).status, 200);
+});
+
+test("비회원 댓글 복구 후에도 일반 API 수정·삭제는 403 GUEST_CONTENT_LOCKED", async () => {
+  const boss = await admin("gc_boss");
+  const writer = await member("gc_writer");
+  const post = await createPost(writer.session, `${PREFIX}비회원 댓글 글`);
+  const c = await req("POST", "/comments", {
+    postId: post.id,
+    content: "손님 댓글",
+    password: "guest-pass-1",
+    nickname: "손님",
+  });
+  assert.equal(c.status, 201);
+  assert.equal(
+    (await req("POST", `/admin/comments/${c.body.id}/delete`, { reason: "삭제" }, boss.session)).status,
+    200,
+  );
+  assert.equal(
+    (await req("POST", `/admin/comments/${c.body.id}/restore`, { reason: "복구" }, boss.session)).status,
+    200,
+  );
+  const edit = await req("PUT", `/comments/${c.body.id}`, { content: "수정", password: "guest-pass-1" });
+  assert.equal(edit.body.code, "GUEST_CONTENT_LOCKED");
+  const adminDelete = await req("DELETE", `/comments/${c.body.id}`, undefined, boss.session);
+  assert.equal(adminDelete.status, 403);
+  assert.equal(adminDelete.body.code, "GUEST_CONTENT_LOCKED");
 });

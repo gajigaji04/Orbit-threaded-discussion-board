@@ -140,6 +140,15 @@ async function assertChangeAllowed(
     }
     return;
   }
+  // 비밀번호 해시가 지워진 비회원 글 (삭제 후 관리자가 복구한 경우 등): 작성자 비밀번호도, 관리자 권한도 일반 API로는 쓸 수 없다.
+  // 관리자는 관리자 콘텐츠 화면(/api/admin/*)에서만 다룬다 (2026-12-19 결정, docs/10 3-10·6-2절)
+  if (row.userId === null && row.guestNickname !== null) {
+    throw new AppError(
+      403,
+      "Guest content without a password can only be managed by administrators",
+      "GUEST_CONTENT_LOCKED",
+    );
+  }
   if (!actor) throw new AppError(401, "Authentication required", "AUTH_REQUIRED");
   assertCanModify(row.userId, actor);
 }
