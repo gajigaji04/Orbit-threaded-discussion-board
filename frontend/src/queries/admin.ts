@@ -8,6 +8,8 @@ import {
   createNomination,
   deleteAdminComment,
   deleteAdminPost,
+  restoreAdminComment,
+  restoreAdminPost,
   demoteMember,
   getActionLogs,
   getAdminComments,
@@ -144,6 +146,14 @@ export function useDeleteAdminPost() {
 
 export function useDeleteAdminComment() {
   return useAdminMutation(({ id, reason }: { id: number; reason: string }) => deleteAdminComment(id, reason));
+}
+
+export function useRestoreAdminPost() {
+  return useAdminMutation(({ id, reason }: { id: number; reason: string }) => restoreAdminPost(id, reason));
+}
+
+export function useRestoreAdminComment() {
+  return useAdminMutation(({ id, reason }: { id: number; reason: string }) => restoreAdminComment(id, reason));
 }
 
 export function useResolveReport() {

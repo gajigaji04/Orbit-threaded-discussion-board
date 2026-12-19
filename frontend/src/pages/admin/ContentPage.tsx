@@ -1,9 +1,17 @@
 // 게시글·댓글 관리 (/admin/content). 삭제된 항목도 본문을 보여 준다 (관리자 목록).
-// 삭제는 소프트 삭제이며 사유가 필요하다. 복구 기능은 아직 없다 (운영 승인 전).
+// 삭제는 소프트 삭제이며 사유가 필요하다. 복구는 삭제 후 30일 이내, 사유 필수 (Q2·Q4 확정 2026-12-19).
+// 복구 가능 여부는 서버 응답의 restorable(DB 시각 기준)만 쓴다.
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorText, Pager, ReasonForm } from "../../components/admin/AdminUi";
-import { useAdminComments, useAdminPosts, useDeleteAdminComment, useDeleteAdminPost } from "../../queries/admin";
+import {
+  useAdminComments,
+  useAdminPosts,
+  useDeleteAdminComment,
+  useDeleteAdminPost,
+  useRestoreAdminComment,
+  useRestoreAdminPost,
+} from "../../queries/admin";
 import type { DeleteStatus } from "../../api";
 import {
   badge,
@@ -27,7 +35,8 @@ import { PAGE_SIZE, parsePage } from "../../utils/pagination";
 import { useDocumentTitle } from "../../utils/useDocumentTitle";
 
 type Tab = "posts" | "comments";
-type Target = { kind: Tab; id: number } | null;
+type Action = "delete" | "restore";
+type Target = { kind: Tab; id: number; action: Action } | null;
 
 const STATUS_OPTIONS: { value: DeleteStatus; label: string }[] = [
   { value: "ALL", label: "전체" },
@@ -52,6 +61,8 @@ export default function ContentPage() {
   const comments = useAdminComments({ status, postId: postId || undefined, page, limit: PAGE_SIZE });
   const deletePost = useDeleteAdminPost();
   const deleteComment = useDeleteAdminComment();
+  const restorePost = useRestoreAdminPost();
+  const restoreComment = useRestoreAdminComment();
 
   const setTab = (next: Tab) => {
     setTarget(null);
@@ -76,7 +87,7 @@ export default function ContentPage() {
     setParams(next);
   };
 
-  const onDeleted = (message: string) => {
+  const onDone = (message: string) => {
     setTarget(null);
     setDone(message);
   };
@@ -147,6 +158,7 @@ export default function ContentPage() {
 
       {done && <p className={success}>{done}</p>}
       <ErrorText error={deletePost.error ?? deleteComment.error} fallback="삭제에 실패했습니다." />
+      <ErrorText error={restorePost.error ?? restoreComment.error} fallback="복구에 실패했습니다." />
 
       {current.isPending && <p className={loading}>불러오는 중</p>}
       <ErrorText error={current.error} fallback="목록을 불러오지 못했습니다." />
@@ -162,24 +174,37 @@ export default function ContentPage() {
             body: p.content,
             meta: `${postAuthorLabel(p)} · ${shortDateTime(p.createdAt)}`,
             deleteInfo: p.deletedAt ? deleteLogLabel(p.deleteLog) : null,
+            restorable: p.restorable === true,
           }))}
           isTarget={(id) => target?.kind === "posts" && target.id === id}
-          onStart={(id) => {
+          onStart={(id, action) => {
             setDone(null);
-            setTarget({ kind: "posts", id });
+            setTarget({ kind: "posts", id, action });
           }}
-          form={(id) => (
-            <ReasonForm
-              label="삭제 사유"
-              submitLabel="삭제"
-              tone="danger"
-              pending={deletePost.isPending}
-              onCancel={() => setTarget(null)}
-              onSubmit={(reason) =>
-                deletePost.mutate({ id, reason }, { onSuccess: () => onDeleted("게시글을 삭제했습니다.") })
-              }
-            />
-          )}
+          form={(id) =>
+            target?.action === "restore" ? (
+              <ReasonForm
+                label="복구 사유"
+                submitLabel="복구"
+                pending={restorePost.isPending}
+                onCancel={() => setTarget(null)}
+                onSubmit={(reason) =>
+                  restorePost.mutate({ id, reason }, { onSuccess: () => onDone("게시글을 복구했습니다.") })
+                }
+              />
+            ) : (
+              <ReasonForm
+                label="삭제 사유"
+                submitLabel="삭제"
+                tone="danger"
+                pending={deletePost.isPending}
+                onCancel={() => setTarget(null)}
+                onSubmit={(reason) =>
+                  deletePost.mutate({ id, reason }, { onSuccess: () => onDone("게시글을 삭제했습니다.") })
+                }
+              />
+            )
+          }
         />
       )}
 
@@ -194,24 +219,37 @@ export default function ContentPage() {
             body: c.content,
             meta: `${postAuthorLabel(c)} · ${shortDateTime(c.createdAt)}`,
             deleteInfo: c.deletedAt ? deleteLogLabel(c.deleteLog) : null,
+            restorable: c.restorable === true,
           }))}
           isTarget={(id) => target?.kind === "comments" && target.id === id}
-          onStart={(id) => {
+          onStart={(id, action) => {
             setDone(null);
-            setTarget({ kind: "comments", id });
+            setTarget({ kind: "comments", id, action });
           }}
-          form={(id) => (
-            <ReasonForm
-              label="삭제 사유"
-              submitLabel="삭제"
-              tone="danger"
-              pending={deleteComment.isPending}
-              onCancel={() => setTarget(null)}
-              onSubmit={(reason) =>
-                deleteComment.mutate({ id, reason }, { onSuccess: () => onDeleted("댓글을 삭제했습니다.") })
-              }
-            />
-          )}
+          form={(id) =>
+            target?.action === "restore" ? (
+              <ReasonForm
+                label="복구 사유"
+                submitLabel="복구"
+                pending={restoreComment.isPending}
+                onCancel={() => setTarget(null)}
+                onSubmit={(reason) =>
+                  restoreComment.mutate({ id, reason }, { onSuccess: () => onDone("댓글을 복구했습니다.") })
+                }
+              />
+            ) : (
+              <ReasonForm
+                label="삭제 사유"
+                submitLabel="삭제"
+                tone="danger"
+                pending={deleteComment.isPending}
+                onCancel={() => setTarget(null)}
+                onSubmit={(reason) =>
+                  deleteComment.mutate({ id, reason }, { onSuccess: () => onDone("댓글을 삭제했습니다.") })
+                }
+              />
+            )
+          }
         />
       )}
 
@@ -229,6 +267,8 @@ interface Row {
   meta: string;
   // 삭제된 항목의 삭제자·사유 (감사 로그 기준). 삭제되지 않았으면 null
   deleteInfo: string | null;
+  // 삭제 후 30일 이내라 복구할 수 있는지 (서버 판단)
+  restorable: boolean;
 }
 
 function ContentList({
@@ -241,7 +281,7 @@ function ContentList({
   rows: Row[];
   empty: string;
   isTarget: (id: number) => boolean;
-  onStart: (id: number) => void;
+  onStart: (id: number, action: Action) => void;
   form: (id: number) => ReactNode;
 }) {
   if (rows.length === 0) return <p className={postListEmpty}>{empty}</p>;
@@ -255,8 +295,14 @@ function ContentList({
               <strong className="min-w-0 break-words">{row.heading}</strong>
               <span className="flex items-center gap-2">
                 {deleted && <span className={badge}>삭제됨 {shortDateTime(row.deletedAt)}</span>}
+                {deleted && row.restorable && !isTarget(row.id) && (
+                  <button className={button({ small: true })} onClick={() => onStart(row.id, "restore")}>
+                    복구
+                  </button>
+                )}
+                {deleted && !row.restorable && <span className={rowSub}>복구 기한 지남</span>}
                 {!deleted && !isTarget(row.id) && (
-                  <button className={button({ small: true, tone: "danger" })} onClick={() => onStart(row.id)}>
+                  <button className={button({ small: true, tone: "danger" })} onClick={() => onStart(row.id, "delete")}>
                     삭제
                   </button>
                 )}
