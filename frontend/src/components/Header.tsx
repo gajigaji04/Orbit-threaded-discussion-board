@@ -53,7 +53,8 @@ function Header() {
           <SiStardock aria-hidden="true" className="size-[1.1em] shrink-0 text-brand" />
           Orbit
         </Link>
-        <div className="flex items-center gap-2">
+        {/* 좁은 화면(390px)에서 글자가 꺾이지 않도록 항목은 줄바꿈하지 않고, 공간이 모자라면 항목 단위로 다음 줄로 간다 */}
+        <div className="flex flex-wrap items-center justify-end gap-2 max-[420px]:gap-1 [&>a]:whitespace-nowrap">
           <NotificationLink />
           <AccountMenu />
           <Link to="/write" className={button({ tone: "secondary", small: true })}>

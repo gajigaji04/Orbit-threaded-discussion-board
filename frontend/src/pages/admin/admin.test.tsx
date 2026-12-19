@@ -346,6 +346,31 @@ test("삭제 후 30일 이내(restorable) 게시글만 복구 버튼이 있고, 
   expect(await screen.findByText("게시글을 복구했습니다.")).toBeInTheDocument();
 });
 
+test("보관 기간이 지나 본문이 비워진 삭제 댓글은 안내 문구로 보여 준다", async () => {
+  mocked.fetchMe.mockResolvedValue(session());
+  mocked.getAdminPosts.mockResolvedValue({ items: [], total: 0 });
+  mocked.getAdminComments.mockResolvedValue({
+    items: [
+      {
+        id: 21,
+        postId: 5,
+        content: "",
+        createdAt: "2026-10-01 10:00:00",
+        deletedAt: "2026-10-02 09:00:00",
+        authorId: 2,
+        authorUsername: "writer",
+        restorable: false,
+      },
+    ],
+    total: 1,
+  });
+
+  renderAt("/admin/content?tab=comments");
+
+  expect(await screen.findByText("보관 기간이 지나 본문을 파기했습니다.")).toBeInTheDocument();
+  expect(screen.getByText("복구 기한 지남")).toBeInTheDocument();
+});
+
 test("게시글 삭제는 사유를 적어야 제출되고, 사유와 함께 서버에 보낸다", async () => {
   mocked.fetchMe.mockResolvedValue(session());
   mocked.getAdminPosts.mockResolvedValue({
