@@ -4,6 +4,7 @@
 // 비회원 판별 (docs/10 3-14절): user_id IS NULL AND guest_nickname IS NOT NULL. 삭제 전 글은 해시로도 안다.
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, sql, SQL } from "drizzle-orm";
 import { AnyMySqlColumn } from "drizzle-orm/mysql-core";
+import { CONTENT_RETENTION_DAYS } from "../config/retention";
 import { db } from "../db/client";
 import { adminActionLogs, comments, posts, users } from "../db/schema";
 import type { Tx } from "./User";
@@ -13,6 +14,10 @@ export type DeleteFilter = "ALL" | "ACTIVE" | "DELETED";
 const escapeLike = (s: string): string => s.replace(/[\\%_]/g, (c) => "\\" + c);
 const deletedCond = (status: DeleteFilter, deletedAt: AnyMySqlColumn) =>
   status === "ACTIVE" ? isNull(deletedAt) : status === "DELETED" ? isNotNull(deletedAt) : undefined;
+
+// 복구 가능 여부: 삭제된 지 보관 기간(30일, Q2) 이내인지 DB 시각으로 판단한다
+const restorableExpr = (deletedAt: AnyMySqlColumn) =>
+  sql<number>`(${deletedAt} IS NOT NULL AND ${deletedAt} >= NOW() - INTERVAL ${CONTENT_RETENTION_DAYS} DAY)`;
 
 export async function findPosts(
   f: { status: DeleteFilter; q?: string },
@@ -35,6 +40,7 @@ export async function findPosts(
       guestIpMasked: posts.guestIpMasked,
       // 해시 값은 읽지 않고 여부만 본다. 삭제된 비회원 글은 닉네임으로 판별한다 (docs/10 3-14절)
       isGuest: sql<number>`(${posts.userId} IS NULL AND (${posts.guestNickname} IS NOT NULL OR ${posts.guestPasswordHash} IS NOT NULL))`,
+      restorable: restorableExpr(posts.deletedAt),
     })
     .from(posts)
     .leftJoin(users, eq(posts.userId, users.id))
@@ -42,7 +48,7 @@ export async function findPosts(
     .orderBy(desc(posts.id))
     .limit(limit)
     .offset(offset);
-  return rows.map((r) => ({ ...r, isGuest: Number(r.isGuest) > 0 }));
+  return rows.map((r) => ({ ...r, isGuest: Number(r.isGuest) > 0, restorable: Number(r.restorable) > 0 }));
 }
 
 export async function countPosts(f: { status: DeleteFilter; q?: string }): Promise<number> {
@@ -78,6 +84,7 @@ export async function findComments(
       guestIpMasked: comments.guestIpMasked,
       // 해시 값은 읽지 않고 여부만 본다 (docs/10 3-11절). 삭제된 비회원 댓글은 닉네임으로 판별한다 (3-14절)
       isGuest: sql<number>`(${comments.userId} IS NULL AND (${comments.guestNickname} IS NOT NULL OR ${comments.guestPasswordHash} IS NOT NULL))`,
+      restorable: restorableExpr(comments.deletedAt),
     })
     .from(comments)
     .leftJoin(users, eq(comments.userId, users.id))
@@ -85,7 +92,7 @@ export async function findComments(
     .orderBy(asc(comments.id))
     .limit(limit)
     .offset(offset);
-  return rows.map((r) => ({ ...r, isGuest: Number(r.isGuest) > 0 }));
+  return rows.map((r) => ({ ...r, isGuest: Number(r.isGuest) > 0, restorable: Number(r.restorable) > 0 }));
 }
 
 export async function countComments(f: { postId?: number; status: DeleteFilter }): Promise<number> {
@@ -100,24 +107,40 @@ export async function countComments(f: { postId?: number; status: DeleteFilter }
   return Number(row.n);
 }
 
-// 삭제 대상 행을 잠가 읽는다 (트랜잭션 안에서)
+// 삭제·복구 대상 행을 잠가 읽는다 (트랜잭션 안에서). restorable은 보관 기간 이내의 삭제 여부
 export async function lockPost(tx: Tx, id: number) {
+  const [row] = await tx
+    .select({ id: posts.id, deletedAt: posts.deletedAt, restorable: restorableExpr(posts.deletedAt) })
+    .from(posts)
+    .where(eq(posts.id, id))
+    .limit(1)
+    .for("update");
+  return row ? { ...row, restorable: Number(row.restorable) > 0 } : null;
+}
+
+export async function lockComment(tx: Tx, id: number) {
+  const [row] = await tx
+    .select({
+      id: comments.id,
+      postId: comments.postId,
+      deletedAt: comments.deletedAt,
+      restorable: restorableExpr(comments.deletedAt),
+    })
+    .from(comments)
+    .where(eq(comments.id, id))
+    .limit(1)
+    .for("update");
+  return row ? { ...row, restorable: Number(row.restorable) > 0 } : null;
+}
+
+// 댓글 복구 전에 글이 살아 있는지 본다. 글 행은 공유 잠금으로 읽어 복구 중 글 삭제와 겹치지 않게 한다
+export async function lockPostShared(tx: Tx, id: number) {
   const [row] = await tx
     .select({ id: posts.id, deletedAt: posts.deletedAt })
     .from(posts)
     .where(eq(posts.id, id))
     .limit(1)
-    .for("update");
-  return row ?? null;
-}
-
-export async function lockComment(tx: Tx, id: number) {
-  const [row] = await tx
-    .select({ id: comments.id, deletedAt: comments.deletedAt })
-    .from(comments)
-    .where(eq(comments.id, id))
-    .limit(1)
-    .for("update");
+    .for("share");
   return row ?? null;
 }
 
@@ -134,6 +157,16 @@ export async function softDeleteComment(tx: Tx, id: number): Promise<void> {
     .update(comments)
     .set({ deletedAt: sql`CURRENT_TIMESTAMP`, guestPasswordHash: null, guestIpHmac: null, guestIpMasked: null })
     .where(eq(comments.id, id));
+}
+
+// 복구 (관리자 전용, Q2·Q4 확정 2026-12-19). deleted_at만 비운다.
+// 비회원 글·댓글의 비밀번호 해시와 IP 값은 삭제 때 지워졌으므로 되살리지 않는다 (복구 후 작성자 비밀번호로 수정·삭제 불가)
+export async function restorePost(tx: Tx, id: number): Promise<void> {
+  await tx.update(posts).set({ deletedAt: null }).where(eq(posts.id, id));
+}
+
+export async function restoreComment(tx: Tx, id: number): Promise<void> {
+  await tx.update(comments).set({ deletedAt: null }).where(eq(comments.id, id));
 }
 
 // 삭제 기록 (docs/10 3-15절): 대상별 가장 최근 삭제 로그. 삭제자 아이디는 관리자 화면 전용이다 (이메일 없음)

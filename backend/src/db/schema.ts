@@ -291,7 +291,7 @@ export const adminActionLogs = mysqlTable(
 
 // 알림 (2026-12-17 구현, 마이그레이션 0014). 받는 사람은 회원만 (비회원 댓글 작성자에게는 알림을 만들지 않는다).
 // 종류: COMMENT_ON_POST(내 글에 댓글), REPLY_TO_COMMENT(내 댓글에 답글). 자기 자신이 쓴 댓글은 알리지 않는다.
-// 보존 기간 정책은 미정 (Phase 5 purge 대상에 넣을지 보존 기간 확정 후 결정).
+// 보존 기간 정책은 미정 (삭제 콘텐츠 30일은 Q2로 확정됨. 알림을 purge 대상에 넣을지는 따로 결정).
 export const NOTIFICATION_TYPES = ["COMMENT_ON_POST", "REPLY_TO_COMMENT"] as const;
 
 export const notifications = mysqlTable(

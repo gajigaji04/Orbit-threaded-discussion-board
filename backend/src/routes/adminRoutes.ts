@@ -78,11 +78,21 @@ adminRouter.post(
   validateBody(reasonPresence, reasonBody),
   asyncHandler(adminContentController.deletePost),
 );
+adminRouter.post(
+  "/posts/:id/restore",
+  validateBody(reasonPresence, reasonBody),
+  asyncHandler(adminContentController.restorePost),
+);
 adminRouter.get("/comments", validatePagination, asyncHandler(adminContentController.listComments));
 adminRouter.post(
   "/comments/:id/delete",
   validateBody(reasonPresence, reasonBody),
   asyncHandler(adminContentController.deleteComment),
+);
+adminRouter.post(
+  "/comments/:id/restore",
+  validateBody(reasonPresence, reasonBody),
+  asyncHandler(adminContentController.restoreComment),
 );
 
 export const nominationResponseRouter = express.Router();
