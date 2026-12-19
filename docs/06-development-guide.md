@@ -89,6 +89,7 @@ cd backend && npm run db:migrate
 - **부분 적용 주의**: MySQL의 DDL은 문장마다 바로 커밋된다. 실행 도중 실패하면 앞 문장은 남고 이력 행은 없다. 그러면 다시 실행할 때 중복 컬럼 오류가 난다. 데이터가 있는 DB에는 실행 전에 **스키마와 데이터를 함께** 백업한다 (Workbench Data Export의 "Dump Structure and Data", 또는 `mysqldump`). 구조만 있는 백업으로는 데이터를 복구할 수 없다.
 - 이력의 해시가 파일 해시와 달라도 영향은 없다. Windows에서 `core.autocrlf=true`이면 작업 폴더의 `.sql`이 CRLF가 되어 해시가 바뀐다 (내용은 같음).
 - 기존 로컬 DB에 테이블만 있고 마이그레이션 기록이 없다면, 기록만 남기는 baseline 스크립트를 쓴다 (`DB_NAME=orbit`에서만 실행됨): `npm run db:baseline`
+- 보관 기간(30일)이 지난 데이터 정리: `npm run db:purge` (dry-run, 건수만 출력), 실제 삭제는 `npm run db:purge -- --execute`. 삭제 전 DB 백업을 먼저 한다. `bit_universe`에서는 실행되지 않는다 (docs/10 6-1절)
 - 서버 시작 시 테이블이 없어도 프로세스는 뜬다. `/ready`가 503을 주고 누락된 항목은 서버 로그에 남는다. 마이그레이션을 실행하면 `/ready`가 200으로 돌아온다.
 
 ## 6. 개발 서버 실행
