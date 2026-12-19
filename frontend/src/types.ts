@@ -178,6 +178,8 @@ export interface AdminPost {
   guestNickname?: string | null;
   guestIpMasked?: string | null;
   deleteLog?: AdminDeleteLog | null;
+  // 삭제 후 30일 이내라 복구할 수 있으면 true (서버 DB 시각 기준, Q2·Q4)
+  restorable?: boolean;
 }
 
 export interface AdminComment {
@@ -193,6 +195,7 @@ export interface AdminComment {
   guestNickname?: string | null;
   guestIpMasked?: string | null;
   deleteLog?: AdminDeleteLog | null;
+  restorable?: boolean;
 }
 
 export type RequestType = "NOMINATION" | "RENEWAL";

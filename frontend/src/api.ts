@@ -243,6 +243,13 @@ export const deleteAdminPost = (id: number, reason: string) =>
 export const deleteAdminComment = (id: number, reason: string) =>
   api.post(`/admin/comments/${id}/delete`, { reason }).then((res) => res.data);
 
+// 복구 (관리자 전용, 삭제 후 30일 이내, 사유 필수. Q2·Q4 확정 2026-12-19)
+export const restoreAdminPost = (id: number, reason: string) =>
+  api.post(`/admin/posts/${id}/restore`, { reason }).then((res) => res.data);
+
+export const restoreAdminComment = (id: number, reason: string) =>
+  api.post(`/admin/comments/${id}/restore`, { reason }).then((res) => res.data);
+
 // ───────── 신고 (2026-12-17) ─────────
 
 // 신고는 활성 회원만 한다. OTHER 사유일 때 detail이 필요하다 (서버가 검사)

@@ -38,3 +38,17 @@ export async function deleteComment(req: Request, res: Response): Promise<void> 
   await adminContent.deleteComment(actorOf(req).userId, id, req.body.reason.trim());
   res.json({ id, isDeleted: true });
 }
+
+// POST /api/admin/posts/:id/restore (사유 필수, 삭제 후 30일 이내)
+export async function restorePost(req: Request, res: Response): Promise<void> {
+  const id = idParam(req);
+  await adminContent.restorePost(actorOf(req).userId, id, req.body.reason.trim());
+  res.json({ id, isDeleted: false });
+}
+
+// POST /api/admin/comments/:id/restore (사유 필수, 삭제 후 30일 이내, 글이 살아 있어야 한다)
+export async function restoreComment(req: Request, res: Response): Promise<void> {
+  const id = idParam(req);
+  await adminContent.restoreComment(actorOf(req).userId, id, req.body.reason.trim());
+  res.json({ id, isDeleted: false });
+}
