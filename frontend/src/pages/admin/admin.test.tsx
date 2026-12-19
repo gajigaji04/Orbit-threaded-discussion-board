@@ -26,6 +26,7 @@ vi.mock("../../api", async (importOriginal) => {
     getAdminPosts: vi.fn(),
     getAdminComments: vi.fn(),
     deleteAdminPost: vi.fn(),
+    restoreAdminPost: vi.fn(),
     getActionLogs: vi.fn(),
     getAdminRequests: vi.fn(),
   };
@@ -298,6 +299,51 @@ test("삭제된 비회원 글은 닉네임 대신 '삭제된 비회원 글'로, 
   expect(screen.queryByText(/남은닉|또닉/)).toBeNull();
   expect(screen.getByText("삭제: 관리자1 · 사유: 광고 글 · 2026-12-18 09:00")).toBeInTheDocument();
   expect(screen.getByText("삭제 기록 없음")).toBeInTheDocument();
+});
+
+test("삭제 후 30일 이내(restorable) 게시글만 복구 버튼이 있고, 사유와 함께 복구 요청을 보낸다", async () => {
+  mocked.fetchMe.mockResolvedValue(session());
+  mocked.getAdminPosts.mockResolvedValue({
+    items: [
+      {
+        id: 11,
+        title: "최근 삭제",
+        content: "복구 가능 본문",
+        createdAt: "2026-12-01 10:00:00",
+        deletedAt: "2026-12-18 09:00:00",
+        authorId: 2,
+        authorUsername: "writer",
+        restorable: true,
+      },
+      {
+        id: 12,
+        title: "오래된 삭제",
+        content: "기한 지난 본문",
+        createdAt: "2026-10-01 10:00:00",
+        deletedAt: "2026-10-02 09:00:00",
+        authorId: 2,
+        authorUsername: "writer",
+        restorable: false,
+      },
+    ],
+    total: 2,
+  });
+  mocked.restoreAdminPost.mockResolvedValue({ id: 11, isDeleted: false });
+
+  renderAt("/admin/content");
+
+  expect(await screen.findByText("복구 가능 본문")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "복구" })).toHaveLength(1);
+  expect(screen.getByText("복구 기한 지남")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "복구" }));
+  const submit = screen.getByRole("button", { name: "복구" });
+  expect(submit).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("복구 사유"), { target: { value: "오삭제" } });
+  fireEvent.click(screen.getByRole("button", { name: "복구" }));
+
+  await waitFor(() => expect(mocked.restoreAdminPost).toHaveBeenCalledWith(11, "오삭제"));
+  expect(await screen.findByText("게시글을 복구했습니다.")).toBeInTheDocument();
 });
 
 test("게시글 삭제는 사유를 적어야 제출되고, 사유와 함께 서버에 보낸다", async () => {
