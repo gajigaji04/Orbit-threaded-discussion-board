@@ -37,7 +37,7 @@ orbit/
 │   │   ├── services/            # 업무 규칙 (게시글·댓글·회원·인증, 게시판, 신고, 알림, 관리자 임기·지명·감사 로그, 작성자 표시, 식별자 키)
 │   │   ├── models/              # Drizzle 쿼리와 응답 변환
 │   │   ├── schemas/             # Zod 입력 스키마
-│   │   ├── scripts/             # migrate.ts, db-baseline.ts, admin-create.ts (운영자 CLI)
+│   │   ├── scripts/             # migrate.ts, db-baseline.ts, db-purge.ts (보관 기간 정리), admin-create.ts (운영자 CLI)
 │   │   └── utils/               # AppError, asyncHandler, cookie, rateLimiter, security, identifier (차단 해시), ipMask (부분 IP), likeEscape
 │   ├── drizzle/                 # 마이그레이션 SQL (0000~0015)와 meta/ 스냅샷
 │   ├── test/                    # 서버 특성·권한·동시성 테스트 (node:test, orbit_test 전용)
